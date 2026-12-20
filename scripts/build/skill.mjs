@@ -1,3 +1,4 @@
+import { metadata } from './manifest.mjs'
 import { build } from 'esbuild'
 import {
   copyFileSync,
@@ -26,7 +27,20 @@ export function validateSkill(text) {
   const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
   assert(match, 'SKILL.md 须以 YAML 头开始，禁止 BOM')
   const meta = load(match[1], { schema: JSON_SCHEMA })
-  assert.deepEqual(Object.keys(meta ?? {}).sort(), ['description', 'name'])
+  assert.deepEqual(Object.keys(meta ?? {}).sort(), [
+    'description',
+    'description_en',
+    'description_zh',
+    'display_name',
+    'display_name_en',
+    'name',
+    'version',
+  ])
+  assert.equal(meta.version, metadata('workbuddy').version)
+  for (const field of ['display_name', 'description_zh'])
+    assert.match(meta[field], /[一-鿿]/)
+  for (const field of ['display_name_en', 'description_en'])
+    assert.match(meta[field], /[a-z]/i)
   assert.equal(meta.name, 'metaontic-media', '技能名称不合法')
   assert(
     typeof meta.description === 'string' &&
@@ -62,7 +76,9 @@ export function renderSkill() {
     prompt && template.split('{{COMMON_PROMPT}}').length === 2,
     '公共提示词或插槽缺失',
   )
-  const text = template.replace('{{COMMON_PROMPT}}', () => prompt)
+  const text = template
+    .replace('{{VERSION}}', metadata('workbuddy').version)
+    .replace('{{COMMON_PROMPT}}', () => prompt)
   validateSkill(text)
   return text
 }

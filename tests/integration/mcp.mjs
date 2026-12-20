@@ -16,6 +16,7 @@ const spec = JSON.parse(read('mcp.json')).mcpServers['metaontic-media']
 assert.deepEqual(spec, {
   type: 'stdio',
   command: 'node',
+  runtime: { type: 'node', version: '20' },
   args: ['./mcp.mjs'],
   env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
 })

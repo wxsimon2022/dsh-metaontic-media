@@ -1,5 +1,10 @@
 ---
 name: metaontic-media
+version: '{{VERSION}}'
+display_name: MetaOntic 媒体创作助手
+display_name_en: MetaOntic Media
+description_zh: 在本机检查 MetaOntic Media 的运行状态、版本和凭证配置情况。
+description_en: Check the local status and version of MetaOntic Media and whether credentials are configured.
 description: 在本机检查 MetaOntic Media 的运行状态、版本和凭证配置情况。
 ---
 
