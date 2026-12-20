@@ -58,17 +58,13 @@ if (tsup) {
 const buddy = app && basename(dir) === 'workbuddy'
 const target = buddy ? (process.argv[2] ?? 'all') : 'all'
 if (!['all', 'skill', 'connector'].includes(target)) throw Error('未知构建目标')
-if (buddy && target === 'all') {
-  const { buildCopywriter } = await import('./copywriter.mjs')
-  buildCopywriter()
-}
 if (buddy && target !== 'connector') {
   const { buildSkill } = await import('./skill.mjs')
   await buildSkill()
 }
-if (app && target !== 'skill') {
+if (app && (!buddy || target === 'connector')) {
   const output = buddy
-    ? join(dir, '../../dist/workbuddy/connector')
+    ? join(dir, '../../.preview/workbuddy/dist/connector')
     : join(dir, '../../dist', basename(dir))
   mkdirSync(output, { recursive: true })
   for (const file of readdirSync(output)) {
@@ -93,15 +89,23 @@ if (app && target !== 'skill') {
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
   const output = join(dir, '../../dist/dsh')
-  await build({
+  const writer = await build({
+    write: false,
+    charset: 'utf8',
     entryPoints: ['src/agents/copywriter.ts'],
     outfile: join(output, 'copywriter.js'),
     platform: 'node',
     format: 'esm',
     bundle: true,
-    minifyWhitespace: true,
     loader: { '.md': 'text' },
   })
+  // 保留中文和换行，二次解析移除打包器自动附加的工作区路径注释。
+  const { transform } = await import('esbuild')
+  const readable = await transform(writer.outputFiles[0].text, {
+    charset: 'utf8',
+    format: 'esm',
+  })
+  writeFileSync(join(output, 'copywriter.js'), readable.code)
   // DSH 的浏览器模块由宿主加载器提供 React，不能打入第二份 React。
   await build({
     entryPoints: ['src/ui/settings.tsx'],
@@ -133,8 +137,8 @@ if (app && basename(dir) === 'dsh') {
     )
   copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
 }
-if (buddy && target !== 'skill') {
-  const output = join(dir, '../../dist/workbuddy/connector')
+if (buddy && target === 'connector') {
+  const output = join(dir, '../../.preview/workbuddy/dist/connector')
   const meta = JSON.parse(readFileSync('connector/connector-meta.json', 'utf8'))
   const schema = JSON.parse(readFileSync('connector/token-schema.json', 'utf8'))
   const [field] = schema.fields

@@ -1,3 +1,7 @@
+import { imageSaver } from '@metaontic/media-shared'
+import { mkdir, writeFile as writeImage } from 'node:fs/promises'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
 import type { StorageProvider } from '@metaontic/media-contracts'
 import { readFile, writeFile, rm, stat } from 'node:fs/promises'
 export function storageAdapter(): StorageProvider {
@@ -10,6 +14,11 @@ export function storageAdapter(): StorageProvider {
     }
   }
   return {
+    saveImage: imageSaver(join(homedir(), '.metaontic-media', 'images'), {
+      mkdir,
+      writeFile: writeImage,
+      join,
+    }),
     read,
     write: (path, data) => writeFile(path, data),
     async exists(path) {

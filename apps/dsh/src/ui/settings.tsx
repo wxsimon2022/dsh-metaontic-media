@@ -259,8 +259,7 @@ const hints: Partial<typeof labels> = {
   seamTrimSeconds:
     '分别裁剪第 2、3…段开头，例如 0.5,0。留空使用模型默认值，填 0 关闭；每项为 0–3 秒。',
   maxWaitMs: '至少 1 秒，支持小数。最长等待时间不得小于查询间隔。',
-  sidebarAssistantEnabled:
-    '默认关闭。当前版本仅保存偏好，尚未接入侧栏助手和媒体生成。',
+  sidebarAssistantEnabled: '默认关闭。当前版本仅保存偏好，尚未接入侧栏助手。',
 }
 const groups: [string, string, (keyof Preferences)[], string?][] = [
   ['advancedPicture', '画面', ['watermark']],

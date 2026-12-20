@@ -4,9 +4,9 @@ import { copywriterPrompt } from '@metaontic/media-prompts'
 export const inject = ['agentPresets']
 const preset = {
   id: 'copywriter',
-  name: '软文写作助手',
+  name: 'MetaOntic媒体创作助手',
   description:
-    '根据创作需求、产品信息或参考素材，完成推广软文、品牌宣传、文章改写、文章润色及多平台内容创作。',
+    '根据创作需求、产品信息或参考素材，完成推广软文、品牌宣传、文章改写、文章润色、多平台内容创作、配图设计与授权生图。',
   plugins: [
     {
       id: 'persona',

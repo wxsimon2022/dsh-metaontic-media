@@ -103,7 +103,11 @@ test('注册、异步执行、查询与注销', async () => {
   tools.register(tool)
   expect(tools.has('echo')).toBe(true)
   expect(tools.get('echo')).toBe(tool)
-  expect(tools.list()).toHaveLength(2)
+  expect(tools.list().map((t) => t.name)).toEqual([
+    'media_health_check',
+    'image_generate',
+    'echo',
+  ])
   expect(() => tools.register(tool)).toThrow(
     expect.objectContaining({ code: 'TOOL_ALREADY_REGISTERED' }),
   )

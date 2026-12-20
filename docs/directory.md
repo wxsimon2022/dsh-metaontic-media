@@ -137,4 +137,6 @@ dsh-metaontic-media/
 
 先判断是否只有具体宿主才需要。若是，放对应 apps。否则按责任拆分，业务决策进入 core，通信进入 sdk，工具协议的具体执行进入 tools，提示词正文进入 prompts。仅跨模块协议进入 contracts，只有与领域无关且可复用的基础能力进入 shared。
 
-软文规则位于 packages/prompts/copywriter。apps/dsh/src/agents/copywriter.ts 仅注册预设，apps/workbuddy/skills/copywriter/SKILL.md 仅维护上传元数据和正文插槽。
+软文与图文排版规则位于 packages/prompts/copywriter，通用图像提示词和组图一致性规则位于 packages/prompts/image。apps/dsh/src/agents/copywriter.ts 仅注册预设，apps/workbuddy/skill/SKILL.md 维护合并技能的上传元数据、健康检查和正文插槽。
+
+文生图协议位于 packages/contracts/src/media/image.ts。packages/core/src/image 管理参数、比例、文件元数据与存储，packages/sdk/src/image 管理异步任务和取件，packages/tools/src/image 提供唯一公共工具。WorkBuddy 与 SkillHub 共用 apps/workbuddy/src/cli/image-generate.ts 和 apps/workbuddy/skills/image-cli.md。

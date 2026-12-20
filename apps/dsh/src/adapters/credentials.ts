@@ -21,7 +21,7 @@ import {
   type Secret,
 } from '../settings.js'
 import type { PreferenceUnit } from './preferences.js'
-const refs = {
+export const refs = {
   apiKey: reference,
   imageApiKey: 'METAONTIC_MEDIA_IMAGE_API_KEY',
   textApiKey: 'METAONTIC_MEDIA_TEXT_API_KEY',

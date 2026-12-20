@@ -9,6 +9,9 @@ export function toolAdapter(tools: ToolRegistry) {
       })),
     async call(name: string, args: unknown) {
       const result = await tools.execute(name, args)
+      if (!result.success && result.error.code === 'CONFIG_MISSING')
+        result.error.message =
+          '请在连接器凭证表单配置密钥，不要发送到聊天窗口。'
       return {
         isError: !result.success,
         structuredContent: { ...result },

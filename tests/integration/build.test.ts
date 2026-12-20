@@ -8,10 +8,9 @@ for (const platform of ['dsh', 'workbuddy']) {
     const dir = mkdtempSync(join(tmpdir(), 'media-'))
     try {
       copyFileSync(
-        'dist/' +
-          platform +
-          (platform === 'workbuddy' ? '/connector' : '') +
-          '/index.js',
+        platform === 'workbuddy'
+          ? '.preview/workbuddy/dist/connector/index.js'
+          : 'dist/dsh/index.js',
         join(dir, 'main.mjs'),
       )
       const output = execFileSync(
@@ -57,4 +56,29 @@ test('提示词构建内容与源文件一致', () => {
   expect(output.trim()).toBe(
     readFileSync('packages/prompts/src/common.md', 'utf8').trim(),
   )
+})
+
+test('WorkBuddy 默认交付仅交付一个合并技能，SkillHub 正文一致', () => {
+  const { scripts, version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  for (const action of ['build', 'pack', 'verify']) {
+    expect(scripts[action + ':workbuddy']).not.toContain(':connector')
+  }
+  const bodies = []
+  for (const prefix of [
+    'workbuddy/metaontic-media-skill',
+    'skillhub/metaontic-media',
+  ]) {
+    const skill = execFileSync(
+      'unzip',
+      ['-p', 'releases/' + prefix + '-' + version + '.zip', 'SKILL.md'],
+      { encoding: 'utf8' },
+    )
+    bodies.push(skill.split(/^---$/m)[2])
+    expect(skill).toContain('## 软文写作')
+    expect(skill).toContain('node scripts/index.mjs')
+    expect(skill).toContain('node scripts/image-generate.mjs')
+    expect(skill).not.toMatch(/连接器|connector|\bMCP\b/i)
+  }
+
+  expect(bodies[0]).toBe(bodies[1])
 })

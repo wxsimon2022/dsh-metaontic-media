@@ -1,5 +1,11 @@
 const messages = {
   CONFIG_MISSING: '缺少配置',
+  IMAGE_AUTH: '图片服务鉴权失败，请检查本机凭证和模型权限',
+  IMAGE_TIMEOUT: '图片任务等待超时，请先核对任务记录，不要重复提交',
+  IMAGE_FAILED: '图片任务已失败或取消',
+  IMAGE_UNKNOWN: '图片任务状态不明，请核对服务端记录，不要重复提交',
+  IMAGE_INVALID: '未取得有效的图片文件，请核对原任务，不要重复提交',
+  IMAGE_SAVE_FAILED: '已生成图片但本地保存失败，请核对原任务，不要重复提交',
   INVALID_CONFIG: '配置无效',
   RUNTIME_NOT_READY: '运行时尚未就绪',
   RUNTIME_DISPOSED: '运行时已释放',

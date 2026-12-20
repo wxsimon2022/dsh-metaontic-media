@@ -48,6 +48,23 @@ for (const key of ['', randomUUID()]) {
     )
     const { tools } = await client.listTools()
     assert(tools.some((t) => t.name === name))
+    const image = tools.find((t) => t.name === 'image_generate')
+    assert(image)
+    assert.deepEqual(image.inputSchema.required, ['prompt'])
+    assert.deepEqual(Object.keys(image.inputSchema.properties).sort(), [
+      'aspectRatio',
+      'count',
+      'prompt',
+      'purpose',
+    ])
+    if (!key) {
+      const missing = await client.callTool({
+        name: image.name,
+        arguments: { prompt: '检查缺少凭证' },
+      })
+      assert(missing.isError)
+      assert.equal(missing.structuredContent.error.code, 'CONFIG_MISSING')
+    }
     const result = await client.callTool({ name, arguments: {} })
     const runtimeStatus = key ? 'ready' : 'unconfigured'
     assert.deepEqual(result.structuredContent, {

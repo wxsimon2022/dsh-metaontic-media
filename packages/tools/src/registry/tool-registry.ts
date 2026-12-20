@@ -26,7 +26,8 @@ export class ToolRegistry {
   }
   async execute(name: string, input: unknown = {}): Promise<ToolResult> {
     try {
-      const { platform, config, storage, logger } = this.runtime.getContext()
+      const { platform, config, storage, logger, imageClient } =
+        this.runtime.getContext()
       const status = this.runtime.getStatus()
       if (status !== 'ready' && status !== 'unconfigured')
         throw new MediaError('RUNTIME_NOT_READY')
@@ -35,6 +36,7 @@ export class ToolRegistry {
       const parsed = tool.inputSchema.safeParse(input)
       if (!parsed.success) throw new MediaError('INVALID_ARGUMENT')
       const data = await tool.execute(parsed.data, {
+        imageClient,
         platform,
         logger,
         storage,

@@ -13,6 +13,7 @@
     "build": "node ../../scripts/build/module.mjs"
   },
   "dependencies": {
+    "@metaontic/media-contracts": "workspace:*",
     "@metaontic/media-shared": "workspace:*"
   }
 }

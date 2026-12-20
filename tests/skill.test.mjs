@@ -1,6 +1,7 @@
+import { copywriterPrompt } from '@metaontic/media-prompts'
 import { expect, test } from 'vitest'
 import { renderSkill, validateSkill } from '../scripts/build/skill.mjs'
-const file = renderSkill()
+const file = renderSkill(copywriterPrompt)
 test.each([
   'version',
   'display_name',

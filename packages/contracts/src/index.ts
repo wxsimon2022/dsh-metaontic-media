@@ -1,3 +1,4 @@
+import type { ImageClient } from './media/image.js'
 export type PlatformId = 'dsh' | 'workbuddy'
 export interface MediaUserConfig {
   apiKey: string
@@ -17,6 +18,7 @@ export interface Logger {
   error(message: string): void
 }
 export interface StorageProvider {
+  saveImage?(filename: string, data: Uint8Array): Promise<string>
   read(path: string): Promise<Uint8Array | undefined>
   write(path: string, data: Uint8Array): Promise<void>
   exists(path: string): Promise<boolean>
@@ -48,6 +50,7 @@ export interface Platform {
   version: string
 }
 export interface RuntimeContext {
+  imageClient?: ImageClient
   client?: ConnectionClient
   platform: Readonly<Platform>
   config: ConfigProvider
@@ -59,7 +62,7 @@ export type RuntimeStatus =
   'created' | 'initializing' | 'ready' | 'unconfigured' | 'failed' | 'disposed'
 export interface ToolContext extends Pick<
   RuntimeContext,
-  'platform' | 'logger' | 'storage'
+  'platform' | 'logger' | 'storage' | 'imageClient'
 > {
   status: 'ready' | 'unconfigured'
   config: ReturnType<ConfigProvider['summary']>
@@ -72,3 +75,4 @@ export interface ToolDefinition<I = unknown, O = unknown> {
   }
   execute(input: I, context: ToolContext): O | Promise<O>
 }
+export * from './media/image.js'

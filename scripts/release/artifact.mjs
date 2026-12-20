@@ -19,8 +19,8 @@ const [, , action, platform] = process.argv
 assert(['pack', 'verify', 'publish'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
-const dist = resolve('dist', platform, dsh ? '.' : 'connector')
-const out = resolve('releases', platform)
+const dist = resolve(dsh ? 'dist/dsh' : '.preview/workbuddy/dist/connector')
+const out = resolve(dsh ? 'releases/dsh' : '.preview/workbuddy/test-packages')
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
   : 'metaontic-media-connector-' + pkg.version + '.zip'

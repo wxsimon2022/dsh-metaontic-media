@@ -13,19 +13,19 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
-const writing = process.argv[3] === 'copywriter'
-const { skillDist, skillFiles, renderSkill, validateSkill, resources } = writing
-  ? await import('../build/copywriter.mjs')
-  : await import('../build/skill.mjs')
-
+import {
+  skillDist,
+  skillFiles,
+  renderSkill,
+  validateSkill,
+  resources,
+} from '../build/skill.mjs'
+import { copywriterPrompt } from '../../packages/prompts/dist/index.js'
 const action = process.argv[2]
 assert(['pack', 'verify'].includes(action))
 const { version } = manifest('workbuddy')
 const out = resolve('releases/workbuddy')
-const filename =
-  (writing ? 'metaontic-copywriter-' : 'metaontic-media-skill-') +
-  version +
-  '.zip'
+const filename = 'metaontic-media-skill-' + version + '.zip'
 const archive = join(out, filename)
 function inspect(dir) {
   const entries = readdirSync(dir, { recursive: true })
@@ -33,9 +33,7 @@ function inspect(dir) {
     .sort()
   assert.deepEqual(
     entries,
-    writing
-      ? ['SKILL.md', 'references']
-      : [...skillFiles, 'scripts', 'assets', 'references'].sort(),
+    [...skillFiles, 'scripts', 'assets', 'references'].sort(),
     '技能文件集不符',
   )
   for (const name of entries) {
@@ -55,7 +53,7 @@ function inspect(dir) {
       ),
       '检测到凭证或工作区依赖 ' + name,
     )
-    if (name !== 'scripts/index.mjs')
+    if (name !== 'scripts/index.mjs' && name !== 'scripts/image-generate.mjs')
       assert(!/\{\{|\$\{|<%/.test(text), '模板未解析 ' + name)
     if (name in resources)
       assert(
@@ -68,7 +66,7 @@ function inspect(dir) {
   }
   const text = readFileSync(join(dir, 'SKILL.md'), 'utf8')
   const meta = validateSkill(text)
-  assert.equal(text, renderSkill(), '请重新构建技能')
+  assert.equal(text, renderSkill(copywriterPrompt), '请重新构建技能')
   return meta
 }
 const temp = mkdtempSync(join(tmpdir(), 'media-skill-'))
@@ -89,29 +87,29 @@ try {
     assert.deepEqual(entries, skillFiles, 'ZIP 根目录、大小写或文件清单错误')
     execFileSync('unzip', ['-q', archive, '-d', temp])
     console.log('解压文件', entries, 'YAML', inspect(temp))
-    if (!writing)
-      for (const key of ['', randomUUID()]) {
-        const result = JSON.parse(
-          execFileSync(process.execPath, ['scripts/index.mjs'], {
-            cwd: temp,
-            env: key ? { METAONTIC_API_KEY: key } : {},
-            timeout: 5000,
-            encoding: 'utf8',
-          }),
-        )
-        const status = key ? 'ready' : 'unconfigured'
-        assert.deepEqual(result, {
-          success: true,
-          data: {
-            platform: 'workbuddy',
-            version,
-            configured: !!key,
-            status,
-            runtimeStatus: status,
-          },
-        })
-        console.log('隔离脚本', JSON.stringify(result))
-      }
+
+    for (const key of ['', randomUUID()]) {
+      const result = JSON.parse(
+        execFileSync(process.execPath, ['scripts/index.mjs'], {
+          cwd: temp,
+          env: key ? { METAONTIC_API_KEY: key } : {},
+          timeout: 5000,
+          encoding: 'utf8',
+        }),
+      )
+      const status = key ? 'ready' : 'unconfigured'
+      assert.deepEqual(result, {
+        success: true,
+        data: {
+          platform: 'workbuddy',
+          version,
+          configured: !!key,
+          status,
+          runtimeStatus: status,
+        },
+      })
+      console.log('隔离脚本', JSON.stringify(result))
+    }
   }
   console.log(
     archive,

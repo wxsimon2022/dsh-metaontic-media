@@ -1,9 +1,9 @@
 {
   "name": "MetaOntic媒体创作助手",
   "name_en": "MetaOntic Media",
-  "description": "MetaOntic媒体创作助手，当前仅提供本地运行时健康检查。",
-  "description_zh": "MetaOntic媒体创作助手，当前仅提供本地运行时健康检查。",
-  "description_en": "Local runtime health check for MetaOntic Media.",
+  "description": "MetaOntic媒体创作助手，支持本地健康检查和按授权生成图片。",
+  "description_zh": "MetaOntic媒体创作助手，支持本地健康检查和按授权生成图片。",
+  "description_en": "Local health check and authorized image generation for MetaOntic Media.",
   "source": "metaontic-media",
   "type": "mcp",
   "auth_mode": "token",

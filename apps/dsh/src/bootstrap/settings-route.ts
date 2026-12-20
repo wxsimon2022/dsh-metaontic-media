@@ -98,4 +98,9 @@ export function apply(ctx: Host) {
       },
     }),
   )
+  return async () => {
+    if (!ctx.storage) return
+    const db = await (unit ??= openPreferences(ctx.storage))
+    return (await db.loadAll()).global
+  }
 }

@@ -19,7 +19,7 @@ function rebuild() {
   if (preview.status !== 0) console.error('模拟预览生成失败')
   child = spawn(
     process.execPath,
-    [process.env.npm_execpath, 'build:workbuddy'],
+    [process.env.npm_execpath, 'build:workbuddy:connector'],
     { stdio: 'inherit' },
   )
   child.once('exit', (code) => {

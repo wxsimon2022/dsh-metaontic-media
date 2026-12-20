@@ -111,6 +111,9 @@ importers:
 
   packages/sdk:
     dependencies:
+      '@metaontic/media-contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@metaontic/media-shared':
         specifier: workspace:*
         version: link:../shared

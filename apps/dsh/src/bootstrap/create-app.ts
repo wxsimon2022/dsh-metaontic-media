@@ -1,8 +1,9 @@
+import { defaults, type Preferences } from '../settings.js'
 import { commonPrompt } from '@metaontic/media-prompts'
 import { toolAdapter } from '../adapters/tools.js'
-import { reference, type Credentials } from '../adapters/credentials.js'
+import { refs, reference, type Credentials } from '../adapters/credentials.js'
 import { MediaError } from '@metaontic/media-shared'
-import { testConnection } from '@metaontic/media-sdk'
+import { createImageClient, testConnection } from '@metaontic/media-sdk'
 import { createMediaApp } from '@metaontic/media-tools'
 import { version } from '../../../../package.json'
 import { configAdapter } from '../adapters/config-adapter.js'
@@ -15,6 +16,7 @@ import type {
 } from '@metaontic/media-contracts'
 export interface DshHost {
   readConfig?(): RuntimeConfig
+  preferences?(): Promise<Preferences | undefined>
   credentials?: Credentials
   logger: Logger
   storage: StorageProvider
@@ -32,6 +34,17 @@ export async function createDshApp(host: DshHost) {
   )
   const app = await createMediaApp({
     client: { testConnection },
+    imageClient: createImageClient(async () => {
+      const value = (await host.preferences?.()) ?? defaults
+      const ref = value.imageUseVideoKey ? reference : refs.imageApiKey
+      const current = host.credentials
+        ? (await host.credentials.resolve(ref))?.value
+        : config.read().apiKey
+      return {
+        config: configAdapter(() => ({ apiKey: current })),
+        model: value.imageModel,
+      }
+    }),
     platform: { id: 'dsh', name: 'DSH', version },
     config,
     logger: loggerAdapter(host.logger, config),

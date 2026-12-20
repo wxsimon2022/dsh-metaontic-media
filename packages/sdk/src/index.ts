@@ -64,3 +64,4 @@ export async function testConnection(
     return error instanceof SyntaxError ? unavailable : '网络连接失败'
   }
 }
+export { createImageClient } from './image/index.js'

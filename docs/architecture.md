@@ -32,7 +32,7 @@ flowchart TD
 | -------------- | ----------------------- | ----------------------- |
 | contracts      | 无                      | 无                      |
 | shared         | contracts               | contracts               |
-| sdk            | shared                  | contracts、shared       |
+| sdk            | contracts、shared       | contracts、shared       |
 | prompts        | 无                      | 无                      |
 | core           | contracts、shared       | contracts、shared       |
 | tools          | core、contracts、shared | core、contracts、shared |
@@ -60,7 +60,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 当前运行时
 
-两个 bootstrap 将平台配置、日志和存储映射为 RuntimeContext。公共工厂 createMediaApp 位于 tools，按实例创建 MediaRuntime 和 ToolRegistry，完成初始化后注册 media_health_check。运行时本身不导入工具、SDK 或提示词。旧版 HealthCheckService 保留兼容，新入口不调用它。
+两个 bootstrap 将平台配置、日志和存储映射为 RuntimeContext。公共工厂 createMediaApp 位于 tools，按实例创建 MediaRuntime 和 ToolRegistry，完成初始化后注册 media_health_check 和 image_generate。运行时本身不导入工具、SDK 或提示词。旧版 HealthCheckService 保留兼容，新入口不调用它。
 
 - created → initializing → ready 或 unconfigured。用户仅填写 API Key。地址由 shared 固定，SDK 禁止跟随重定向。未配置仍可检查健康状态。变更配置后创建新实例。
 - 已初始化时重复调用无副作用，初始化期间并发调用及失败后重试返回 RUNTIME_NOT_READY。应用 dispose 清空注册表，释放注入资源，状态变为 disposed。此后获取上下文或执行工具返回 RUNTIME_DISPOSED。
@@ -68,8 +68,30 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 发布单元
 
-私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，分别输出技能和连接器 ZIP。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。
+私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，仅交付独立技能 ZIP，连接器只保留回归验证。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。
 
-## 软文写作助手
+## 媒体创作助手
 
-packages/prompts 统一组合 copywriter 下的七份规则。DSH 通过独立 Cordis 子入口注册原生预设，使用宿主 dsh-persona 的 prefix，卸载时注销。WorkBuddy 在构建时将同一正文写入独立 Skill。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。
+packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排版规则。DSH 通过独立 Cordis 子入口注册原生预设，使用宿主 dsh-persona 的 prefix，卸载时注销。WorkBuddy 与 SkillHub 将同一正文、健康检查和生图入口打入同一个媒体创作技能。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。
+
+配图规划和提示词由同一宿主模型生成。仅用户要求实际出图时使用宿主已暴露且获授权的生图能力，使用公共工具 image_generate。没有工具时交付方案和提示词并注明未生成。
+
+## 公共图片生成
+
+平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。工具只接收 prompt、aspectRatio、count 和 purpose。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
+
+[服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。默认模型 doubao-seedream-5-0-pro-260628，DSH 也可选择 doubao-seedream-5-5-261028。未进行付费渠道实测。
+
+在固定地址 https://ai.bileego.com/v1 下使用 Bearer 鉴权，向 `/tasks/doubao` 提交一次 POST，传入 model、prompt、size、n=1、response_format=url、watermark=false。使用 task_id 或 id 轮询 `GET /tasks/{id}`，成功后从 `GET /tasks/{id}/artifacts` 的 artifacts 中读取图片 content_url。只下载 HTTPS 产物，下载不转发鉴权头。无同步或 Base64 备选。没有批量生成的渠道依据，拒绝 count 不为 1 的调用。状态不明时禁止自动重提。
+
+| 比例 | 请求尺寸（1K） |
+| ---- | -------------- |
+| 1:1  | 1024×1024      |
+| 4:3  | 1152×864       |
+| 3:2  | 1248×832       |
+| 16:9 | 1424×800       |
+| 3:4  | 864×1152       |
+| 2:3  | 832×1248       |
+| 9:16 | 800×1424       |
+
+保存前检查图片文件头和实际宽高，单文件上限 24 MiB。总等待预算 300 秒，单次服务请求上限 120 秒，取图上限 45 秒。用户授权由宿主和调用方管理，工具执行本身会产生费用。

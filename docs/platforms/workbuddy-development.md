@@ -1,5 +1,7 @@
 # WorkBuddy 本地开发与凭证预览
 
+> 连接器暂停交付。下文涉及连接器的调试仅用于内部回归，使用 `pnpm build:workbuddy:connector`，默认命令只交付技能。
+
 ## 官方支持范围
 
 依据[开放平台 Connector 规范](https://open.workbuddy.cn/docs/connector)、[客户端连接器指南](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector)和[技能管理指南](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)核对。
@@ -10,7 +12,7 @@
 | ZIP 导入     | 本地技能包可上传。未查到客户端直接导入整个 Connector ZIP 的说明。                           |
 | 开发者模式   | 所查 Connector 文档未说明专用开发者模式。                                                   |
 | 原生表单     | token 认证在用户连接时按 token-schema.json 生成表单。未找到独立本地预览入口。               |
-| 注册本地 MCP | 在自定义连接器中配置 stdio 命令与参数。使用 dist/workbuddy/connector/mcp.mjs。              |
+| 注册本地 MCP | 在自定义连接器中配置 stdio 命令与参数。使用 .preview/workbuddy/dist/connector/mcp.mjs。     |
 | 加载 Skill   | 使用技能页的上传技能功能。构建时生成 SKILL.md。                                             |
 | 修改后重载   | 未查到完整 Connector 的热加载协议。源码重建、浏览器刷新和客户端进程重启分别处理。           |
 
@@ -18,7 +20,7 @@
 
 使用 Node.js 22、pnpm 10.20.0。在根目录安装依赖后执行以下命令。
 
-- `pnpm build:workbuddy` 构建 WorkBuddy 及其公共依赖。技能目录为 dist/workbuddy/skill，连接器目录为 dist/workbuddy/connector。连接器包含运行时 index.js、私有 package.json、connector-meta.json、token-schema.json 与 icon.svg。版本从根清单生成。
+- `pnpm build:workbuddy` 构建 WorkBuddy 及其公共依赖。技能目录为 dist/workbuddy/skill，连接器目录为 .preview/workbuddy/dist/connector。连接器包含运行时 index.js、私有 package.json、connector-meta.json、token-schema.json 与 icon.svg。版本从根清单生成。
 - `pnpm watch:workbuddy` 首次构建并监听应用、公共包、构建脚本和预览模板。轮询间隔 600 毫秒，连续变更合并，构建中有修改会排队再执行。失败后修正文件即可重试。按 Ctrl+C 停止。
 - `pnpm pack:workbuddy` 将当前构建目录按白名单归档到 releases/workbuddy。先构建再打包。使用 `pnpm verify:workbuddy` 核对归档、独立加载和健康检查。打包需 zip、unzip。
 
