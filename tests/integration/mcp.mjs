@@ -12,6 +12,10 @@ const {
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
 const dir = resolve(process.argv[2])
 const read = (name) => readFileSync(join(dir, name), 'utf8')
+assert.equal(
+  JSON.parse(read('connector-meta.json')).name,
+  'MetaOntic媒体创作助手',
+)
 const spec = JSON.parse(read('mcp.json')).mcpServers['metaontic-media']
 assert.deepEqual(spec, {
   type: 'stdio',

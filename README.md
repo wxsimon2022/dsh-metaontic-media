@@ -1,6 +1,6 @@
-# <img src="apps/dsh/assets/icon.svg" width="40" height="40" align="absmiddle" alt=""> MetaOntic Media
+# <img src="apps/dsh/assets/icon.svg" width="40" height="40" align="absmiddle" alt=""> MetaOntic媒体创作助手
 
-**MetaOntic 媒体创作助手**可以在 DeepSeek Harness（DSH）和腾讯 WorkBuddy 中检查运行状态、查看版本，并确认本机是否已配置 API 密钥。即使还没有密钥，也能先检查安装是否生效。
+**MetaOntic媒体创作助手**可以在 DeepSeek Harness（DSH）和腾讯 WorkBuddy 中检查运行状态、查看版本，并确认本机是否已配置 API 密钥。即使还没有密钥，也能先检查安装是否生效。
 
 [DSH 插件主页](https://www.npmjs.com/package/dsh-metaontic-media) · [申请 API 密钥](https://ai.bileego.com/sign-up) · [常见问题](#常见问题)
 
@@ -8,7 +8,7 @@
 
 安装并启用后，在对话中发送：
 
-> 请用 MetaOntic Media 检查当前运行状态，告诉我所在平台、版本和密钥是否已配置。不要显示密钥内容。
+> 请用 MetaOntic媒体创作助手 检查当前运行状态，告诉我所在平台、版本和密钥是否已配置。不要显示密钥内容。
 
 健康检查只读取本机状态，不提交生成任务。当前版本支持配置与检查，**暂未开放图片、视频或音频生成**。
 
@@ -22,7 +22,7 @@
 
 ### DeepSeek Harness
 
-1. 打开插件管理，按包名 `dsh-metaontic-media` 查找并安装，启用后打开 **MetaOntic Media** 设置页。
+1. 打开插件管理，按包名 `dsh-metaontic-media` 查找并安装，启用后打开 **MetaOntic媒体创作助手** 设置页。
 2. 在「生成参数 → 模型配置」中，默认使用一把共用密钥。如果不同模型使用不同密钥，关闭共用开关，分别填写视频、图片和文本模型的密钥。
 3. 点击「保存」。有未保存的修改时，「验证KEY」暂不可用。
 4. 点击「验证KEY」，查看各类模型的验证结果。此操作会向 MetaOntic AI 查询模型列表，不会提交生成任务。
@@ -36,7 +36,7 @@ Skill 和 Connector 可以单独使用。两种方式都需要本机具备 Node.
 **使用 Skill 技能包**
 
 1. 选择文件名包含 `-skill-` 的 ZIP，在「上传技能」中直接上传。
-2. 启用 MetaOntic Media，打开对话并发送上面的检查请求。
+2. 启用 MetaOntic媒体创作助手，打开对话并发送上面的检查请求。
 
 技能包可独立运行，无需另外安装连接器。它读取本机运行环境中的凭证，不会自动读取连接器表单中保存的密钥。
 

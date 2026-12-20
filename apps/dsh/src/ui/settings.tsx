@@ -78,7 +78,7 @@ function VersionCard({ client }: { client?: Client }) {
       !target ||
       installing ||
       tried ||
-      !window.confirm('确认将 MetaOntic Media 更新至 v' + target + '？')
+      !window.confirm('确认将 MetaOntic媒体创作助手 更新至 v' + target + '？')
     )
       return
     setInstalling(true)

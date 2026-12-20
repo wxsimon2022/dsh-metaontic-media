@@ -15,6 +15,7 @@ test.each([
 test('上传技能使用 YAML 名称和描述', () => {
   expect(validateSkill(file)).toMatchObject({
     name: 'metaontic-media',
+    display_name: 'MetaOntic媒体创作助手',
     description: expect.stringContaining('运行状态'),
   })
 })

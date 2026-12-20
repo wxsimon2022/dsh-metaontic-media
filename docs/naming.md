@@ -1,6 +1,6 @@
 # 命名规范
 
-仓库为 `dsh-metaontic-media`，根工程为 `metaontic-media-workspace`，产品为 MetaOntic Media（MetaOntic 媒体创作助手）。DSH 插件标识为 `dsh-metaontic-media`，WorkBuddy 连接器和 MCP 服务均为 `metaontic-media`。
+仓库为 `dsh-metaontic-media`，根工程为 `metaontic-media-workspace`，产品为 MetaOntic媒体创作助手（英文名 MetaOntic Media）。DSH 插件标识为 `dsh-metaontic-media`，WorkBuddy 连接器和 MCP 服务均为 `metaontic-media`。
 
 | 对象              | 规则                      | 正确示例                                                                                             | 错误示例        |
 | ----------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- | --------------- |

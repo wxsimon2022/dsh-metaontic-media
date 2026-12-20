@@ -149,7 +149,7 @@ test('DSH 原生标题与操作栏使用同一份图标，样式仅限当前插�
   expect(pkg.exports['./locale/*.json']).toBe('./locale/*.json')
   for (const lang of ['zh', 'en'])
     expect(JSON.parse(read('locale/' + lang + '.json')).meta.title).toBe(
-      'MetaOntic Media',
+      lang === 'zh' ? 'MetaOntic媒体创作助手' : 'MetaOntic Media',
     )
   const icon = read('icon.svg')
   expect(Buffer.byteLength(icon)).toBeLessThanOrEqual(256 * 1024)

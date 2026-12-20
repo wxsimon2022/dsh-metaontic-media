@@ -19,7 +19,7 @@
     "@metaontic/media-sdk": "workspace:*",
     "@metaontic/media-prompts": "workspace:*"
   },
-  "description": "MetaOntic 媒体创作助手 DSH 运行时适配器",
+  "description": "MetaOntic媒体创作助手 DSH 运行时适配器",
   "keywords": [
     "dsh",
     "metaontic",
