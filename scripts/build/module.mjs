@@ -55,19 +55,36 @@ if (tsup) {
   }
 }
 
-if (app) {
-  const output = join(dir, '../../dist', basename(dir))
+const buddy = app && basename(dir) === 'workbuddy'
+const target = buddy ? (process.argv[2] ?? 'all') : 'all'
+if (!['all', 'skill', 'connector'].includes(target)) throw Error('未知构建目标')
+if (buddy && target !== 'connector') {
+  const { buildSkill } = await import('./skill.mjs')
+  await buildSkill()
+}
+if (app && target !== 'skill') {
+  const output = buddy
+    ? join(dir, '../../dist/workbuddy/connector')
+    : join(dir, '../../dist', basename(dir))
   mkdirSync(output, { recursive: true })
   for (const file of readdirSync(output)) {
     if (file !== '.gitkeep')
       rmSync(join(output, file), { recursive: true, force: true })
   }
+  const prompt = readFileSync(
+    '../../packages/prompts/src/common.md',
+    'utf8',
+  ).trim()
+  if (!prompt) throw Error('缺少公共提示词')
+  if (basename(dir) === 'dsh')
+    writeFileSync(join(output, 'AGENT.md'), prompt + '\n')
+
   copyFileSync('dist/index.js', join(output, 'index.js'))
   writeFileSync(
     join(output, 'package.json'),
     JSON.stringify(manifest(basename(dir)), null, 2) + '\n',
   )
-  console.log(basename(dir) + ' 本地测试入口已构建，真实宿主入口尚未接入')
+  console.log(basename(dir) + ' 运行时已构建，客户端待实测')
 }
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
@@ -88,10 +105,10 @@ if (app && basename(dir) === 'dsh') {
   })
   copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
 }
-if (app && basename(dir) === 'workbuddy') {
-  const output = join(dir, '../../dist/workbuddy')
-  const meta = JSON.parse(readFileSync('connector-meta.json', 'utf8'))
-  const schema = JSON.parse(readFileSync('token-schema.json', 'utf8'))
+if (buddy && target !== 'skill') {
+  const output = join(dir, '../../dist/workbuddy/connector')
+  const meta = JSON.parse(readFileSync('connector/connector-meta.json', 'utf8'))
+  const schema = JSON.parse(readFileSync('connector/token-schema.json', 'utf8'))
   const [field] = schema.fields
   if (
     schema.fields.length !== 1 ||
@@ -109,9 +126,31 @@ if (app && basename(dir) === 'workbuddy') {
       2,
     ) + '\n',
   )
-  copyFileSync('token-schema.json', join(output, 'token-schema.json'))
+  copyFileSync('connector/token-schema.json', join(output, 'token-schema.json'))
   copyFileSync('assets/icon.svg', join(output, 'icon.svg'))
-  console.log(
-    'WorkBuddy 开发产物：缺少 stdio MCP Server，不能直接安装为完整连接器。',
-  )
+  const { build } = await import('esbuild')
+  await build({
+    entryPoints: ['src/mcp/index.ts'],
+    outfile: join(output, 'mcp.mjs'),
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node22',
+    plugins: [
+      {
+        name: 'runtime',
+        setup(b) {
+          b.onResolve({ filter: /^\.\.\/index\.js$/ }, (args) =>
+            args.importer.endsWith('/src/mcp/index.ts')
+              ? { path: './index.js', external: true }
+              : undefined,
+          )
+        },
+      },
+    ],
+    banner: {
+      js: "import {createRequire as mediaRequire} from 'node:module';const require=mediaRequire(import.meta.url);",
+    },
+  })
+  copyFileSync('connector/mcp.json', join(output, 'mcp.json'))
 }

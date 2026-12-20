@@ -20,5 +20,11 @@ export default defineConfig({
       },
     },
   ],
-  test: { include: ['packages/**/*.test.ts', 'tests/*.test.{ts,mjs}'] },
+  test: {
+    include: process.argv.some((a) =>
+      ['tests/contracts', 'tests/compatibility'].includes(a),
+    )
+      ? ['tests/{contracts,compatibility}/**/*.test.ts']
+      : ['packages/**/*.test.ts', 'tests/*.test.{ts,mjs}'],
+  },
 })

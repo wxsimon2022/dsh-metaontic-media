@@ -1,3 +1,4 @@
+import { commonPrompt } from '@metaontic/media-prompts'
 import type { LegacyContext } from '@metaontic/media-contracts'
 import { version } from '../package.json'
 export function createTestAdapter(
@@ -5,6 +6,7 @@ export function createTestAdapter(
 ): LegacyContext {
   const snapshot = Object.freeze({ ...config })
   return {
+    commonPrompt,
     platform: 'workbuddy',
     environment: 'test',
     version,

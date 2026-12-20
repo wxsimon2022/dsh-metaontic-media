@@ -57,7 +57,14 @@ export function manifest(platform) {
     },
     files:
       platform === 'dsh'
-        ? ['index.js', 'client.js', 'cordis.patch.yml']
-        : ['index.js', 'connector-meta.json', 'token-schema.json', 'icon.svg'],
+        ? ['index.js', 'client.js', 'AGENT.md', 'cordis.patch.yml']
+        : [
+            'index.js',
+            'connector-meta.json',
+            'token-schema.json',
+            'icon.svg',
+            'mcp.json',
+            'mcp.mjs',
+          ],
   }
 }

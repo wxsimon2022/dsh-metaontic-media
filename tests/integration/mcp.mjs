@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { resolve, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+const require = createRequire(
+  new URL('../../apps/workbuddy/package.json', import.meta.url),
+)
+const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
+const {
+  StdioClientTransport,
+} = require('@modelcontextprotocol/sdk/client/stdio.js')
+const dir = resolve(process.argv[2])
+const read = (name) => readFileSync(join(dir, name), 'utf8')
+const spec = JSON.parse(read('mcp.json')).mcpServers['metaontic-media']
+assert.deepEqual(spec, {
+  type: 'stdio',
+  command: 'node',
+  args: ['./mcp.mjs'],
+  env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
+})
+const version = JSON.parse(read('package.json')).version
+const name = 'media_health_check'
+for (const key of ['', randomUUID()]) {
+  const client = new Client({ name: 'media-test', version })
+  const errors = []
+  client.onerror = (e) => errors.push(e.name)
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: spec.args,
+    cwd: dir,
+    env: { METAONTIC_API_KEY: key },
+  })
+  try {
+    await client.connect(transport, { timeout: 5000 })
+    assert.equal(client.getServerVersion()?.version, version)
+    assert.equal(
+      client.getInstructions(),
+      readFileSync(
+        new URL('../../packages/prompts/src/common.md', import.meta.url),
+        'utf8',
+      ).trim(),
+    )
+    const { tools } = await client.listTools()
+    assert(tools.some((t) => t.name === name))
+    const result = await client.callTool({ name, arguments: {} })
+    const runtimeStatus = key ? 'ready' : 'unconfigured'
+    assert.deepEqual(result.structuredContent, {
+      success: true,
+      data: {
+        platform: 'workbuddy',
+        configured: !!key,
+        version,
+        runtimeStatus,
+        status: runtimeStatus,
+      },
+    })
+    assert.deepEqual(
+      JSON.parse(result.content[0].text),
+      result.structuredContent,
+    )
+    const bad = await client.callTool({ name, arguments: { extra: true } })
+    assert(
+      bad.isError && bad.structuredContent.error.code === 'INVALID_ARGUMENT',
+    )
+    if (key) assert(!JSON.stringify({ tools, result, bad }).includes(key))
+    assert.deepEqual(errors, [])
+    console.log(
+      'MCP initialize/listTools/callTool',
+      tools.map((t) => t.name),
+      runtimeStatus,
+    )
+  } finally {
+    await client.close()
+  }
+}

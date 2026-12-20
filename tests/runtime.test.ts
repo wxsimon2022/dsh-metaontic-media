@@ -159,6 +159,7 @@ test('双端共享工具，未配置仍可检查，释放后拒绝执行', async
       version: projectVersion,
       configured: true,
       status: 'ready',
+      runtimeStatus: 'ready',
     },
   })
   expect(await b.tools.execute(healthCheck.name)).toEqual({
@@ -168,6 +169,7 @@ test('双端共享工具，未配置仍可检查，释放后拒绝执行', async
       version: projectVersion,
       configured: false,
       status: 'unconfigured',
+      runtimeStatus: 'unconfigured',
     },
   })
   expect(

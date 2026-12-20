@@ -2,7 +2,7 @@
   "name": "@metaontic/media-core",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -15,7 +15,6 @@
   "dependencies": {
     "@metaontic/media-contracts": "workspace:*",
     "@metaontic/media-shared": "workspace:*",
-    "@metaontic/media-prompts": "workspace:*",
     "zod": "^3.25.76"
   }
 }

@@ -7,3 +7,22 @@ export function storageAdapter(host: StorageProvider): StorageProvider {
     remove: (path) => host.remove(path),
   }
 }
+
+// 未注入持久化服务时，缓存仅限当前插件实例。
+export function memoryStorage(): StorageProvider {
+  const files = new Map<string, Uint8Array>()
+  return {
+    async read(p) {
+      return files.get(p)?.slice()
+    },
+    async write(p, v) {
+      files.set(p, v.slice())
+    },
+    async exists(p) {
+      return files.has(p)
+    },
+    async remove(p) {
+      files.delete(p)
+    },
+  }
+}

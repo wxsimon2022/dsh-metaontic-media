@@ -7,7 +7,13 @@ for (const platform of ['dsh', 'workbuddy']) {
   test(platform + ' 单文件独立执行', () => {
     const dir = mkdtempSync(join(tmpdir(), 'media-'))
     try {
-      copyFileSync('dist/' + platform + '/index.js', join(dir, 'main.mjs'))
+      copyFileSync(
+        'dist/' +
+          platform +
+          (platform === 'workbuddy' ? '/connector' : '') +
+          '/index.js',
+        join(dir, 'main.mjs'),
+      )
       const output = execFileSync(
         process.execPath,
         [resolve('tests/integration/health.mjs'), platform],
@@ -29,6 +35,7 @@ for (const platform of ['dsh', 'workbuddy']) {
             version: JSON.parse(readFileSync('package.json', 'utf8')).version,
             configured: true,
             status: 'ready',
+            runtimeStatus: 'ready',
           },
         },
       })

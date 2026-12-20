@@ -28,17 +28,17 @@ flowchart TD
 
 下表按工作区清单的直接内部依赖统计，名称省略统一前缀 `@metaontic/media-`。目标列为允许范围，无需引入所有可选依赖。
 
-|模块|当前|目标|
-|---|---|---|
-|contracts|无|无|
-|shared|contracts|contracts|
-|sdk|无|contracts、shared|
-|prompts|无|无|
-|core|contracts、shared、prompts|contracts、shared|
-|tools|core、contracts、shared|core、contracts、shared|
-|dsh、workbuddy|各自依赖 contracts、shared、tools、core|全部公共模块|
+| 模块           | 当前                    | 目标                    |
+| -------------- | ----------------------- | ----------------------- |
+| contracts      | 无                      | 无                      |
+| shared         | contracts               | contracts               |
+| sdk            | shared                  | contracts、shared       |
+| prompts        | 无                      | 无                      |
+| core           | contracts、shared       | contracts、shared       |
+| tools          | core、contracts、shared | core、contracts、shared |
+| dsh、workbuddy | 全部公共模块            | 全部公共模块            |
 
-现有清单无循环、应用互引或公共包反向依赖。core 对 prompts 的直接依赖超出目标范围。
+现有清单无循环、应用互引或公共包反向依赖。
 
 ## 依赖注入和复用
 
@@ -50,11 +50,9 @@ tools 维护公共工具定义、校验和执行入口，调用 core。apps 只�
 
 先核实官方接口，在 apps 下独立创建宿主入口与适配器。复用公共工具和业务，补充平台测试、跨平台回归、独立构建与发布说明。只有确需共享的新能力才扩展 contracts。
 
-## 待重构事项
+## 双端边界
 
-1. packages/core/src/index.ts 的旧版 HealthCheckService 直接读取 commonPrompt。后续先定义最小提示词能力协议，在两端组装后注入，保持 promptReady 行为，补充缺失资源测试，再移除 core 对 prompts 的导入和清单依赖。
-2. scripts/check.mjs 目前容许 core 引用 prompts，已限制 prompts 不依赖内部模块，并按清单扫描，已纳入 tools。后续迁移完成后移除 core 的例外并补充反例。现有检查脚本不能证明目标架构已达成。
-3. 旧提示词位于 prompts/src，部分单测与源码同放。后续调整资源加载与测试发现规则后再迁移到规划目录，验证双端产物。
+scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检查越界、宿主 API、平台分支及循环。core 通过 ConnectionClient 接收 SDK，旧健康服务通过 LegacyContext 接收提示词。应用加载同一份 common.md，构建时分别生成 AGENT.md 与 Skill。公共工具由 publicTools 统一注册。DSH 按 tools.register 注册，WorkBuddy 技能通过独立 CLI 调用公共工具，连接器通过官方 MCP SDK 的 stdio Server 提供发现和执行。见[双端验收](compatibility.md)。
 
 ## 平台交付边界
 
@@ -70,4 +68,4 @@ tools 维护公共工具定义、校验和执行入口，调用 core。apps 只�
 
 ## 发布单元
 
-私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，独立输出 ZIP。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。
+私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，分别输出技能和连接器 ZIP。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。

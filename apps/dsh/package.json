@@ -2,7 +2,7 @@
   "name": "dsh-metaontic-media",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "exports": {
     ".": {
       "import": "./dist/index.js"
@@ -16,7 +16,8 @@
     "@metaontic/media-core": "workspace:*",
     "@metaontic/media-shared": "workspace:*",
     "@metaontic/media-tools": "workspace:*",
-    "@metaontic/media-sdk": "workspace:*"
+    "@metaontic/media-sdk": "workspace:*",
+    "@metaontic/media-prompts": "workspace:*"
   },
   "description": "MetaOntic 媒体创作助手 DSH 运行时适配器",
   "keywords": [

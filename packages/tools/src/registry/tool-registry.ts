@@ -1,4 +1,4 @@
-import type { ToolDefinition, Result } from '@metaontic/media-contracts'
+import type { ToolDefinition, ToolResult } from '@metaontic/media-contracts'
 import type { MediaRuntime } from '@metaontic/media-core'
 import { MediaError, toMediaError } from '@metaontic/media-shared'
 
@@ -24,7 +24,7 @@ export class ToolRegistry {
   clear() {
     this.#tools.clear()
   }
-  async execute(name: string, input: unknown = {}): Promise<Result<unknown>> {
+  async execute(name: string, input: unknown = {}): Promise<ToolResult> {
     try {
       const { platform, config, storage, logger } = this.runtime.getContext()
       const status = this.runtime.getStatus()

@@ -38,6 +38,11 @@ export class MediaRuntime {
       throw new MediaError('RUNTIME_NOT_READY')
     return this.#context
   }
+  testConnection() {
+    const { config, client } = this.getContext()
+    if (!client) throw new MediaError('RUNTIME_NOT_READY')
+    return client.testConnection(config.read().apiKey ?? '')
+  }
   async dispose() {
     const ctx = this.#context
     this.#context = undefined

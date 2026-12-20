@@ -9,8 +9,10 @@ const allowed = {
   sdk: base,
   tools: [...base, 'core'],
   prompts: [],
-  core: [...base, 'prompts'],
+  core: base,
 }
+const edges = new Map()
+const host = /^(@deepseek-ai\/|@modelcontextprotocol\/|dsh-|@workbuddy\/)/
 for (const manifest of globSync([
   'packages/*/package.json',
   'apps/*/package.json',
@@ -29,21 +31,35 @@ for (const manifest of globSync([
   ]) {
     for (const [name, range] of Object.entries(deps ?? {})) {
       if (
+        dir.startsWith('packages/') &&
+        [name, range.replace(/^npm:/, '')].some((v) => host.test(v))
+      )
+        throw Error(manifest + ' → ' + name + ' 公共模块禁止宿主 SDK')
+      if (/^(file:|link:|portal:|\.\.)/.test(range))
+        throw Error(manifest + ' → ' + name + ' 禁止本地路径依赖')
+      if (
         name === 'dsh-metaontic-media' ||
         name.startsWith('@metaontic/') ||
         range.startsWith('workspace:')
       ) {
         if (!names.includes(name) || range !== 'workspace:*')
-          throw Error(dir + ' → ' + name)
+          throw Error(
+            manifest + ' → ' + name + ' 超出依赖白名单或未使用 workspace:*',
+          )
       }
     }
   }
-  for (const file of globSync(dir + '/src/**/*.{ts,js,mts,mjs,tsx}')) {
+  for (const file of globSync(
+    dir + '/src/**/*.{ts,js,mts,mjs,tsx,cts,cjs,jsx}',
+  )) {
     const source = ts.createSourceFile(
       file,
       readFileSync(file, 'utf8'),
       ts.ScriptTarget.Latest,
+      true,
     )
+    const imports = []
+    edges.set(resolve(file), imports)
     function check(spec) {
       if (!spec || !ts.isStringLiteralLike(spec))
         throw Error(file + ' 禁止动态路径')
@@ -58,15 +74,29 @@ for (const manifest of globSync([
       if (
         path.startsWith('.') &&
         resolve(dirname(file), path).startsWith(resolve(dir) + sep)
+      ) {
+        imports.push(
+          resolve(dirname(file), path).replace(
+            /\.(m|c)?js$/,
+            (_, prefix) => '.' + (prefix ?? '') + 'ts',
+          ),
+        )
+        return
+      }
+      if (
+        dir === 'apps/workbuddy' &&
+        path.startsWith('@modelcontextprotocol/sdk/') &&
+        pkg.dependencies?.['@modelcontextprotocol/sdk']
       )
         return
+      if (path === 'zod/v4' && pkg.dependencies?.zod) return
       if (dir === 'apps/dsh' && path === 'react' && file.endsWith('.tsx'))
         return
       if (names.includes(path) && pkg.dependencies?.[path]) return
       if (path === 'zod' && pkg.dependencies?.zod) return
       if (path === 'vitest' && file.endsWith('.test.ts')) return
       if (dir.startsWith('apps/') && path.startsWith('node:')) return
-      throw Error(file + ' → ' + path)
+      throw Error(file + ' → ' + path + ' 越界依赖、内部源码或未声明的包')
     }
     function visit(node) {
       if (node.moduleSpecifier) check(node.moduleSpecifier)
@@ -79,13 +109,59 @@ for (const manifest of globSync([
       )
         check(node.arguments[0])
       if (
-        id === 'core' &&
+        dir.startsWith('packages/') &&
         ts.isIdentifier(node) &&
-        ['process', 'fetch', 'Deno', 'Bun'].includes(node.text)
+        ([
+          'process',
+          'Deno',
+          'Bun',
+          'localStorage',
+          'sessionStorage',
+          'window',
+          'globalThis',
+        ].includes(node.text) ||
+          (node.text === 'fetch' && id !== 'sdk'))
       )
         throw Error(file + ' 禁止宿主 API ' + node.text)
+      if (dir.startsWith('packages/') && !file.endsWith('.test.ts')) {
+        if (
+          ts.isMetaProperty(node) ||
+          (ts.isStringLiteralLike(node) &&
+            ['METAONTIC_API_KEY', 'process'].includes(node.text))
+        )
+          throw Error(file + ' 禁止读取平台配置 ' + node.getText(source))
+        if (
+          ts.isStringLiteralLike(node) &&
+          /^(dsh|workbuddy)$/i.test(node.text) &&
+          !ts.isLiteralTypeNode(node.parent)
+        )
+          throw Error(file + ' 禁止平台分支 ' + node.text)
+      }
       ts.forEachChild(node, visit)
     }
     visit(source)
   }
 }
+
+const done = new Set(),
+  stack = new Set()
+function walk(file) {
+  if (done.has(file)) return
+  if (stack.has(file)) throw Error('循环依赖 ' + [...stack, file].join(' → '))
+  stack.add(file)
+  for (const spec of edges.get(file) ?? []) {
+    const target = [
+      spec,
+      spec.replace(/\.ts$/, '.tsx'),
+      ...['ts', 'tsx', 'js', 'mts', 'cts', 'mjs', 'cjs', 'jsx'].flatMap((x) => [
+        spec + '.' + x,
+        spec + '/index.' + x,
+      ]),
+      spec.replace(/ts$/, 'js'),
+    ].find((f) => edges.has(f))
+    if (target) walk(target)
+  }
+  stack.delete(file)
+  done.add(file)
+}
+for (const file of edges.keys()) walk(file)

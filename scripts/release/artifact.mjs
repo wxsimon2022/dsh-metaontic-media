@@ -19,11 +19,11 @@ const [, , action, platform] = process.argv
 assert(['pack', 'verify', 'publish'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
-const dist = resolve('dist', platform)
+const dist = resolve('dist', platform, dsh ? '.' : 'connector')
 const out = resolve('releases', platform)
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
-  : 'metaontic-media-' + pkg.version + '.zip'
+  : 'metaontic-media-connector-' + pkg.version + '.zip'
 const artifact = join(out, filename)
 const files = [...pkg.files, 'package.json'].sort()
 const temp = mkdtempSync(join(tmpdir(), 'media-package-'))
@@ -51,14 +51,15 @@ const sha = (file) =>
 
 function checkDist() {
   assert.deepEqual(
-    readdirSync(dist)
+    readdirSync(dist, { recursive: true })
+      .filter((f) => !lstatSync(join(dist, f)).isDirectory())
       .filter((f) => f !== '.gitkeep')
       .sort(),
     files,
   )
   for (const f of files) {
     const path = join(dist, f)
-    assert(lstatSync(path).isFile())
+    assert(lstatSync(path).isFile() && lstatSync(path).size > 0)
     const body = readFileSync(path, 'utf8')
     assert(
       !/workspace:|@metaontic\/media-(?:core|sdk|contracts|shared|tools|prompts)|\/Users\/|\.\.\/packages\/|-----BEGIN .*PRIVATE KEY-----/.test(
@@ -68,6 +69,34 @@ function checkDist() {
     )
     if (dsh) assert(!/createWorkBuddyApp|apps\/workbuddy/.test(body))
     else assert(!/createDshApp|apps\/dsh/.test(body))
+  }
+  const read = (f) => readFileSync(join(dist, f), 'utf8')
+  const prompt = readFileSync('packages/prompts/src/common.md', 'utf8').trim()
+  if (dsh) {
+    assert(prompt && read('AGENT.md').includes(prompt))
+    assert(read('cordis.patch.yml').includes('name: ' + pkg.name))
+    assert(read('client.js').includes('plugins.bundle.config'))
+  } else {
+    const meta = JSON.parse(read('connector-meta.json'))
+    assert(
+      meta.version === pkg.version &&
+        meta.type === 'mcp' &&
+        meta.auth_mode === 'token' &&
+        meta.source === 'metaontic-media',
+    )
+    assert(read('icon.svg').includes('<svg'))
+    const { fields } = JSON.parse(read('token-schema.json'))
+    assert(
+      fields.length === 1 &&
+        fields[0].type === 'password' &&
+        fields[0].key === 'METAONTIC_API_KEY' &&
+        fields[0].required === true &&
+        !('defaultValue' in fields[0]),
+    )
+    assert.equal(
+      read('mcp.json'),
+      readFileSync('apps/workbuddy/connector/mcp.json', 'utf8'),
+    )
   }
   assert.deepEqual(
     JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')),
@@ -149,6 +178,9 @@ function verify() {
   } else {
     run('unzip', ['-q', archive])
     entry = join(temp, 'index.js')
+    console.log(
+      run(process.execPath, [resolve('tests/integration/mcp.mjs'), temp]),
+    )
   }
   const result = JSON.parse(
     run(process.execPath, [
@@ -159,7 +191,13 @@ function verify() {
   )
   assert.deepEqual(result.health, {
     success: true,
-    data: { platform, version: pkg.version, status: 'ready', configured: true },
+    data: {
+      platform,
+      version: pkg.version,
+      status: 'ready',
+      runtimeStatus: 'ready',
+      configured: true,
+    },
   })
   assert.equal(result.status, 'disposed')
   assert.equal(result.after.error.code, 'RUNTIME_DISPOSED')

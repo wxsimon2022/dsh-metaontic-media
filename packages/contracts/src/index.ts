@@ -24,6 +24,7 @@ export interface StorageProvider {
 }
 export interface LegacyContext {
   platform: PlatformId
+  commonPrompt?: string
   environment: 'test' | 'production'
   version: string
   config: { read(): { locale?: string } }
@@ -35,14 +36,19 @@ export interface AppError {
   message: string
 }
 export type Result<T> =
-  | { success: true; data: T }
-  | { success: false; error: AppError }
+  { success: true; data: T } | { success: false; error: AppError }
+export type MediaResult<T> = Result<T>
+export type ToolResult<T = unknown> = MediaResult<T>
+export interface ConnectionClient {
+  testConnection(key: string): Promise<string>
+}
 export interface Platform {
   id: PlatformId
   name: string
   version: string
 }
 export interface RuntimeContext {
+  client?: ConnectionClient
   platform: Readonly<Platform>
   config: ConfigProvider
   logger: Logger
@@ -50,12 +56,7 @@ export interface RuntimeContext {
   dispose?: () => void | Promise<void>
 }
 export type RuntimeStatus =
-  | 'created'
-  | 'initializing'
-  | 'ready'
-  | 'unconfigured'
-  | 'failed'
-  | 'disposed'
+  'created' | 'initializing' | 'ready' | 'unconfigured' | 'failed' | 'disposed'
 export interface ToolContext extends Pick<
   RuntimeContext,
   'platform' | 'logger' | 'storage'

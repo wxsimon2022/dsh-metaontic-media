@@ -2,7 +2,7 @@
   "name": "@metaontic/media-workbuddy",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "exports": {
     ".": {
       "import": "./dist/index.js"
@@ -14,8 +14,10 @@
   "dependencies": {
     "@metaontic/media-contracts": "workspace:*",
     "@metaontic/media-core": "workspace:*",
+    "@metaontic/media-prompts": "workspace:*",
+    "@metaontic/media-sdk": "workspace:*",
     "@metaontic/media-shared": "workspace:*",
     "@metaontic/media-tools": "workspace:*",
-    "@metaontic/media-sdk": "workspace:*"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   }
 }

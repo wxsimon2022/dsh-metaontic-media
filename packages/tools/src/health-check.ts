@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/v4'
 import type { ToolDefinition } from '@metaontic/media-contracts'
 export const healthCheck = Object.freeze({
   name: 'media_health_check',
@@ -9,6 +9,7 @@ export const healthCheck = Object.freeze({
       platform: platform.id,
       version: platform.version,
       status,
+      runtimeStatus: status,
       configured: config.configured,
     }
   },

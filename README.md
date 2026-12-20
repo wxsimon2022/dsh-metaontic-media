@@ -16,7 +16,7 @@
 
 ## 当前状态
 
-已支持两个本地健康检查入口的独立构建与清理，真实平台接入均待验证。共享运行时和工具注册表已接入两端，唯一内置工具为 media_health_check。使用 `pnpm dev:workbuddy` 监听重建，`pnpm preview:workbuddy` 生成[离线模拟表单](docs/platforms/workbuddy-development.md)。现有锁文件不完整，标准构建待验收。当前依赖与目标的差异见[待重构事项](docs/architecture.md#待重构事项)。
+已支持两个本地健康检查入口的独立构建与清理，真实平台接入均待验证。共享运行时和工具注册表已接入两端，唯一内置工具为 media_health_check。运行 `pnpm verify` 检查双端。见[兼容性与本机调试](docs/compatibility.md)。
 
 ## 文档索引
 
@@ -27,6 +27,6 @@
 仓库 dsh-metaontic-media 的根工作区为私有的 metaontic-media-workspace。使用 Node.js 22（.nvmrc）和 pnpm 10.20.0。根 package.json 的 version 统一决定两端运行时与发布版本，两端仍独立交付。用 `pnpm version:show` 查看、`pnpm version:next` 预览、`pnpm version:check` 检查。用 `pnpm version:sync` 同步，只有明确升级时才运行 `pnpm version:bump`。详见[固定进位与写入安全](docs/version.md)。
 
 - DSH 本地流程为 `pnpm build:dsh` → `pnpm pack:dsh` → `pnpm verify:dsh`，生成独立 npm tgz。
-- WorkBuddy 本地流程为 `pnpm build:workbuddy` → `pnpm pack:workbuddy` → `pnpm verify:workbuddy`，生成开发 ZIP，缺少 MCP Server，暂不可安装。
+- WorkBuddy 本地流程为 `pnpm build:workbuddy` → `pnpm pack:workbuddy` → `pnpm verify:workbuddy`，生成独立的 Skill 和 Connector ZIP。技能上传使用文件名含 -skill- 的 ZIP。连接器解压后可运行本地 stdio 服务。
 
 上述验证在 Node.js 隔离目录执行。两个平台的真实注册和安装仍待验证。

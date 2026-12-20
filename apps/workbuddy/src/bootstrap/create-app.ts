@@ -1,3 +1,5 @@
+import { commonPrompt } from '@metaontic/media-prompts'
+import { toolAdapter } from '../adapters/tools.js'
 import { testConnection } from '@metaontic/media-sdk'
 import { createMediaApp } from '@metaontic/media-tools'
 import { version } from '../../../../package.json'
@@ -13,6 +15,7 @@ export interface WorkBuddyOptions {
 export async function createWorkBuddyApp(options: WorkBuddyOptions = {}) {
   const config = configAdapter(options.env)
   const app = await createMediaApp({
+    client: { testConnection },
     platform: {
       id: 'workbuddy',
       name: 'WorkBuddy',
@@ -25,7 +28,8 @@ export async function createWorkBuddyApp(options: WorkBuddyOptions = {}) {
   })
   return {
     ...app,
-    testConnection: () =>
-      testConnection(app.runtime.getContext().config.read().apiKey ?? ''),
+    prompt: { text: commonPrompt, version },
+    adapter: toolAdapter(app.tools),
+    testConnection: () => app.runtime.testConnection(),
   }
 }

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "metaontic-media": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./mcp.mjs"],
+      "env": { "METAONTIC_API_KEY": "${METAONTIC_API_KEY}" }
+    }
+  }
+}

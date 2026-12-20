@@ -2,30 +2,14 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "paths": {
-      "@metaontic/media-contracts": [
-        "./packages/contracts/src/index.ts"
-      ],
-      "@metaontic/media-shared": [
-        "./packages/shared/src/index.ts"
-      ],
-      "@metaontic/media-sdk": [
-        "./packages/sdk/src/index.ts"
-      ],
-      "@metaontic/media-prompts": [
-        "./packages/prompts/src/index.ts"
-      ],
-      "@metaontic/media-core": [
-        "./packages/core/src/index.ts"
-      ],
-      "dsh-metaontic-media": [
-        "./apps/dsh/src/index.ts"
-      ],
-      "@metaontic/media-workbuddy": [
-        "./apps/workbuddy/src/index.ts"
-      ],
-      "@metaontic/media-tools": [
-        "./packages/tools/src/index.ts"
-      ]
+      "@metaontic/media-contracts": ["./packages/contracts/src/index.ts"],
+      "@metaontic/media-shared": ["./packages/shared/src/index.ts"],
+      "@metaontic/media-sdk": ["./packages/sdk/src/index.ts"],
+      "@metaontic/media-prompts": ["./packages/prompts/src/index.ts"],
+      "@metaontic/media-core": ["./packages/core/src/index.ts"],
+      "dsh-metaontic-media": ["./apps/dsh/src/index.ts"],
+      "@metaontic/media-workbuddy": ["./apps/workbuddy/src/index.ts"],
+      "@metaontic/media-tools": ["./packages/tools/src/index.ts"]
     }
   },
   "include": [
@@ -35,8 +19,5 @@
     "vitest.config.ts",
     "apps/**/*.tsx"
   ],
-  "exclude": [
-    "**/dist",
-    "**/node_modules"
-  ]
+  "exclude": ["**/dist", "**/node_modules"]
 }

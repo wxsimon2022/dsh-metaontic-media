@@ -4,7 +4,6 @@ import type {
   PlatformId,
 } from '@metaontic/media-contracts'
 import { tryRead } from '@metaontic/media-shared'
-import { commonPrompt } from '@metaontic/media-prompts'
 import { z } from 'zod'
 const configSchema = z.object({ locale: z.string().trim().min(1) })
 export interface Health {
@@ -38,7 +37,7 @@ export class HealthCheckService {
         version,
         configured,
         logging,
-        promptReady: commonPrompt.length > 0,
+        promptReady: Boolean(context.commonPrompt?.trim()),
       },
     }
   }

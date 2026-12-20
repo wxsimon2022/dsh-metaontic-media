@@ -1,9 +1,25 @@
+import { z } from 'zod/v4'
 import type { RuntimeContext } from '@metaontic/media-contracts'
 import { MediaRuntime } from '@metaontic/media-core'
 import { ToolRegistry } from './registry/tool-registry.js'
 import { healthCheck } from './health-check.js'
 export { ToolRegistry, healthCheck }
 
+export const publicTools = Object.freeze([healthCheck])
+export function describeTools(registry: ToolRegistry) {
+  return registry.list().map(({ name, description, inputSchema }) => {
+    if (!(inputSchema instanceof z.ZodObject))
+      throw new Error('无法转换工具参数 ' + name)
+    const schema = z.toJSONSchema(inputSchema, { target: 'draft-7' })
+    if (
+      /api[_-]?key|authorization|access[_-]?token/i.test(
+        JSON.stringify({ name, description, schema }),
+      )
+    )
+      throw new Error('工具不得包含凭证字段')
+    return { name, description, schema }
+  })
+}
 export async function createMediaApp(context: RuntimeContext) {
   const runtime = new MediaRuntime(context)
   const tools = new ToolRegistry(runtime)
@@ -13,7 +29,7 @@ export async function createMediaApp(context: RuntimeContext) {
   }
   try {
     await runtime.initialize()
-    tools.register(healthCheck)
+    for (const tool of publicTools) tools.register(tool)
     return { runtime, tools, dispose }
   } catch (error) {
     await dispose()

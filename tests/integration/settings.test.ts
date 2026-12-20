@@ -53,6 +53,19 @@ test('DSH 设置包使用宿主插槽，仅一个密码字段，保存后不回�
     const buttons = window.document.querySelectorAll('button')
     await act(async () => buttons[0].click())
     expect(input.type).toBe('text')
+    await act(async () => buttons[3].click())
+    expect(input.value).toBe('')
+    expect(input.type).toBe('password')
+    expect(buttons[2].disabled).toBe(true)
+    expect(buttons[1].disabled).toBe(false)
+    expect(request).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value',
+      )?.set?.call(input, key)
+      input.dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
     await act(async () => buttons[2].click())
     expect(input.value).toBe('')
     expect(input.type).toBe('password')

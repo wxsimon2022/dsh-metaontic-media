@@ -3,6 +3,7 @@ import { HealthCheckService } from './index.js'
 import type { LegacyContext } from '@metaontic/media-contracts'
 const service = new HealthCheckService()
 const context: LegacyContext = {
+  commonPrompt: '测试规则',
   platform: 'dsh',
   environment: 'test',
   version: '1',
@@ -46,3 +47,8 @@ test('读取异常不泄漏原始错误', () => {
   })
   expect(JSON.stringify(result)).not.toContain('secret')
 })
+
+test('缺少提示词', () =>
+  expect(service.check({ ...context, commonPrompt: '' })).toMatchObject({
+    data: { promptReady: false },
+  }))

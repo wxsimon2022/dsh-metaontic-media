@@ -8,6 +8,11 @@ test.each([
   "import '../../sdk/src/index'",
   "import 'dsh-metaontic-media'",
   'process.env.X',
+  "if (platform === 'dsh') run()",
+  "import '@metaontic/media-prompts'",
+  "import '@modelcontextprotocol/sdk'",
+  "import './index.js'",
+  'import.meta.env.API',
   "import('@metaontic/media-shared/src')",
 ])('拒绝 %s', (source) => {
   const cwd = mkdtempSync(join(tmpdir(), 'boundary-'))
