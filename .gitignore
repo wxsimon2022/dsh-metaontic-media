@@ -19,3 +19,4 @@ coverage/
 !/releases/dsh/.gitkeep
 !/releases/workbuddy/.gitkeep
 /.preview/
+.idea/
