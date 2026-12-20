@@ -94,6 +94,7 @@ if (app && basename(dir) === 'dsh') {
     entryPoints: ['src/ui/settings.tsx'],
     outfile: join(output, 'client.js'),
     platform: 'browser',
+    define:{__MEDIA_VERSION__:JSON.stringify(manifest('dsh').version)},
     format: 'cjs',
     bundle: true,
     jsx: 'automatic',
