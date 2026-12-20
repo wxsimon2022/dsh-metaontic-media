@@ -1,0 +1,21 @@
+{
+  "name": "@metaontic/media-tools",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build/module.mjs"
+  },
+  "dependencies": {
+    "zod": "^3.25.76",
+    "@metaontic/media-core": "workspace:*",
+    "@metaontic/media-contracts": "workspace:*",
+    "@metaontic/media-shared": "workspace:*"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "title": "MetaOntic Media",
+  "description": "配置 MetaOntic AI 凭证。正式连接时由 WorkBuddy 在本机管理。",
+  "fields": [
+    {
+      "key": "METAONTIC_API_KEY",
+      "label": "API Key",
+      "type": "password",
+      "required": true,
+      "placeholder": "请输入 MetaOntic AI API Key",
+      "description": "用于调用 MetaOntic AI 图片及视频生成服务。"
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+  lstatSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { manifest } from '../build/manifest.mjs'
+
+const [, , action, platform] = process.argv
+assert(['pack', 'verify', 'publish'].includes(action))
+const pkg = manifest(platform)
+const dsh = platform === 'dsh'
+const dist = resolve('dist', platform)
+const out = resolve('releases', platform)
+const filename = dsh
+  ? pkg.name + '-' + pkg.version + '.tgz'
+  : 'metaontic-media-' + pkg.version + '.zip'
+const artifact = join(out, filename)
+const files = [...pkg.files, 'package.json'].sort()
+const temp = mkdtempSync(join(tmpdir(), 'media-package-'))
+const run = (cmd, args, cwd = temp) =>
+  execFileSync(cmd, args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+const npm = (args, cwd) =>
+  run(
+    'npm',
+    [
+      ...args,
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      '--cache',
+      join(temp, 'cache'),
+    ],
+    cwd,
+  )
+const sha = (file) =>
+  createHash('sha512').update(readFileSync(file)).digest('hex')
+
+function checkDist() {
+  assert.deepEqual(
+    readdirSync(dist)
+      .filter((f) => f !== '.gitkeep')
+      .sort(),
+    files,
+  )
+  for (const f of files) {
+    const path = join(dist, f)
+    assert(lstatSync(path).isFile())
+    const body = readFileSync(path, 'utf8')
+    assert(
+      !/workspace:|@metaontic\/media-(?:core|sdk|contracts|shared|tools|prompts)|\/Users\/|\.\.\/packages\/|-----BEGIN .*PRIVATE KEY-----/.test(
+        body,
+      ),
+      '检测到开发路径、内部依赖或凭据',
+    )
+    if (dsh) assert(!/createWorkBuddyApp|apps\/workbuddy/.test(body))
+    else assert(!/createDshApp|apps\/dsh/.test(body))
+  }
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')),
+    pkg,
+    '清单已过期，请重新构建',
+  )
+}
+
+function pack() {
+  if (dsh) {
+    for (const dry of [true, false]) {
+      const [result] = JSON.parse(
+        npm(
+          [
+            'pack',
+            '--json',
+            '--offline',
+            '--pack-destination',
+            temp,
+            ...(dry ? ['--dry-run'] : []),
+          ],
+          dist,
+        ),
+      )
+      assert.equal(result.filename, filename)
+      assert.deepEqual(result.files.map((f) => f.path).sort(), files)
+      console.log(
+        dry ? 'npm pack --dry-run' : 'npm pack',
+        result.filename,
+        result.files,
+      )
+    }
+  } else {
+    run('zip', ['-X', '-q', join(temp, filename), ...files], dist)
+  }
+  mkdirSync(out, { recursive: true })
+  copyFileSync(join(temp, filename), artifact)
+  console.log(artifact, sha(artifact))
+}
+
+function verify() {
+  const archive = join(temp, filename)
+  copyFileSync(artifact, archive)
+  const entries = run(
+    dsh ? 'tar' : 'unzip',
+    dsh ? ['-tzf', archive] : ['-Z1', archive],
+  )
+    .trim()
+    .split('\n')
+    .sort()
+  const prefix = dsh ? 'package/' : ''
+  assert.deepEqual(
+    entries,
+    files.map((f) => prefix + f),
+  )
+  for (const f of files) {
+    const content = run(
+      dsh ? 'tar' : 'unzip',
+      dsh ? ['-xOzf', archive, prefix + f] : ['-p', archive, f],
+    )
+    assert(
+      content === readFileSync(join(dist, f), 'utf8'),
+      '归档内容不一致 ' + f,
+    )
+  }
+  let entry
+  if (dsh) {
+    writeFileSync(join(temp, 'package.json'), '{"private":true}')
+    npm(
+      ['install', '--offline', '--no-save', '--package-lock=false', archive],
+      temp,
+    )
+    entry = join(temp, 'node_modules', pkg.name, 'index.js')
+    run(process.execPath, [
+      '--input-type=module',
+      '-e',
+      "import {createDshApp} from 'dsh-metaontic-media'; if(typeof createDshApp!=='function')process.exit(1)",
+    ])
+  } else {
+    run('unzip', ['-q', archive])
+    entry = join(temp, 'index.js')
+  }
+  const result = JSON.parse(
+    run(process.execPath, [
+      resolve('tests/integration/health.mjs'),
+      platform,
+      entry,
+    ]),
+  )
+  assert.deepEqual(result.health, {
+    success: true,
+    data: { platform, version: pkg.version, status: 'ready', configured: true },
+  })
+  assert.equal(result.status, 'disposed')
+  assert.equal(result.after.error.code, 'RUNTIME_DISPOSED')
+  console.log(
+    'Node.js 隔离验证通过',
+    entries,
+    result.health.data,
+    'SHA-512',
+    sha(archive),
+  )
+  return archive
+}
+
+try {
+  checkDist()
+  if (action === 'pack') pack()
+  else {
+    const archive = verify()
+    if (action === 'publish') {
+      assert(dsh, '仅 DSH 支持 npm 发布')
+      assert.equal(
+        process.env.MEDIA_APPROVED_SHA512,
+        sha(archive),
+        '需要明确批准已验证的安装包摘要',
+      )
+      // 从隔离目录提交同一份已验证的成品，禁止从工作区发布源码。
+      execFileSync(
+        'npm',
+        [
+          'publish',
+          archive,
+          '--ignore-scripts',
+          '--registry=https://registry.npmjs.org/',
+        ],
+        { cwd: temp, stdio: 'inherit' },
+      )
+    }
+  }
+} finally {
+  rmSync(temp, { recursive: true, force: true })
+}

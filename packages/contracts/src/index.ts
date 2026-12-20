@@ -1,0 +1,73 @@
+export type PlatformId = 'dsh' | 'workbuddy'
+export interface MediaUserConfig {
+  apiKey: string
+}
+export type RuntimeConfig = Partial<MediaUserConfig>
+export interface ConfigProvider {
+  read(): Readonly<RuntimeConfig>
+  isConfigured(): boolean
+  summary(): {
+    configured: boolean
+  }
+}
+export interface Logger {
+  info(message: string): void
+  debug(message: string): void
+  warn(message: string): void
+  error(message: string): void
+}
+export interface StorageProvider {
+  read(path: string): Promise<Uint8Array | undefined>
+  write(path: string, data: Uint8Array): Promise<void>
+  exists(path: string): Promise<boolean>
+  remove(path: string): Promise<void>
+}
+export interface LegacyContext {
+  platform: PlatformId
+  environment: 'test' | 'production'
+  version: string
+  config: { read(): { locale?: string } }
+  logger?: Pick<Logger, 'info'>
+  storage?: StorageProvider
+}
+export interface AppError {
+  code: string
+  message: string
+}
+export type Result<T> =
+  | { success: true; data: T }
+  | { success: false; error: AppError }
+export interface Platform {
+  id: PlatformId
+  name: string
+  version: string
+}
+export interface RuntimeContext {
+  platform: Readonly<Platform>
+  config: ConfigProvider
+  logger: Logger
+  storage: StorageProvider
+  dispose?: () => void | Promise<void>
+}
+export type RuntimeStatus =
+  | 'created'
+  | 'initializing'
+  | 'ready'
+  | 'unconfigured'
+  | 'failed'
+  | 'disposed'
+export interface ToolContext extends Pick<
+  RuntimeContext,
+  'platform' | 'logger' | 'storage'
+> {
+  status: 'ready' | 'unconfigured'
+  config: ReturnType<ConfigProvider['summary']>
+}
+export interface ToolDefinition<I = unknown, O = unknown> {
+  name: string
+  description: string
+  inputSchema: {
+    safeParse(input: unknown): { success: true; data: I } | { success: false }
+  }
+  execute(input: I, context: ToolContext): O | Promise<O>
+}

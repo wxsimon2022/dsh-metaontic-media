@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+.env*
+.DS_Store
+
+# 根目录仅跟踪四个产物目录的占位文件，模块内 dist 仍忽略
+!/dist/
+/dist/*
+!/dist/dsh/
+!/dist/workbuddy/
+/dist/*/*
+!/dist/dsh/.gitkeep
+!/dist/workbuddy/.gitkeep
+/releases/*
+!/releases/dsh/
+!/releases/workbuddy/
+/releases/*/*
+!/releases/dsh/.gitkeep
+!/releases/workbuddy/.gitkeep
+/.preview/

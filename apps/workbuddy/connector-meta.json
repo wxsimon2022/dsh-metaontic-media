@@ -1,0 +1,12 @@
+{
+  "name": "MetaOntic Media",
+  "name_en": "MetaOntic Media",
+  "description": "MetaOntic 媒体创作助手，当前仅提供本地运行时健康检查。",
+  "description_zh": "MetaOntic 媒体创作助手，当前仅提供本地运行时健康检查。",
+  "description_en": "Local runtime health check for MetaOntic Media.",
+  "source": "metaontic-media",
+  "type": "mcp",
+  "auth_mode": "token",
+  "examples_zh": ["检查 MetaOntic Media 的配置状态"],
+  "examples_en": ["Check the configuration status of MetaOntic Media"]
+}

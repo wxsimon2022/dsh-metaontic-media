@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>WorkBuddy 凭证表单 · 模拟预览</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f8;
+        color: #16314a;
+        font:
+          15px/1.65 system-ui,
+          sans-serif;
+      }
+      main {
+        margin: clamp(30px, 10vh, 100px) auto;
+        width: min(540px, 92vw);
+        padding: clamp(20px, 5vw, 40px);
+        background: white;
+        border: 1px solid #dbe3e7;
+        border-radius: 18px;
+        box-shadow: 0 14px 45px #1436540c;
+      }
+      strong {
+        color: #995016;
+        background: #fff4da;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 22px 0 4px;
+      }
+      p,
+      small {
+        color: #52677c;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      label,
+      small {
+        display: block;
+      }
+      label {
+        font-weight: 600;
+        margin-top: 22px;
+      }
+      input,
+      button {
+        font: inherit;
+        border-radius: 8px;
+        padding: 11px 14px;
+      }
+      input {
+        width: 100%;
+        margin: 7px 0;
+        border: 1px solid #b9c8d4;
+      }
+      input:focus {
+        outline: 3px solid #96e8d7;
+        border-color: #117865;
+      }
+      button {
+        background: #0c6b60;
+        color: white;
+        border: none;
+        margin: 24px 0 12px;
+        cursor: pointer;
+        width: 100%;
+      }
+      a,
+      output {
+        color: #08695b;
+      }
+      output {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong>WorkBuddy · 模拟预览</strong>
+      <h1></h1>
+      <p></p>
+      <small>仅输入虚构测试值。此页不保存凭证，不发送请求。</small>
+      <form autocomplete="off"><button>校验表单</button></form>
+      <output role="status"></output>
+    </main>
+    <script type="application/json" id="schema">
+      __TOKEN_SCHEMA__
+    </script>
+    <script>
+      const schema = JSON.parse(document.querySelector('#schema').textContent)
+      const form = document.querySelector('form'),
+        result = document.querySelector('output')
+      document.querySelector('h1').textContent = schema.title
+      document.querySelector('p').textContent = schema.description
+      if (schema.docUrl && /^https:\/\//i.test(schema.docUrl)) {
+        const link = document.createElement('a')
+        link.href = schema.docUrl
+        link.textContent = schema.docLabel || '查看帮助'
+        link.rel = 'noopener noreferrer'
+        link.target = '_blank'
+        form.before(link)
+      }
+      for (const [i, f] of schema.fields.entries()) {
+        const label = document.createElement('label'),
+          input = document.createElement('input'),
+          help = document.createElement('small')
+        label.textContent = f.label + (f.required ? ' *' : '')
+        input.type = f.type
+        input.id = label.htmlFor = 'field-' + i
+        input.required = f.required
+        input.autocomplete = f.type === 'password' ? 'new-password' : 'off'
+        input.placeholder = f.placeholder || ''
+        help.textContent = f.description || ''
+        input.setAttribute('aria-describedby', (help.id = 'help-' + i))
+        input.oninput = () => {
+          result.textContent = ''
+          input.setCustomValidity(
+            input.required && !input.value.trim() ? '请填写此字段' : '',
+          )
+        }
+        form.querySelector('button').before(label, input, help)
+      }
+      form.onsubmit = (e) => {
+        e.preventDefault()
+        if (form.reportValidity()) {
+          form.reset()
+          result.textContent = '格式校验通过，输入已清空。未验证连接。'
+        }
+      }
+      window.addEventListener('pagehide', () => form.reset())
+    </script>
+  </body>
+</html>

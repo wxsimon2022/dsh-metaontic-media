@@ -1,0 +1,46 @@
+import type {
+  LegacyContext,
+  Result,
+  PlatformId,
+} from '@metaontic/media-contracts'
+import { tryRead } from '@metaontic/media-shared'
+import { commonPrompt } from '@metaontic/media-prompts'
+import { z } from 'zod'
+const configSchema = z.object({ locale: z.string().trim().min(1) })
+export interface Health {
+  platform: PlatformId
+  version: string
+  configured: boolean
+  logging: boolean
+  promptReady: boolean
+}
+export class HealthCheckService {
+  check(context: LegacyContext): Result<Health> {
+    const { platform, version, logger } = context
+    const configured = tryRead(
+      () => configSchema.safeParse(context.config.read()).success,
+    )
+    if (configured === undefined)
+      return {
+        success: false,
+        error: { code: 'CONFIG_READ', message: '配置读取失败' },
+      }
+    const logging =
+      tryRead(() => {
+        if (!logger) return false
+        logger.info('健康检查')
+        return true
+      }) ?? false
+    return {
+      success: true,
+      data: {
+        platform,
+        version,
+        configured,
+        logging,
+        promptReady: commonPrompt.length > 0,
+      },
+    }
+  }
+}
+export { MediaRuntime } from './runtime/media-runtime.js'
