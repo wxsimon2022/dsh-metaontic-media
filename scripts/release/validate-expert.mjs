@@ -44,7 +44,10 @@ export function validateExpert(read, prompt, version) {
   assert.deepEqual(plugin.agents, ['./' + agentFile])
   assert.deepEqual(plugin.skills, ['./' + skillDir])
   assert.equal(plugin.categoryId, '06-ContentCreative')
-  assert.equal(plugin.displayName.zh, 'MetaOntic · 图文创作专家')
+  for (const name of [plugin.displayName.zh, plugin.displayName.en]) {
+    assert(Array.from(name).length <= 15, '专家名称不能超过 15 个字符')
+  }
+  assert.equal(plugin.displayName.zh, 'MetaOntic图文创作专家')
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)

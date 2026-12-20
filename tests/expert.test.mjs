@@ -63,3 +63,12 @@ test.each([
 ])('拒绝损坏资源或敏感信息 #%#', (file, text) => {
   expect(() => check({ [file]: Buffer.from(text) })).toThrow()
 })
+
+test.each(['zh', 'en'])('拒绝超出 15 字符的专家名称 %s', (lang) => {
+  const displayName = { ...plugin.displayName, [lang]: 'a'.repeat(16) }
+  expect(() =>
+    check({
+      [pluginFile]: Buffer.from(JSON.stringify({ ...plugin, displayName })),
+    }),
+  ).toThrow('专家名称不能超过 15 个字符')
+})

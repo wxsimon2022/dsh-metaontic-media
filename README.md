@@ -44,7 +44,7 @@
 
 ### 腾讯 WorkBuddy
 
-如需专家入口，在开放平台专家分类使用 `releases/workbuddy/experts/metaontic-copywriter-{version}.zip`。专家「MetaOntic · 图文创作专家」已内嵌媒体创作技能，写作和配图规划无需凭证。只使用技能时选择下方的独立技能包。
+如需专家入口，在开放平台专家分类使用 `releases/workbuddy/experts/metaontic-copywriter-{version}.zip`。专家「MetaOntic图文创作专家」已内嵌媒体创作技能，写作和配图规划无需凭证。只使用技能时选择下方的独立技能包。
 
 在「技能 → 添加技能 → 上传技能」中上传一个媒体创作助手 ZIP 即可使用软文写作、配图规划、图片生成和健康检查。若已安装旧版独立软文写作助手，可停用旧技能以避免重复触发。SkillHub 使用对应渠道的 metaontic-media-{version}.zip。
 

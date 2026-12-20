@@ -39,3 +39,5 @@ DSH 使用独立设置页管理共用或分开的三类密钥、模型偏好、�
 1. 使用 Node 22 和根清单指定的 pnpm，在根目录运行 `pnpm install --frozen-lockfile` 和 `pnpm verify`。用 `pnpm dev:dsh` 演练隔离调用，`pnpm dev:workbuddy` 生成本机配置并执行协议自测。
 2. DSH 使用独立测试 profile。执行 `dsh plugin --profile media-test add "$PWD/releases/dsh/dsh-metaontic-media-$(node -p 'require("./package.json").version').tgz"`，以该 profile 启动 DSH，确认插件启用。已有桌面 profile 可在插件管理器加载验证后的本地 tgz 并重启。检查工具列表并调用 media_health_check，参数为 `{}`。核对 platform 为 dsh、版本与根清单一致，未配置时 configured 为 false，runtimeStatus 为 unconfigured。设置凭证后重新加载并复测。已有 HMR 版本冲突应单独排查，不放宽宿主策略。
 3. WorkBuddy 自定义连接器使用 .preview/workbuddy/mcp.json 的绝对路径配置，见[调试说明](platforms/workbuddy-development.md)。连接后核对相同工具，platform 应为 workbuddy。无需请求模型即可用工具调试面板执行。无凭证与有凭证两种情况均检查日志和结果没有密钥。
+
+专家展示名按开放平台上传反馈限制为最多 15 个字符。中英文均在打包时检查，清单和 Agent 名称须一致。
