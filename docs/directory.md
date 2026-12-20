@@ -140,3 +140,5 @@ dsh-metaontic-media/
 软文与图文排版规则位于 packages/prompts/copywriter，通用图像提示词和组图一致性规则位于 packages/prompts/image。apps/dsh/src/agents/copywriter.ts 仅注册预设，apps/workbuddy/skill/SKILL.md 维护合并技能的上传元数据、健康检查和正文插槽。
 
 文生图协议位于 packages/contracts/src/media/image.ts。packages/core/src/image 管理参数、比例、文件元数据与存储，packages/sdk/src/image 管理异步任务和取件，packages/tools/src/image 提供唯一公共工具。WorkBuddy 与 SkillHub 共用 apps/workbuddy/src/cli/image-generate.ts 和 apps/workbuddy/skills/image-cli.md。
+
+apps/workbuddy/experts/copywriter 维护专家元数据、Agent 模板、头像源文件和使用说明。scripts/build/expert.mjs 负责组装，scripts/release/expert.mjs 与 validate-expert.mjs 负责打包和校验。

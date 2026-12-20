@@ -33,6 +33,7 @@ export function validateSkill(text) {
   assert(match, 'SKILL.md 须以 YAML 头开始，禁止 BOM')
   const meta = load(match[1], { schema: JSON_SCHEMA })
   assert.deepEqual(Object.keys(meta ?? {}).sort(), [
+    'author',
     'description',
     'description_en',
     'description_zh',
@@ -41,6 +42,7 @@ export function validateSkill(text) {
     'name',
     'version',
   ])
+  assert.equal(meta.author, 'MetaOntic')
   assert.equal(meta.version, metadata('workbuddy').version)
   for (const field of ['display_name', 'description_zh'])
     assert.match(meta[field], /[一-鿿]/)
@@ -106,19 +108,19 @@ export function renderSkill(copywriterPrompt) {
   validateSkill(text)
   return text
 }
-export async function buildSkill() {
+export async function buildSkill(outputDir = skillDist) {
   const { copywriterPrompt } =
     await import('../../packages/prompts/dist/index.js')
   const text = renderSkill(copywriterPrompt)
-  rmSync(skillDist, { recursive: true, force: true })
+  rmSync(outputDir, { recursive: true, force: true })
   for (const [file, src] of Object.entries(resources)) {
-    const output = resolve(skillDist, file)
+    const output = resolve(outputDir, file)
     mkdirSync(dirname(output), { recursive: true })
     copyFileSync(resolve(app, src), output)
   }
-  writeFileSync(resolve(skillDist, 'SKILL.md'), text)
-  await buildScript(skillDist, 'index')
-  await buildScript(skillDist, 'image-generate')
+  writeFileSync(resolve(outputDir, 'SKILL.md'), text)
+  await buildScript(outputDir, 'index')
+  await buildScript(outputDir, 'image-generate')
 }
 export async function buildScript(dir, name) {
   const result = await build({

@@ -59,6 +59,7 @@ await dsh.apply({
 check(await tools.get(name).execute(args))
 for (const stop of cleanup.reverse()) stop()
 for (const prefix of [
+  'metaontic-copywriter',
   'metaontic-media',
   'metaontic-media-skill',
   'metaontic-media-connector',
@@ -71,7 +72,9 @@ for (const prefix of [
       ? '.preview/workbuddy/test-packages/'
       : prefix === 'metaontic-media'
         ? 'releases/skillhub/'
-        : 'releases/workbuddy/') +
+        : prefix === 'metaontic-copywriter'
+          ? 'releases/workbuddy/experts/'
+          : 'releases/workbuddy/') +
       prefix +
       '-' +
       version +
@@ -108,7 +111,10 @@ for (const prefix of [
         {
           input,
           encoding: 'utf8',
-          cwd: dir,
+          cwd:
+            prefix === 'metaontic-copywriter'
+              ? join(dir, 'skills/metaontic-media')
+              : dir,
           env: { ...env, METAONTIC_API_KEY: secret },
           timeout: 5000,
         },

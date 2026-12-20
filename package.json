@@ -28,8 +28,8 @@
     "clean:workbuddy": "node scripts/clean.mjs workbuddy",
     "pack:dsh": "pnpm version:check && node scripts/release/artifact.mjs pack dsh",
     "verify:dsh": "node scripts/release/artifact.mjs verify dsh",
-    "pack:workbuddy": "pnpm pack:workbuddy:skill",
-    "verify:workbuddy": "pnpm verify:workbuddy:skill",
+    "pack:workbuddy": "pnpm pack:workbuddy:skill && pnpm pack:workbuddy:expert",
+    "verify:workbuddy": "pnpm verify:workbuddy:skill && pnpm verify:workbuddy:expert",
     "publish:dsh": "node scripts/release/artifact.mjs publish dsh",
     "pack:all": "pnpm pack:dsh && pnpm pack:workbuddy",
     "version:check": "node scripts/version/check-version.mjs",
@@ -49,7 +49,10 @@
     "build:workbuddy:copywriter": "pnpm build:workbuddy:skill",
     "pack:workbuddy:copywriter": "pnpm pack:workbuddy:skill",
     "verify:workbuddy:copywriter": "pnpm verify:workbuddy:skill",
-    "pack:skillhub": "pnpm version:check && pnpm verify:workbuddy:skill && node scripts/release/skillhub.mjs"
+    "pack:skillhub": "pnpm version:check && pnpm verify:workbuddy:skill && node scripts/release/skillhub.mjs",
+    "build:workbuddy:expert": "pnpm version:check && pnpm --filter @metaontic/media-workbuddy... run build expert",
+    "pack:workbuddy:expert": "pnpm version:check && node scripts/release/expert.mjs pack",
+    "verify:workbuddy:expert": "pnpm version:check && node scripts/release/expert.mjs verify"
   },
   "devDependencies": {
     "@types/node": "^22",

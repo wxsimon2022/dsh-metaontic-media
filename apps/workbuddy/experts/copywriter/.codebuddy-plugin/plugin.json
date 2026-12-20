@@ -1,23 +1,48 @@
 {
- "name":"metaontic-copywriter",
- "version":"{{VERSION}}",
- "description":"Write and refine Chinese articles, product stories and social posts, plan illustrations and generate images when authorized.",
- "author":{"name":"MetaOntic","email":"{{AUTHOR_EMAIL}}"},
- "agents":["./agents/copywriter.md"],
- "skills":["./skills/metaontic-media"],
- "expertType":"agent",
- "agentName":"copywriter",
- "displayName":{"zh":"MetaOntic · 图文创作专家","en":"MetaOntic · Editorial Writer"},
- "profession":{"zh":"图文创作专家","en":"Editorial Copywriter and Illustration Planner"},
- "displayDescription":{"zh":"为公众号和小红书创作推广文案，改写润色文章，设计标题和配图方案，工具可用时按授权生成图片。","en":"Create WeChat articles and Xiaohongshu posts, polish drafts, design headlines and plan or generate illustrations with approval."},
- "avatar":"avatars/expert.png",
- "categoryId":"06-ContentCreative",
- "defaultInitPrompt":{"zh":"帮我把产品资料写成一篇公众号文章，并设计一张封面。","en":"Turn my product notes into a WeChat article and plan a cover image."},
- "plugin":"metaontic-copywriter",
- "tags":[{"zh":"软文写作","en":"Copywriting"},{"zh":"改写润色","en":"Editing"},{"zh":"智能配图","en":"Illustration"}],
- "quickPrompts":[
- {"zh":"帮我把产品资料写成一篇公众号文章，并设计一张封面。","en":"Turn my product notes into a WeChat article and plan a cover image."},
- {"zh":"把这篇文章改成小红书笔记，给我三个标题。","en":"Adapt this article for Xiaohongshu and suggest three headlines."},
- {"zh":"保留正文，给出配图位置和逐张生图提示词。","en":"Keep the article intact and suggest placements and prompts for each illustration."}
- ]
+  "name": "metaontic-copywriter",
+  "version": "{{VERSION}}",
+  "description": "Write and refine Chinese articles, product stories and social posts, plan illustrations and generate images when authorized.",
+  "author": { "name": "MetaOntic", "email": "simon@mybfs.cn" },
+  "agents": ["./agents/copywriter.md"],
+  "skills": ["./skills/metaontic-media"],
+  "expertType": "agent",
+  "agentName": "copywriter",
+  "displayName": {
+    "zh": "MetaOntic · 图文创作专家",
+    "en": "MetaOntic · Editorial Writer"
+  },
+  "profession": {
+    "zh": "图文创作专家",
+    "en": "Editorial Copywriter and Illustration Planner"
+  },
+  "displayDescription": {
+    "zh": "为公众号和小红书创作推广文案，改写润色文章，设计标题和配图方案，工具可用时按授权生成图片。",
+    "en": "Create WeChat articles and Xiaohongshu posts, polish drafts, design headlines and plan or generate illustrations with approval."
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "06-ContentCreative",
+  "defaultInitPrompt": {
+    "zh": "帮我把产品资料写成一篇公众号文章，并设计一张封面。",
+    "en": "Turn my product notes into a WeChat article and plan a cover image."
+  },
+  "plugin": "metaontic-copywriter",
+  "tags": [
+    { "zh": "软文写作", "en": "Copywriting" },
+    { "zh": "改写润色", "en": "Editing" },
+    { "zh": "智能配图", "en": "Illustration" }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "帮我把产品资料写成一篇公众号文章，并设计一张封面。",
+      "en": "Turn my product notes into a WeChat article and plan a cover image."
+    },
+    {
+      "zh": "把这篇文章改成小红书笔记，给我三个标题。",
+      "en": "Adapt this article for Xiaohongshu and suggest three headlines."
+    },
+    {
+      "zh": "保留正文，给出配图位置和逐张生图提示词。",
+      "en": "Keep the article intact and suggest placements and prompts for each illustration."
+    }
+  ]
 }

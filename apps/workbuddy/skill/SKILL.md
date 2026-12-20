@@ -1,5 +1,6 @@
 ---
 name: metaontic-media
+author: MetaOntic
 version: '{{VERSION}}'
 display_name: MetaOntic媒体创作助手
 display_name_en: MetaOntic Media

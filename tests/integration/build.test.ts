@@ -58,7 +58,7 @@ test('提示词构建内容与源文件一致', () => {
   )
 })
 
-test('WorkBuddy 默认交付仅交付一个合并技能，SkillHub 正文一致', () => {
+test('WorkBuddy 保留一个独立合并技能，SkillHub 正文一致', () => {
   const { scripts, version } = JSON.parse(readFileSync('package.json', 'utf8'))
   for (const action of ['build', 'pack', 'verify']) {
     expect(scripts[action + ':workbuddy']).not.toContain(':connector')

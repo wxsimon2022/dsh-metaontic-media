@@ -187,3 +187,39 @@ test('图像规则涵盖要素、跨图连续性、无工具回退和可用地�
     expect(body).toContain(term)
   expect(body).not.toContain('不调用工具或外部服务')
 })
+
+test('专家归档仅含一个 Agent，内嵌技能与独立包逐字节一致', () => {
+  const expert =
+    'releases/workbuddy/experts/metaontic-copywriter-' + version + '.zip'
+  const entries = run('unzip', '-Z1', expert).trim().split('\n')
+  const manifest = JSON.parse(
+    run('unzip', '-p', expert, '.codebuddy-plugin/plugin.json'),
+  )
+  expect(manifest).toMatchObject({
+    name: 'metaontic-copywriter',
+    version,
+    agentName: 'copywriter',
+    expertType: 'agent',
+    skills: ['./skills/metaontic-media'],
+  })
+  expect(manifest).not.toHaveProperty('dependencies')
+  expect(entries.filter((p) => p.startsWith('agents/'))).toEqual([
+    'agents/copywriter.md',
+  ])
+  expect(entries).not.toContain('.mcp.json')
+  const agent = run('unzip', '-p', expert, 'agents/copywriter.md')
+  expect(load(agent.split(/^---$/m)[1])).toMatchObject({
+    name: 'copywriter',
+    skills: ['metaontic-media'],
+  })
+  expect(agent).toContain(body.trim())
+  for (const path of run('unzip', '-Z1', zip).trim().split('\n')) {
+    const content = (file: string, entry: string) =>
+      execFileSync('unzip', ['-p', file, entry])
+    expect(
+      content(expert, 'skills/metaontic-media/' + path).equals(
+        content(zip, path),
+      ),
+    ).toBe(true)
+  }
+})

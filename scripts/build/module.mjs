@@ -57,8 +57,13 @@ if (tsup) {
 
 const buddy = app && basename(dir) === 'workbuddy'
 const target = buddy ? (process.argv[2] ?? 'all') : 'all'
-if (!['all', 'skill', 'connector'].includes(target)) throw Error('未知构建目标')
-if (buddy && target !== 'connector') {
+if (!['all', 'skill', 'connector', 'expert'].includes(target))
+  throw Error('未知构建目标')
+if (buddy && (target === 'all' || target === 'expert')) {
+  const { buildExpert } = await import('./expert.mjs')
+  await buildExpert()
+}
+if (buddy && (target === 'all' || target === 'skill')) {
   const { buildSkill } = await import('./skill.mjs')
   await buildSkill()
 }

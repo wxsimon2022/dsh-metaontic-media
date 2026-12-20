@@ -68,7 +68,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 发布单元
 
-私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，仅交付独立技能 ZIP，连接器只保留回归验证。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。
+私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，交付独立技能与专家 ZIP，连接器只保留回归验证。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。
 
 ## 媒体创作助手
 
@@ -95,3 +95,9 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 | 9:16 | 800×1424       |
 
 保存前检查图片文件头和实际宽高，单文件上限 24 MiB。总等待预算 300 秒，单次服务请求上限 120 秒，取图上限 45 秒。用户授权由宿主和调用方管理，工具执行本身会产生费用。
+
+## WorkBuddy 图文创作专家
+
+依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 metaontic-copywriter 仅有一个 copywriter Agent。其正文与 DSH 原生预设、WorkBuddy Skill 共用 copywriterPrompt。清单 skills 引用技能目录，Agent 的 skills 引用技能名 metaontic-media。头像从 assets 组装到 avatars/expert.png。
+
+本版不声明 tools、dependencies 或根目录 .mcp.json，纯写作不需要连接器或凭证。若未来必须预接入外部服务，内置 MCP 使用 dependencies.mcpServers 指向配置文件，已上架连接器使用 dependencies.connectors 引用已核实的 source。启用前需评估召唤时强制连接对纯写作的影响。
