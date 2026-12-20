@@ -53,6 +53,7 @@ export function manifest(platform) {
       '.': { import: './index.js', default: './index.js' },
       ...(platform === 'dsh'
         ? {
+            './copywriter': './copywriter.js',
             './icon': './icon.svg',
             './locale/*.json': './locale/*.json',
             './client': './client.js',
@@ -64,6 +65,7 @@ export function manifest(platform) {
       platform === 'dsh'
         ? [
             'index.js',
+            'copywriter.js',
             'client.js',
             'icon.svg',
             'locale/en.json',

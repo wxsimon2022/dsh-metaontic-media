@@ -69,3 +69,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 ## 发布单元
 
 私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。六个公共包保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单。WorkBuddy 清单保持 private，分别输出技能和连接器 ZIP。两端共享统一版本，分别生成独立安装包，详见[版本管理](version.md)。
+
+## 软文写作助手
+
+packages/prompts 统一组合 copywriter 下的七份规则。DSH 通过独立 Cordis 子入口注册原生预设，使用宿主 dsh-persona 的 prefix，卸载时注销。WorkBuddy 在构建时将同一正文写入独立 Skill。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。

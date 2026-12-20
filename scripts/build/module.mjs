@@ -58,6 +58,10 @@ if (tsup) {
 const buddy = app && basename(dir) === 'workbuddy'
 const target = buddy ? (process.argv[2] ?? 'all') : 'all'
 if (!['all', 'skill', 'connector'].includes(target)) throw Error('未知构建目标')
+if (buddy && target === 'all') {
+  const { buildCopywriter } = await import('./copywriter.mjs')
+  buildCopywriter()
+}
 if (buddy && target !== 'connector') {
   const { buildSkill } = await import('./skill.mjs')
   await buildSkill()
@@ -89,6 +93,15 @@ if (app && target !== 'skill') {
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
   const output = join(dir, '../../dist/dsh')
+  await build({
+    entryPoints: ['src/agents/copywriter.ts'],
+    outfile: join(output, 'copywriter.js'),
+    platform: 'node',
+    format: 'esm',
+    bundle: true,
+    minifyWhitespace: true,
+    loader: { '.md': 'text' },
+  })
   // DSH 的浏览器模块由宿主加载器提供 React，不能打入第二份 React。
   await build({
     entryPoints: ['src/ui/settings.tsx'],

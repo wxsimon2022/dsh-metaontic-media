@@ -136,3 +136,5 @@ dsh-metaontic-media/
 ## 新功能放在哪里
 
 先判断是否只有具体宿主才需要。若是，放对应 apps。否则按责任拆分，业务决策进入 core，通信进入 sdk，工具协议的具体执行进入 tools，提示词正文进入 prompts。仅跨模块协议进入 contracts，只有与领域无关且可复用的基础能力进入 shared。
+
+软文规则位于 packages/prompts/copywriter。apps/dsh/src/agents/copywriter.ts 仅注册预设，apps/workbuddy/skills/copywriter/SKILL.md 仅维护上传元数据和正文插槽。

@@ -13,19 +13,19 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
-import {
-  skillDist,
-  skillFiles,
-  renderSkill,
-  validateSkill,
-  resources,
-} from '../build/skill.mjs'
+const writing = process.argv[3] === 'copywriter'
+const { skillDist, skillFiles, renderSkill, validateSkill, resources } = writing
+  ? await import('../build/copywriter.mjs')
+  : await import('../build/skill.mjs')
 
 const action = process.argv[2]
 assert(['pack', 'verify'].includes(action))
 const { version } = manifest('workbuddy')
 const out = resolve('releases/workbuddy')
-const filename = 'metaontic-media-skill-' + version + '.zip'
+const filename =
+  (writing ? 'metaontic-copywriter-' : 'metaontic-media-skill-') +
+  version +
+  '.zip'
 const archive = join(out, filename)
 function inspect(dir) {
   const entries = readdirSync(dir, { recursive: true })
@@ -33,7 +33,9 @@ function inspect(dir) {
     .sort()
   assert.deepEqual(
     entries,
-    [...skillFiles, 'scripts', 'assets', 'references'].sort(),
+    writing
+      ? ['SKILL.md', 'references']
+      : [...skillFiles, 'scripts', 'assets', 'references'].sort(),
     '技能文件集不符',
   )
   for (const name of entries) {
@@ -87,28 +89,29 @@ try {
     assert.deepEqual(entries, skillFiles, 'ZIP 根目录、大小写或文件清单错误')
     execFileSync('unzip', ['-q', archive, '-d', temp])
     console.log('解压文件', entries, 'YAML', inspect(temp))
-    for (const key of ['', randomUUID()]) {
-      const result = JSON.parse(
-        execFileSync(process.execPath, ['scripts/index.mjs'], {
-          cwd: temp,
-          env: key ? { METAONTIC_API_KEY: key } : {},
-          timeout: 5000,
-          encoding: 'utf8',
-        }),
-      )
-      const status = key ? 'ready' : 'unconfigured'
-      assert.deepEqual(result, {
-        success: true,
-        data: {
-          platform: 'workbuddy',
-          version,
-          configured: !!key,
-          status,
-          runtimeStatus: status,
-        },
-      })
-      console.log('隔离脚本', JSON.stringify(result))
-    }
+    if (!writing)
+      for (const key of ['', randomUUID()]) {
+        const result = JSON.parse(
+          execFileSync(process.execPath, ['scripts/index.mjs'], {
+            cwd: temp,
+            env: key ? { METAONTIC_API_KEY: key } : {},
+            timeout: 5000,
+            encoding: 'utf8',
+          }),
+        )
+        const status = key ? 'ready' : 'unconfigured'
+        assert.deepEqual(result, {
+          success: true,
+          data: {
+            platform: 'workbuddy',
+            version,
+            configured: !!key,
+            status,
+            runtimeStatus: status,
+          },
+        })
+        console.log('隔离脚本', JSON.stringify(result))
+      }
   }
   console.log(
     archive,

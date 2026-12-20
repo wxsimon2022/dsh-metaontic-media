@@ -28,8 +28,8 @@
     "clean:workbuddy": "node scripts/clean.mjs workbuddy",
     "pack:dsh": "pnpm version:check && node scripts/release/artifact.mjs pack dsh",
     "verify:dsh": "node scripts/release/artifact.mjs verify dsh",
-    "pack:workbuddy": "pnpm pack:workbuddy:skill && pnpm pack:workbuddy:connector",
-    "verify:workbuddy": "pnpm verify:workbuddy:skill && pnpm verify:workbuddy:connector",
+    "pack:workbuddy": "pnpm pack:workbuddy:skill && pnpm pack:workbuddy:connector && pnpm pack:workbuddy:copywriter",
+    "verify:workbuddy": "pnpm verify:workbuddy:skill && pnpm verify:workbuddy:connector && pnpm verify:workbuddy:copywriter",
     "publish:dsh": "node scripts/release/artifact.mjs publish dsh",
     "pack:all": "pnpm pack:dsh && pnpm pack:workbuddy",
     "version:check": "node scripts/version/check-version.mjs",
@@ -45,7 +45,10 @@
     "verify:workbuddy:skill": "node scripts/release/skill.mjs verify",
     "build:workbuddy:connector": "pnpm version:check && pnpm --filter @metaontic/media-workbuddy... run build connector",
     "pack:workbuddy:connector": "pnpm version:check && node scripts/release/artifact.mjs pack workbuddy",
-    "verify:workbuddy:connector": "node scripts/release/artifact.mjs verify workbuddy"
+    "verify:workbuddy:connector": "node scripts/release/artifact.mjs verify workbuddy",
+    "build:workbuddy:copywriter": "pnpm version:check && pnpm --filter @metaontic/media-prompts run build && node --input-type=module -e \"import {buildCopywriter} from './scripts/build/copywriter.mjs'; buildCopywriter()\"",
+    "pack:workbuddy:copywriter": "pnpm version:check && node scripts/release/skill.mjs pack copywriter",
+    "verify:workbuddy:copywriter": "pnpm version:check && node scripts/release/skill.mjs verify copywriter"
   },
   "devDependencies": {
     "@types/node": "^22",
@@ -62,5 +65,5 @@
     "typescript-eslint": "^8",
     "vitest": "^3.2.6"
   },
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

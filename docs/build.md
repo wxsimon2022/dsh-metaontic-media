@@ -11,7 +11,7 @@
 | `pnpm build:workbuddy` | 仅构建 WorkBuddy 测试入口至 `dist/workbuddy/`                  |
 | `pnpm pack:dsh`        | 从 DSH 运行产物打包至 `releases/dsh/`                          |
 | `pnpm pack:workbuddy`  | 从 WorkBuddy 运行产物打包至 `releases/workbuddy/`              |
-| `pnpm pack:all`        | 分别执行两端打包，生成两个独立安装包                           |
+| `pnpm pack:all`        | 分别执行两端打包，生成 DSH 插件和三个 WorkBuddy 包             |
 | `pnpm clean`           | 清理两端的运行产物和安装包                                     |
 | `pnpm clean:dsh`       | 只清理 `dist/dsh/` 和 `releases/dsh/` 中的生成内容             |
 | `pnpm clean:workbuddy` | 只清理 `dist/workbuddy/` 和 `releases/workbuddy/` 中的生成内容 |
@@ -46,9 +46,13 @@ DSH 使用 npm tgz。WorkBuddy ZIP 的宿主安装格式待官方确认。生成
 构建从平台清单生成 dist 下的 package.json，入口为 index.js。公共包和普通运行时依赖随引用内联，Markdown 和 SVG 按文本处理，JSON 按数据处理。DSH 另含客户端设置组件和 Cordis patch。WorkBuddy 另含元信息、凭证表单和图标，不含模拟网页。连接器含 mcp.mjs、mcp.json，验证时启动官方 MCP Client。技能包独立使用 SKILL.md、scripts/index.mjs、references 和 assets，解压后直接验证脚本。
 
 - `pnpm pack:dsh` 在 dist/dsh 内先执行 npm pack --dry-run，再执行 npm pack。运行 `pnpm verify:dsh` 比对归档和构建目录，在临时目录离线安装 tgz，按包名导入，检查健康状态和释放行为。
-- `pnpm pack:workbuddy` 生成两份独立 ZIP，`pnpm verify:workbuddy` 检查清单、解压和入口。WorkBuddy 永不发布 npm。打包环境需具备 npm、tar、zip 和 unzip。
+- `pnpm pack:workbuddy` 生成三份独立 ZIP，`pnpm verify:workbuddy` 检查清单、解压和入口。WorkBuddy 永不发布 npm。打包环境需具备 npm、tar、zip 和 unzip。
 - `pnpm publish:dsh` 为真实发布入口，仅限明确授权后使用。先完成真实宿主接入、版本与许可复核，记录 Git 提交及成品 SHA-512。命令重新核验临时副本，要求 MEDIA_APPROVED_SHA512 与本次核准的完整十六进制摘要一致，只发布同一已验证 tgz。禁止从根工程或 apps 直接发布。
 - 正式发布后区分 npm 接受、官方公开、镜像就绪及宿主验收。按 DSH 技能核验官方成品，再触发国内镜像同步，记录任务 ID，核对完整清单的版本、时间、完整性及适用的 latest 标签，并复核镜像 tgz 的 SHA-512。结果不明时先回读，不重复发布。
+
+## 软文写作助手
+
+DSH 插件通过 ./copywriter 导出独立入口。WorkBuddy 依次执行 `pnpm build:workbuddy:copywriter`、`pnpm pack:workbuddy:copywriter`、`pnpm verify:workbuddy:copywriter`。从 dist/workbuddy/skills/copywriter 生成 releases/workbuddy/metaontic-copywriter-{version}.zip。根目录 SKILL.md 包含全部规则，references/ 留空。此包不需要安装 Node.js。
 
 ## WorkBuddy 分目标操作
 

@@ -23,7 +23,7 @@ export const skillFiles = [
   'scripts/index.mjs',
   ...Object.keys(resources),
 ].sort()
-export function validateSkill(text) {
+export function validateSkill(text, name = 'metaontic-media') {
   const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
   assert(match, 'SKILL.md 须以 YAML 头开始，禁止 BOM')
   const meta = load(match[1], { schema: JSON_SCHEMA })
@@ -41,13 +41,24 @@ export function validateSkill(text) {
     assert.match(meta[field], /[一-鿿]/)
   for (const field of ['display_name_en', 'description_en'])
     assert.match(meta[field], /[a-z]/i)
-  assert.equal(meta.name, 'metaontic-media', '技能名称不合法')
+  assert.equal(meta.name, name, '技能名称不合法')
   assert(
     typeof meta.description === 'string' &&
       /[\u4e00-\u9fff]/.test(meta.description),
     '需要中文技能描述',
   )
   const body = match[2]
+  if (name === 'metaontic-copywriter') {
+    assert.equal(meta.display_name, '软文写作助手')
+    assert(body.trim().startsWith('# 软文写作助手'))
+    assert(
+      !/\{\{|\$\{|<%|METAONTIC_API_KEY|https?:|\b(?:MCP|node|connector|API)\b/i.test(
+        text,
+      ),
+      '写作技能含模板或外部依赖',
+    )
+    return meta
+  }
   assert(
     body.trim() &&
       body.includes('media_health_check') &&
