@@ -20,4 +20,4 @@
 7. 项目说明用中文，注释重点解释设计原因与复杂逻辑。未经明确要求禁止提交、推送或发布。
 8. 构建、打包和清理遵守[双端构建规范](docs/build.md)。单端操作不得影响另一端。禁止手改产物或提交生成内容，仅保留指定 .gitkeep。规划命令不得当作已实现功能。
 9. 根工作区 metaontic-media-workspace、公共包和 WorkBuddy 保持私有。DSH 仅从 dist/dsh 打包，禁止从根目录或应用源码目录直接发布。真实发布须另获授权，核对唯一已验证 tgz、SHA-512 及 Git 提交，并按 DSH 技能执行镜像同步与核验。
-10. 按[版本规范](docs/version.md)仅从根 package.json 读取统一版本。禁止手工分别维护模块版本，使用 pnpm version:sync 同步，构建和打包前必须执行 pnpm version:check。仅明确要求时执行固定进位升级，禁止普通 npm version patch、隐式升级、自动提交或打标签。
+10. 按[版本规范](docs/version.md)仅从根 package.json 读取统一版本。禁止手工分别维护模块版本，使用 pnpm version:sync 同步，构建和打包前必须执行 pnpm version:check。不发版不递增版本号，日常打包沿用当前版本。仅在用户明确要求正式发版时，于构建发布包前执行一次 pnpm version:bump，同次发版的双端打包、重打包和重试不再递增。禁止普通 npm version patch、隐式升级、自动提交或打标签。
