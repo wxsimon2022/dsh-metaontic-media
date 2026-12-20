@@ -10,7 +10,7 @@ globalThis.fetch = async (url, options) => {
     return new Response(
       readFileSync(
         new URL(
-          '../../apps/workbuddy/skills/copywriter/icon.png',
+          '../../apps/workbuddy/experts/copywriter/assets/expert.png',
           import.meta.url,
         ),
       ),

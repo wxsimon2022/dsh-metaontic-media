@@ -9,7 +9,7 @@ import { createConfig, mediaModels } from '@metaontic/media-shared'
 import type { ImageRatio } from '@metaontic/media-contracts'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-const png = readFileSync('apps/workbuddy/skills/copywriter/icon.png')
+const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
 const key = randomUUID()
 const request = { prompt: '蜜瓜', size: '1024x1024', count: 1 as const }
 const client = createImageClient(async () => ({

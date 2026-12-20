@@ -19,7 +19,7 @@ const args = { prompt: '民勤蜜瓜', purpose: 'illustration', aspectRatio: '3:
 const key = process.env.METAONTIC_API_KEY
 assert(root && key && process.env.HOME === root)
 const env = { HOME: root, USERPROFILE: root, METAONTIC_API_KEY: key }
-const png = readFileSync('apps/workbuddy/skills/copywriter/icon.png')
+const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
 function check(result) {
   assert.equal(result.success, true, JSON.stringify(result))
   const path = result.data.images[0].path
