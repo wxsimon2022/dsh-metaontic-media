@@ -98,3 +98,72 @@ test('宿主保存更新、留空保留、重新创建应用读取，双端忽�
     expect(options.headers.Authorization).toBe('Bearer ' + value)
   }
 })
+
+import { defaults, invalidSettings } from '../apps/dsh/src/settings'
+test('DSH 三类密钥独立保存、验证与重置，偏好存储不包含密钥', async () => {
+  const values = new Map()
+  const store = {
+    describe: async (key) => ({
+      configured: values.has(key),
+      source: values.has(key) ? 'file' : undefined,
+    }),
+    resolve: async (key) => ({ value: values.get(key) }),
+    set: async (k, v) => values.set(k, v),
+    unset: async (k) => values.delete(k),
+  }
+  let global
+  const db = {
+    loadAll: async () => ({ global }),
+    setGlobal: async (p) => {
+      global = p
+    },
+  }
+  const value = { ...defaults, imageUseVideoKey: false, pollIntervalMs: 1200 }
+  const keys = {
+    apiKey: randomUUID(),
+    imageApiKey: randomUUID(),
+    textApiKey: randomUUID(),
+  }
+  const result = await settingsAction(store, 'save', undefined, db, {
+    value,
+    keys,
+  })
+  expect(result.secrets).toEqual({
+    apiKey: true,
+    imageApiKey: true,
+    textApiKey: true,
+  })
+  expect(global).toEqual(value)
+  const fetch = vi.fn(async () =>
+    Response.json({ data: [{ id: value.textModel }, { id: keys.textApiKey }] }),
+  )
+  vi.stubGlobal('fetch', fetch)
+  const checks = await settingsAction(store, 'test', undefined, db)
+  expect(checks.models).toEqual([value.textModel])
+  expect(fetch).toHaveBeenCalledTimes(3)
+  for (const key of Object.values(keys))
+    expect(JSON.stringify([global, result, checks])).not.toContain(key)
+  await settingsAction(store, 'save', undefined, db, {
+    value: defaults,
+    keys: {},
+  })
+  fetch.mockClear()
+  await settingsAction(store, 'test', undefined, db)
+  expect(fetch).toHaveBeenCalledOnce()
+  expect((await settingsAction(store, 'reset', undefined, db)).configured).toBe(
+    false,
+  )
+  expect(values.size).toBe(0)
+  expect(global).toEqual(defaults)
+})
+test('拒绝越界偏好与无效裁剪时间', () => {
+  expect(invalidSettings({ ...defaults, seamTrimSeconds: '0.5,0' })).toBe('')
+  for (const p of [
+    { pollIntervalMs: 999 },
+    { maxWaitMs: 1000 },
+    { seamTrimSeconds: '3.1' },
+    { apiKey: randomUUID() },
+    { model: 'fake' },
+  ])
+    expect(invalidSettings({ ...defaults, ...p })).toBeTruthy()
+})

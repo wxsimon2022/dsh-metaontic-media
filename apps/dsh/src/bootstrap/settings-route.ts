@@ -1,4 +1,7 @@
-import {openPreferences,type SettingsStorage} from '../adapters/preferences.js'
+import {
+  openPreferences,
+  type SettingsStorage,
+} from '../adapters/preferences.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { settingsAction, type Credentials } from '../adapters/credentials.js'
 import { settingsPath } from '../settings.js'
@@ -14,16 +17,23 @@ interface Route {
   ): Promise<void>
 }
 interface Host {
- storage?:SettingsStorage
+  storage?: SettingsStorage
   credentials: Credentials
   webServer: { register(route: Route): () => void }
   effect(setup: () => () => void): void
 }
-export const inject = ['credentials','webServer','storage','storage.backend.json']
+export const inject = [
+  'credentials',
+  'webServer',
+  'storage',
+  'storage.backend.json',
+]
 export function apply(ctx: Host) {
-  let unit:ReturnType<typeof openPreferences>|undefined
-  ctx.effect(()=>()=>{void unit?.then(db=>db.close())})
-  let writing=false
+  let unit: ReturnType<typeof openPreferences> | undefined
+  ctx.effect(() => () => {
+    void unit?.then((db) => db.close())
+  })
+  let writing = false
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'exact',
@@ -53,22 +63,35 @@ export function apply(ctx: Host) {
             body += chunk
             if (body.length > 8192) return fail(413)
           }
-          const {action,apiKey,value,keys} = JSON.parse(body)
+          const { action, apiKey, value, keys } = JSON.parse(body)
           if (
-            !['status','test','save','reset','update'].includes(action) ||
-            (apiKey !== undefined && (action!=='save'||typeof apiKey !== 'string'))
+            !['status', 'test', 'save', 'reset', 'update'].includes(action) ||
+            (apiKey !== undefined &&
+              (action !== 'save' || typeof apiKey !== 'string'))
           )
             return fail(400)
-          if(action==='save'&&(!value||!keys||Array.isArray(keys)||typeof keys!=='object'))return fail(400)
-          if(!ctx.storage)return fail(503)
-          const db=await (unit??=openPreferences(ctx.storage))
-          const modify=action==='save'||action==='reset'
-          if(writing)return fail(409)
-          if(modify)writing=true
-          try{
-          const result=await settingsAction(ctx.credentials,action,undefined,db,action==='save'?{value,keys}:undefined)
-          res.end(JSON.stringify(result))
-          }finally{if(modify)writing=false}
+          if (
+            action === 'save' &&
+            (!value || !keys || Array.isArray(keys) || typeof keys !== 'object')
+          )
+            return fail(400)
+          if (!ctx.storage) return fail(503)
+          const db = await (unit ??= openPreferences(ctx.storage))
+          const modify = action === 'save' || action === 'reset'
+          if (writing) return fail(409)
+          if (modify) writing = true
+          try {
+            const result = await settingsAction(
+              ctx.credentials,
+              action,
+              undefined,
+              db,
+              action === 'save' ? { value, keys } : undefined,
+            )
+            res.end(JSON.stringify(result))
+          } finally {
+            if (modify) writing = false
+          }
         } catch {
           fail(500)
         }

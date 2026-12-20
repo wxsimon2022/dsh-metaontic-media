@@ -9,7 +9,10 @@ import {
 
 const invalid = 'API Key 无效，请检查后重试'
 const unavailable = '服务暂时不可用'
-export async function testConnection(raw: string,onModels?:(ids:string[])=>void): Promise<string> {
+export async function testConnection(
+  raw: string,
+  onModels?: (ids: string[]) => void,
+): Promise<string> {
   let key: string
   try {
     key = normalizeApiKey(raw)
@@ -32,15 +35,24 @@ export async function testConnection(raw: string,onModels?:(ids:string[])=>void)
     if (response.status === 408 || response.status === 504) return '请求超时'
     if (response.status !== 200 || response.redirected) return unavailable
     const result: unknown = await response.json()
-    if(result &&
+    if (
+      result &&
       typeof result === 'object' &&
       'data' in result &&
       Array.isArray(result.data) &&
       !('error' in result)
-    ){
-    const ids=result.data.map(row=>row?.id).filter((id):id is string=>typeof id==='string'&&/^[\w .:/-]{1,128}$/.test(id)&&!id.includes(key)&&!/^sk-/i.test(id))
-    onModels?.([...new Set(ids)])
-    return '连接成功，API Key 验证通过。'
+    ) {
+      const ids = result.data
+        .map((row) => row?.id)
+        .filter(
+          (id): id is string =>
+            typeof id === 'string' &&
+            /^[\w .:/-]{1,128}$/.test(id) &&
+            !id.includes(key) &&
+            !/^sk-/i.test(id),
+        )
+      onModels?.([...new Set(ids)])
+      return '连接成功，API Key 验证通过。'
     }
     return unavailable
   } catch (error) {
