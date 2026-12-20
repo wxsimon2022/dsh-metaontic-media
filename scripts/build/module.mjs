@@ -95,7 +95,13 @@ if (app && basename(dir) === 'dsh') {
     outfile: join(output, 'client.js'),
     platform: 'browser',
     minifyWhitespace: true,
-    define: { __MEDIA_VERSION__: JSON.stringify(manifest('dsh').version) },
+    define: {
+      __MEDIA_ICON__: JSON.stringify(
+        'data:image/svg+xml;base64,' +
+          readFileSync('assets/icon.svg').toString('base64'),
+      ),
+      __MEDIA_VERSION__: JSON.stringify(manifest('dsh').version),
+    },
     format: 'cjs',
     bundle: true,
     jsx: 'automatic',
@@ -105,6 +111,13 @@ if (app && basename(dir) === 'dsh') {
     },
     footer: { js: 'return module.exports;}});' },
   })
+  copyFileSync('assets/icon.svg', join(output, 'icon.svg'))
+  mkdirSync(join(output, 'locale'), { recursive: true })
+  for (const lang of ['en', 'zh'])
+    copyFileSync(
+      'locale/' + lang + '.json',
+      join(output, 'locale', lang + '.json'),
+    )
   copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
 }
 if (buddy && target !== 'skill') {

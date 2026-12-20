@@ -1,32 +1,77 @@
-# MetaOntic Media
+# <img src="apps/dsh/assets/icon.svg" width="40" height="40" align="absmiddle" alt=""> MetaOntic Media
 
-**MetaOntic 媒体创作助手**（项目名 `dsh-metaontic-media`）是面向普通用户的跨平台 AI 多媒体创作工具。首批规划支持 DSH 和腾讯 WorkBuddy，后续可增加其他 Agent 宿主。
+**MetaOntic 媒体创作助手**可以在 DeepSeek Harness（DSH）和腾讯 WorkBuddy 中检查运行状态、查看版本，并确认本机是否已配置 API 密钥。即使还没有密钥，也能先检查安装是否生效。
 
-项目采用 TypeScript / JavaScript、ESM 和 pnpm workspace。公共业务在本地运行，第三方 API 通信由 SDK 统一管理，无需独立业务后端。平台分别组装依赖、构建和发布。
+[DSH 插件主页](https://www.npmjs.com/package/dsh-metaontic-media) · [申请 API 密钥](https://ai.bileego.com/sign-up) · [常见问题](#常见问题)
 
-## 工程结构
+## 第一次使用
 
-- `apps/` — DSH 和 WorkBuddy 入口及宿主适配。
-- `packages/` — 核心业务、API 客户端、公共工具、提示词、协议和基础工具。
-- `scripts/` — 构建、资源处理和发布。
-- `dist/<平台>/` — 各平台完整运行产物。
-- `releases/<平台>/` — 各平台最终安装包。
-- `tests/` — 集成测试和公共测试数据。
-- `docs/` — 架构、规范和接入规划。
+安装并启用后，在对话中发送：
 
-## 当前状态
+> 请用 MetaOntic Media 检查当前运行状态，告诉我所在平台、版本和密钥是否已配置。不要显示密钥内容。
 
-已支持两个本地健康检查入口的独立构建与清理，真实平台接入均待验证。共享运行时和工具注册表已接入两端，唯一内置工具为 media_health_check。运行 `pnpm verify` 检查双端。见[兼容性与本机调试](docs/compatibility.md)。
+健康检查只读取本机状态，不提交生成任务。当前版本支持配置与检查，**暂未开放图片、视频或音频生成**。
 
-## 文档索引
+## 选择安装方式
 
-[开发约束](AGENTS.md) · [架构](docs/architecture.md) · [目录](docs/directory.md) · [开发规范](docs/development.md) · [命名](docs/naming.md) · [DSH](docs/platforms/dsh.md) · [WorkBuddy](docs/platforms/workbuddy.md) · [双端构建与打包规范](docs/build.md) · [路线图](docs/roadmap.md)
+| 使用场景                              | 选择               | 安装入口                   |
+| ------------------------------------- | ------------------ | -------------------------- |
+| 在 DSH 中管理密钥、选择模型并验证连接 | DSH 插件           | 插件管理                   |
+| 在 WorkBuddy 中快速检查本机状态       | Skill 技能包       | 技能 → 添加技能 → 上传技能 |
+| 在 WorkBuddy 中通过连接器调用健康检查 | Connector 连接器包 | 连接器 → 自定义连接器      |
 
-## 版本与交付
+### DeepSeek Harness
 
-仓库 dsh-metaontic-media 的根工作区为私有的 metaontic-media-workspace。使用 Node.js 22（.nvmrc）和 pnpm 10.20.0。根 package.json 的 version 统一决定两端运行时与发布版本，两端仍独立交付。用 `pnpm version:show` 查看、`pnpm version:next` 预览、`pnpm version:check` 检查。用 `pnpm version:sync` 同步，只有明确升级时才运行 `pnpm version:bump`。详见[固定进位与写入安全](docs/version.md)。
+1. 打开插件管理，按包名 `dsh-metaontic-media` 查找并安装，启用后打开 **MetaOntic Media** 设置页。
+2. 在「生成参数 → 模型配置」中，默认使用一把共用密钥。如果不同模型使用不同密钥，关闭共用开关，分别填写视频、图片和文本模型的密钥。
+3. 点击「保存」。有未保存的修改时，「验证KEY」暂不可用。
+4. 点击「验证KEY」，查看各类模型的验证结果。此操作会向 MetaOntic AI 查询模型列表，不会提交生成任务。
 
-- DSH 本地流程为 `pnpm build:dsh` → `pnpm pack:dsh` → `pnpm verify:dsh`，生成独立 npm tgz。
-- WorkBuddy 本地流程为 `pnpm build:workbuddy` → `pnpm pack:workbuddy` → `pnpm verify:workbuddy`，生成独立的 Skill 和 Connector ZIP。技能上传使用文件名含 -skill- 的 ZIP。连接器解压后可运行本地 stdio 服务。
+「更多设置」可保存画面、声音、合并、等待时间和本地工具偏好。当前版本仅保存这些偏好，侧栏助手和媒体生成尚未启用。
 
-上述验证在 Node.js 隔离目录执行。两个平台的真实注册和安装仍待验证。
+### 腾讯 WorkBuddy
+
+Skill 和 Connector 可以单独使用。两种方式都需要本机具备 Node.js 22 运行环境。
+
+**使用 Skill 技能包**
+
+1. 选择文件名包含 `-skill-` 的 ZIP，在「上传技能」中直接上传。
+2. 启用 MetaOntic Media，打开对话并发送上面的检查请求。
+
+技能包可独立运行，无需另外安装连接器。它读取本机运行环境中的凭证，不会自动读取连接器表单中保存的密钥。
+
+**使用 Connector 连接器包**
+
+1. 解压文件名包含 `-connector-` 的 ZIP，放到一个不会随意移动的文件夹。
+2. 在「自定义连接器」中选择本地标准输入输出（stdio）方式。命令填写本机 Node.js 可执行文件的完整路径，参数填写解压目录中 `mcp.mjs` 的完整路径。
+3. 保存并连接，确认工具列表中出现 `media_health_check`，再发送检查请求。
+
+## 如何看懂检查结果
+
+| 显示结果                     | 含义                                 | 建议                                          |
+| ---------------------------- | ------------------------------------ | --------------------------------------------- |
+| 已就绪（`ready`）            | 本机已读取到凭证                     | 如需确认远端是否接受密钥，可在 DSH 设置页验证 |
+| 未配置（`unconfigured`）     | 助手可以运行，当前环境尚未读取到凭证 | 只检查安装状态时无需处理                      |
+| 配置无效（`INVALID_CONFIG`） | 凭证格式不符合要求                   | 检查是否误粘贴了换行、空格或其他文字          |
+
+「已就绪」只说明本机配置已加载，不能据此判断账户余额、模型权限或远端服务是否可用。
+
+## 常见问题
+
+### WorkBuddy 提示缺少 SKILL.md，怎么办？
+
+请确认上传的是 **Skill 技能包**。打开 ZIP 后，第一层就应看到 `SKILL.md`。如果第一层是另一个文件夹，请直接选择包含该文件的文件夹上传。如果看到 `connector-meta.json`，请改用连接器安装入口。
+
+### 已经保存密钥，为什么仍显示未配置？
+
+先确认检查结果中的平台与填写密钥的平台一致。DSH、WorkBuddy 技能和连接器分别读取各自的配置。保存后重新加载 DSH 插件，或断开并重新连接 WorkBuddy 连接器，再检查一次。
+
+### DSH 安装后看不到新版设置页，怎么办？
+
+在插件管理中核对已安装版本，点击「检查更新」。如果仍是旧版，重启 DSH 后再查看。新版本发布后，安装工具的安全等待期可能会暂时保留旧版。
+
+### 保存后密钥框是空的，需要重新填写吗？
+
+如果输入框提示「已配置」，留空即可保留现有密钥。输入新密钥并保存会替换原值。「重置插件」会清除本机保存的密钥和自定义设置，请谨慎操作。
+
+**请勿在聊天、截图或问题反馈中公开 API 密钥。** 反馈问题时，提供平台、插件版本、操作步骤和已遮挡敏感内容的错误提示即可。

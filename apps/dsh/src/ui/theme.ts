@@ -11,7 +11,15 @@ const TOKENS = {
   success: 'var(--dsw-alias-state-success-primary, #2e9e5b)',
 }
 
+// 仅当宿主提供原生标题时收起操作栏的重复图标，不依赖宿主编译出的类名。
+declare const __MEDIA_ICON__: string
+const detail = '[data-plugin-detail="dsh-metaontic-media"]'
+const heading = 'div > div:first-child > h3:first-child'
 export const settingsCss = `
+      ${detail} > [data-window-drag]:has(+ ${heading}) > div > span[aria-hidden="true"]:first-child { display:none; }
+      ${detail} > [data-window-drag]:has(+ ${heading}) > div > div:last-child { margin-inline-start:auto; }
+      ${detail} > [data-window-drag] + ${heading} { display:inline-flex; align-items:center; gap:10px; white-space:nowrap; }
+      ${detail} > [data-window-drag] + ${heading}::before { content:""; flex:none; width:36px; height:36px; background: center / contain no-repeat url("${__MEDIA_ICON__}"); }
       div:has(> section[data-plugin-config] .mom-page) { margin-top: 12px; gap: 16px; }
       .mom-page { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 960px; margin: 0 auto; padding: 0; color: ${TOKENS.text}; }
       .mom-section { display: flex; flex-direction: column; gap: 16px; padding: 20px 0; border: 0; border-bottom: 1px solid ${TOKENS.border}; border-radius: 0; background: transparent; }

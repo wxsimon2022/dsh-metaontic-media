@@ -52,12 +52,25 @@ export function manifest(platform) {
     exports: {
       '.': { import: './index.js', default: './index.js' },
       ...(platform === 'dsh'
-        ? { './client': './client.js', './package.json': './package.json' }
+        ? {
+            './icon': './icon.svg',
+            './locale/*.json': './locale/*.json',
+            './client': './client.js',
+            './package.json': './package.json',
+          }
         : {}),
     },
     files:
       platform === 'dsh'
-        ? ['index.js', 'client.js', 'AGENT.md', 'cordis.patch.yml']
+        ? [
+            'index.js',
+            'client.js',
+            'icon.svg',
+            'locale/en.json',
+            'locale/zh.json',
+            'AGENT.md',
+            'cordis.patch.yml',
+          ]
         : [
             'index.js',
             'connector-meta.json',

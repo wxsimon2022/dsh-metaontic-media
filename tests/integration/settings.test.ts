@@ -141,3 +141,23 @@ test('DSH 设置包使用宿主插槽，默认共用密钥、分开填写，保�
     vi.unstubAllGlobals()
   }
 })
+
+test('DSH 原生标题与操作栏使用同一份图标，样式仅限当前插件', () => {
+  const read = (file: string) => readFileSync('dist/dsh/' + file, 'utf8')
+  const pkg = JSON.parse(read('package.json'))
+  expect(pkg.exports['./icon']).toBe('./icon.svg')
+  expect(pkg.exports['./locale/*.json']).toBe('./locale/*.json')
+  for (const lang of ['zh', 'en'])
+    expect(JSON.parse(read('locale/' + lang + '.json')).meta.title).toBe(
+      'MetaOntic Media',
+    )
+  const icon = read('icon.svg')
+  expect(Buffer.byteLength(icon)).toBeLessThanOrEqual(256 * 1024)
+  expect(icon).toContain('<svg')
+  expect(read('client.js')).toContain(
+    'data:image/svg+xml;base64,' + Buffer.from(icon).toString('base64'),
+  )
+  expect(read('client.js')).toContain(
+    '[data-plugin-detail="dsh-metaontic-media"]',
+  )
+})
