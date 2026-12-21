@@ -3,7 +3,13 @@ import type {
   ImageRatio,
   ImageAsset,
 } from '@metaontic/media-contracts'
-import { MediaError, imageSizes } from '@metaontic/media-shared'
+import {
+  MediaError,
+  imageSizes,
+  imageRatios,
+  imageResolutions,
+  resolutionQuality,
+} from '@metaontic/media-shared'
 
 // 场景由宿主从对话判断，公共层不在自由文本中搜索关键词。
 export const sceneRatios = {
@@ -56,19 +62,13 @@ export function normalizeInput<T extends ImageGenerateInput>(input: T) {
   )
     throw new MediaError('INVALID_ARGUMENT')
   if (
-    !['auto', '1K', '2K'].includes(resolution) ||
+    !imageResolutions.includes(resolution) ||
     (quality !== undefined && !['preview', 'high'].includes(quality))
   )
     throw new MediaError('INVALID_ARGUMENT')
-  if (
-    aspectRatio !== undefined &&
-    !['auto', '21:9', '2.35:1', ...Object.keys(imageSizes)].includes(
-      aspectRatio,
-    )
-  )
+  if (aspectRatio !== undefined && !imageRatios.includes(aspectRatio))
     throw new MediaError('INVALID_ARGUMENT')
-  const tier =
-    resolution === 'auto' ? quality : resolution === '2K' ? 'high' : 'preview'
+  const tier = resolution === 'auto' ? quality : resolutionQuality[resolution]
   if (quality && quality !== tier) throw new MediaError('INVALID_ARGUMENT')
   const ratio = aspectRatio === 'auto' ? undefined : aspectRatio
   let size = input.size

@@ -1,3 +1,8 @@
+import type {
+  MediaModelCapabilities,
+  ImageRatio,
+  ImageResolution,
+} from '@metaontic/media-contracts'
 export const METAONTIC_BASE_URL = 'https://ai.bileego.com/v1'
 export const CONNECTION_TIMEOUT_MS = 10000
 export const CONNECTION_RETRIES = 0
@@ -25,17 +30,44 @@ export const imageSizes = {
   '2:3': ['832x1248', '1664x2496'],
   '9:16': ['800x1424', '1584x2816'],
 } as const
+
+export const resolutionQuality = {
+  '1K': 'preview',
+  '2K': 'high',
+} as const satisfies Record<ImageResolution, 'preview' | 'high'>
+const nativeResolutions = Object.keys(resolutionQuality) as ImageResolution[]
+const nativeRatios = Object.keys(imageSizes) as (keyof typeof imageSizes)[]
+export const imageRatios: (ImageRatio | 'auto')[] = [
+  ...nativeRatios,
+  '2.35:1',
+  '21:9',
+  'auto',
+]
+export const imageResolutions = ['auto', ...nativeResolutions] as const
+export const imageProfile = {
+  mediaType: 'image',
+  inputMediaTypes: ['image'],
+  outputMediaTypes: ['image'],
+  supportedAspectRatios: nativeRatios,
+  supportedResolutions: nativeResolutions,
+  maxReferences: 4,
+  asyncTasks: true,
+} as const satisfies MediaModelCapabilities<
+  'image',
+  ImageRatio,
+  ImageResolution
+>
 export const imageCapabilities = Object.fromEntries(
   mediaModels.imageModel.map((id) => [
     id,
     {
+      ...imageProfile,
       textToImage: true,
       imageToImage: true,
       multiImage: true,
-      maxInputImages: 4,
+      maxInputImages: imageProfile.maxReferences,
       maskEdit: null,
       transparentBackground: null,
-      supportedAspectRatios: Object.keys(imageSizes),
       supportedSizes: Object.values(imageSizes).flat(),
       evidence: 'adapter-contract',
     },

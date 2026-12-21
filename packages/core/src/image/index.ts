@@ -7,7 +7,7 @@ import type {
   ImageGenerateResult,
   StorageProvider,
 } from '@metaontic/media-contracts'
-import { MediaError } from '@metaontic/media-shared'
+import { MediaError, imageProfile } from '@metaontic/media-shared'
 
 import { imageMetadata } from './metadata.js'
 
@@ -43,7 +43,7 @@ export class ImageService {
     if (
       !Array.isArray(normalized.images) ||
       !normalized.images.length ||
-      normalized.images.length > 4
+      normalized.images.length > imageProfile.maxReferences
     )
       throw new MediaError('INVALID_ARGUMENT')
     const {
@@ -102,14 +102,14 @@ export class ImageService {
   private async resolve(ref: ImageReference, remaining = 0) {
     if (!ref || Object.keys(ref).length !== 1)
       throw new MediaError('INVALID_ARGUMENT')
-    if ('url' in ref) {
+    if (ref.url !== undefined) {
       if (!remaining || !this.client?.downloadReference)
         throw new MediaError('IMAGE_UNSUPPORTED')
       const data = await this.client.downloadReference(ref.url, remaining)
       await validatePixels(data)
       return { asset: await this.save(data), data }
     }
-    if ('assetId' in ref) {
+    if (ref.assetId !== undefined) {
       const asset = this.assets.get(ref.assetId)
       if (!asset) throw new MediaError('IMAGE_INVALID')
       const data = await this.storage.read(asset.path)
@@ -165,6 +165,7 @@ export class ImageService {
     const div = gcd(meta.width, meta.height)
     const rootId = parent?.rootId ?? assetId
     const asset: ImageAsset = {
+      mediaType: 'image',
       assetId,
       id: assetId,
       rootId,

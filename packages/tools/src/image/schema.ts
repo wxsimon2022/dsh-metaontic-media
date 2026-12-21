@@ -1,12 +1,12 @@
 import { z } from 'zod/v4'
-import type { ImageRatio } from '@metaontic/media-contracts'
 import { sceneRatios, sizePattern } from '@metaontic/media-core'
-import { imageSizes } from '@metaontic/media-shared'
+import {
+  imageProfile,
+  imageRatios as ratios,
+  imageResolutions,
+} from '@metaontic/media-shared'
 
 const dimensions = { dependencies: { width: ['height'], height: ['width'] } }
-const ratios = [...Object.keys(imageSizes), '2.35:1', '21:9', 'auto'] as (
-  ImageRatio | 'auto'
-)[]
 const ratioHelp =
   '图片宽高比，默认 auto。横屏视频、风景通常 16:9，竖屏视频 9:16，头像 1:1，小红书 3:4。21:9、2.35:1 通过本地处理。明确像素时不要附加推断比例。'
 const base = z.strictObject({
@@ -27,7 +27,7 @@ const base = z.strictObject({
         ratioHelp +
         '自动按用途选择。Defaults to 16:9 for cover and 1:1 for general.',
     }),
-  resolution: z.enum(['auto', '1K', '2K']).optional().meta({
+  resolution: z.enum(imageResolutions).optional().meta({
     default: 'auto',
     description:
       '模型清晰度档位，仅在用户明确指定时设置。auto 默认标准档 1K，2K 可能额外收费，须获授权。具体像素取决于比例，不是最终文件尺寸。',
@@ -168,7 +168,7 @@ export const editSchema = base
           .describe('每项只能指定一种来源，优先 assetId。'),
       )
       .min(1)
-      .max(4)
+      .max(imageProfile.maxReferences)
       .describe(
         '编辑原图或有序创作参考图。第一张是底图，之后按顺序提供参考。优先使用之前结果的 assetId。最多四张，合计不超过 24 MiB。',
       ),

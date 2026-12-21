@@ -36,6 +36,7 @@ function check(result) {
     images: [
       {
         assetId: image.assetId,
+        mediaType: 'image',
         id: image.assetId,
         rootId: image.assetId,
         parentId: null,
@@ -258,6 +259,7 @@ try {
     assert.equal(bytes.readUInt32BE(20), options.height ?? 512)
   }
   const previous = edited.structuredContent.data.images[0]
+  assert.equal(previous.mediaType, 'image')
   const continued = await client.callTool({
     name: 'image_edit',
     arguments: {

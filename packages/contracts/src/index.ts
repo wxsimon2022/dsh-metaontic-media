@@ -1,3 +1,4 @@
+import type { AppError } from './media/media-types.js'
 import type { ImageClient } from './media/image.js'
 export type PlatformId = 'dsh' | 'workbuddy' | 'mcp'
 export interface MediaUserConfig {
@@ -34,10 +35,7 @@ export interface LegacyContext {
   logger?: Pick<Logger, 'info'>
   storage?: StorageProvider
 }
-export interface AppError {
-  code: string
-  message: string
-}
+
 export type Result<T> =
   { success: true; data: T } | { success: false; error: AppError }
 export type MediaResult<T> = Result<T>
@@ -100,3 +98,7 @@ export interface ToolDefinition<I = unknown, O = unknown> {
   execute(input: I, context: ToolContext): O | Promise<O>
 }
 export * from './media/image.js'
+
+export * from './media/media-types.js'
+export * from './media/media-asset.js'
+export * from './media/media-task.js'
