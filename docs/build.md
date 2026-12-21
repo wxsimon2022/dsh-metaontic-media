@@ -9,7 +9,7 @@
 | `pnpm build`           | 分别构建两端，生成各自的测试入口 index.js                      |
 | `pnpm build:dsh`       | 仅构建 DSH 测试入口至 `dist/dsh/`                              |
 | `pnpm build:mcp`       | 构建独立 MCP npm 应用至 `dist/mcp/`                            |
-| `pnpm pack:mcp`        | 清除 MCP 历史包并生成 `releases/mcp/*.tgz`                    |
+| `pnpm pack:mcp`        | 清除 MCP 历史包并生成 `releases/mcp/*.tgz`                     |
 | `pnpm verify:mcp`      | 检查 tgz 并通过本地 npx + 官方 MCP Client 做协议验收           |
 | `pnpm publish:mcp`     | 受 SHA-512 门禁保护的正式 npm 发布入口；本地验收禁止执行       |
 | `pnpm build:workbuddy` | 仅构建 WorkBuddy 测试入口至 `dist/workbuddy/`                  |
@@ -69,10 +69,10 @@ DSH 保留 copywriter 预设标识。WorkBuddy 通过 `pnpm build:workbuddy`、`
 
 ## WorkBuddy 分目标操作
 
-| 目标   | 构建                             | 打包                            | 验证                              |
-| ------ | -------------------------------- | ------------------------------- | --------------------------------- |
-| 技能   | `pnpm build:workbuddy:skill`     | `pnpm pack:workbuddy:skill`     | `pnpm verify:workbuddy:skill`     |
-| 连接器 | `pnpm build:workbuddy:connector` | `pnpm pack:workbuddy:connector` | `pnpm verify:workbuddy:connector` |
-| MCP npm | `pnpm build:mcp` | `pnpm pack:mcp` | `pnpm verify:mcp` |
+| 目标    | 构建                             | 打包                            | 验证                              |
+| ------- | -------------------------------- | ------------------------------- | --------------------------------- |
+| 技能    | `pnpm build:workbuddy:skill`     | `pnpm pack:workbuddy:skill`     | `pnpm verify:workbuddy:skill`     |
+| 连接器  | `pnpm build:workbuddy:connector` | `pnpm pack:workbuddy:connector` | `pnpm verify:workbuddy:connector` |
+| MCP npm | `pnpm build:mcp`                 | `pnpm pack:mcp`                 | `pnpm verify:mcp`                 |
 
 技能模板在 apps/workbuddy/skill，构建时插入公共创作规则。连接器清单在 apps/workbuddy/connector。连接器由显式专项命令或全量验证构建到 `.preview/workbuddy/dist/connector`，归档输出至 `releases/workbuddy/connectors/`。Connector 打包会先生成本地 MCP tgz，再验证配置引用的包版本与根版本一致；不执行 npm publish。

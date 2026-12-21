@@ -49,11 +49,7 @@ const sha = (path) =>
   createHash('sha512').update(readFileSync(path)).digest('hex')
 
 function checkDist() {
-  assert.deepEqual(
-    readdirSync(dist).sort(),
-    files,
-    'MCP 发布目录文件集异常',
-  )
+  assert.deepEqual(readdirSync(dist).sort(), files, 'MCP 发布目录文件集异常')
   const pkg = JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'metaontic-media-mcp')
   assert.equal(pkg.version, version)
@@ -101,7 +97,10 @@ function pack() {
 }
 
 function verify() {
-  assert(lstatSync(artifact).isFile(), '缺少 MCP npm tgz，请先执行 pnpm pack:mcp')
+  assert(
+    lstatSync(artifact).isFile(),
+    '缺少 MCP npm tgz，请先执行 pnpm pack:mcp',
+  )
   const listed = run('tar', ['-tzf', artifact]).trim().split('\n').sort()
   assert.deepEqual(listed, files.map((file) => 'package/' + file).sort())
   for (const file of files) {
@@ -127,15 +126,12 @@ try {
         sha(artifact),
         '需要明确批准已验证的 MCP npm 包 SHA-512',
       )
-      run(
-        'npm',
-        [
-          'publish',
-          artifact,
-          '--ignore-scripts',
-          '--registry=https://registry.npmjs.org/',
-        ],
-      )
+      run('npm', [
+        'publish',
+        artifact,
+        '--ignore-scripts',
+        '--registry=https://registry.npmjs.org/',
+      ])
     }
   }
 } finally {

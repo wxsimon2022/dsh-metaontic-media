@@ -215,7 +215,12 @@ function verify() {
         mcpPackage,
       ]),
     )
-    console.log('Connector ZIP 与本地 npx MCP 包验收通过', entries, 'SHA-512', sha(archive))
+    console.log(
+      'Connector ZIP 与本地 npx MCP 包验收通过',
+      entries,
+      'SHA-512',
+      sha(archive),
+    )
     return archive
   }
   const result = JSON.parse(

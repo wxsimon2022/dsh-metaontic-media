@@ -16,17 +16,15 @@ assert(archive.endsWith('.tgz'), '需要本地 npm tgz')
 const cwd = await mkdtemp(join(tmpdir(), 'metaontic-mcp-npx-cwd-'))
 
 async function run(apiKey, configured) {
-  const client = new Client({ name: 'metaontic-mcp-npx-test', version: '1.0.0' })
+  const client = new Client({
+    name: 'metaontic-mcp-npx-test',
+    version: '1.0.0',
+  })
   const errors = []
   client.onerror = (error) => errors.push(error.name)
   const transport = new StdioClientTransport({
     command: 'npx',
-    args: [
-      '-y',
-      '--offline',
-      '--package=' + archive,
-      'metaontic-media-mcp',
-    ],
+    args: ['-y', '--offline', '--package=' + archive, 'metaontic-media-mcp'],
     cwd,
     env: {
       ...process.env,
@@ -39,10 +37,11 @@ async function run(apiKey, configured) {
   try {
     await client.connect(transport, { timeout: 60000 })
     const tools = await client.listTools()
-    assert.deepEqual(
-      tools.tools.map((tool) => tool.name).sort(),
-      ['image_generate', 'media_connection_test', 'media_health_check'],
-    )
+    assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), [
+      'image_generate',
+      'media_connection_test',
+      'media_health_check',
+    ])
     const health = await client.callTool({
       name: 'media_health_check',
       arguments: {},
@@ -51,7 +50,10 @@ async function run(apiKey, configured) {
     assert.equal(health.structuredContent.success, true)
     assert.equal(health.structuredContent.data.configured, configured)
     assert.equal(health.structuredContent.data.platform, 'workbuddy')
-    assert.equal(health.structuredContent.data.status, configured ? 'ready' : 'unconfigured')
+    assert.equal(
+      health.structuredContent.data.status,
+      configured ? 'ready' : 'unconfigured',
+    )
     if (!configured) {
       const connection = await client.callTool({
         name: 'media_connection_test',
@@ -74,7 +76,9 @@ async function run(apiKey, configured) {
 try {
   await run('', false)
   await run('test-key-for-env-injection-only', true)
-  console.log('npx 本地 tgz MCP 验证通过：启动、initialize、tools/list、tools/call、环境变量、无项目 cwd、关闭')
+  console.log(
+    'npx 本地 tgz MCP 验证通过：启动、initialize、tools/list、tools/call、环境变量、无项目 cwd、关闭',
+  )
 } finally {
   await rm(cwd, { recursive: true, force: true })
 }

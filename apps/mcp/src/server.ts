@@ -4,7 +4,11 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
-import type { ConfigProvider, Logger, StorageProvider } from '@metaontic/media-contracts'
+import type {
+  ConfigProvider,
+  Logger,
+  StorageProvider,
+} from '@metaontic/media-contracts'
 import { createImageClient, testConnection } from '@metaontic/media-sdk'
 import { createMediaApp, describeTools } from '@metaontic/media-tools'
 import { configAdapter } from './adapters/config.js'

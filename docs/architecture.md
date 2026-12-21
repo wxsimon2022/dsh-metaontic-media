@@ -28,15 +28,15 @@ flowchart TD
 
 下表按工作区清单的直接内部依赖统计，名称省略统一前缀 `@metaontic/media-`。目标列为允许范围，无需引入所有可选依赖。
 
-| 模块           | 当前                    | 目标                    |
-| -------------- | ----------------------- | ----------------------- |
-| contracts      | 无                      | 无                      |
-| shared         | contracts               | contracts               |
-| sdk            | contracts、shared       | contracts、shared       |
-| prompts        | 无                      | 无                      |
-| core           | contracts、shared       | contracts、shared       |
-| tools          | core、contracts、shared | core、contracts、shared |
-| dsh、workbuddy、mcp | 全部公共模块         | 全部公共模块            |
+| 模块                | 当前                    | 目标                    |
+| ------------------- | ----------------------- | ----------------------- |
+| contracts           | 无                      | 无                      |
+| shared              | contracts               | contracts               |
+| sdk                 | contracts、shared       | contracts、shared       |
+| prompts             | 无                      | 无                      |
+| core                | contracts、shared       | contracts、shared       |
+| tools               | core、contracts、shared | core、contracts、shared |
+| dsh、workbuddy、mcp | 全部公共模块            | 全部公共模块            |
 
 现有清单无循环、应用互引或公共包反向依赖。
 
