@@ -1,6 +1,6 @@
 # Monorepo 统一版本管理
 
-根目录 package.json 的 version 是唯一版本来源。apps 和 packages 各一级模块的 package.json 仅保留同步副本，禁止分别维护。DSH 插件、MCP npm 包、WorkBuddy Expert/Connector/Skill 可以独立构建和打包，但必须共用项目版本。运行时从根清单导入版本，构建时将其内联。发布清单与文件名直接使用同一根版本。
+根目录 package.json 的 version 是唯一版本来源。apps 和 packages 各一级模块的 package.json 仅保留同步副本，禁止分别维护。DSH 插件、MCP npm 包、WorkBuddy Expert 和 Connector 可以独立构建及打包，但必须共用项目版本。Skill 仅作为 Expert 内部资源。运行时从根清单导入版本，构建时将其内联。四个归档文件名与 `releases/{version}/release-manifest.json` 使用同一根版本。
 
 ## 进位规则
 
@@ -17,6 +17,8 @@
 | `pnpm version:check` | 校验根和全部模块，异常时以非零状态退出   |
 | `pnpm version:sync`  | 用根版本修复合法但不同步的模块，不递增   |
 | `pnpm version:bump`  | 确认当前一致后，递增根版本并同步所有模块 |
+
+完整发版使用 `pnpm release:prepare`，仅在明确准备正式版本时执行。该命令一次升级版本并完成工程验证、构建、四个归档和 manifest。`pnpm release:prepare --dry-run` 只预览，不改版本；`--resume` 使用待恢复记录中的原目标版本，不重复升级。
 
 ## 何时递增版本
 

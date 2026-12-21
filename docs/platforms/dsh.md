@@ -8,7 +8,7 @@
 
 ## 独立交付规划
 
-完整运行产物放入 dist/dsh/，最终安装包放入 releases/dsh/。构建、打包及清理只作用于本端。命令和文件名见[双端构建规范](../build.md)，安装格式待官方确认。
+完整 npm 运行产物放入 `dist/dsh/`，最终 tgz 放入 `releases/{version}/dsh/`。构建、打包及清理只作用于 DSH 构建目录，不删除版本历史。命令和正式发布步骤见[构建规范](../build.md)与[发布手册](../release.md)。
 
 当前导出 createDshApp，接收项目自定义的 DshHost 能力，含 logger、storage，可选 credentials、readConfig 和 dispose。该接口用于依赖注入，未验证官方 SDK。
 

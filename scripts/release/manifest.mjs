@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
 
 export const manifestPath = join(releaseDir, 'release-manifest.json')
@@ -77,7 +78,7 @@ function currentCommit() {
   }
 }
 
-if (import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const prior = readReleaseManifest()
   const verified = process.argv.includes('--verified')
   const status = verified

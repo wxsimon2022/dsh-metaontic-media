@@ -7,14 +7,14 @@ import { artifactPaths, projectVersion } from './paths.mjs'
 import { readReleaseManifest, writeReleaseManifest } from './manifest.mjs'
 
 const kind = process.argv[2]
-assert(['mcp', 'dsh', 'npm'].includes(kind), '指定 mcp、dsh 或 npm')
+assert(['mcp', 'dsh', 'npm', 'mirror'].includes(kind), '指定 mcp、dsh、npm 或 mirror')
 const dryRun = process.argv.includes('--dry-run')
 const manifest = readReleaseManifest()
 assert(manifest, '缺少 release-manifest.json，请先执行 release:prepare')
 assert.equal(manifest.version, projectVersion)
 
 const registry = 'https://registry.npmjs.org/'
-const names = kind === 'npm' ? ['mcp', 'dsh'] : [kind]
+const names = kind === 'npm' ? ['mcp', 'dsh'] : kind === 'mirror' ? ['mcp', 'dsh'] : [kind]
 const packages = {
   mcp: 'metaontic-media-mcp',
   dsh: 'dsh-metaontic-media',
@@ -68,6 +68,74 @@ async function publishOne(name) {
   writeReleaseManifest(manifest)
 }
 
+async function mirrorDocument(name) {
+  const response = await fetch(`https://registry.npmmirror.com/${encodeURIComponent(packages[name])}`, {
+    headers: { accept: 'application/json' },
+  })
+  if (response.status === 404) return null
+  assert.equal(response.status, 200, `npmmirror 清单查询失败：HTTP ${response.status}`)
+  return response.json()
+}
+
+async function mirrorReady(name) {
+  const record = manifest.artifacts[name]
+  const doc = await mirrorDocument(name)
+  if (!doc) return false
+  const version = doc.versions?.[projectVersion]
+  if (!version || !doc.time?.[projectVersion] || version.dist?.integrity !== record.integrity)
+    return false
+  const official = await remoteVersion(name)
+  if (official?.['dist-tags']?.latest === projectVersion && doc['dist-tags']?.latest !== projectVersion)
+    return false
+  const tarballUrl = version.dist.tarball
+  assert(typeof tarballUrl === 'string' && new URL(tarballUrl).hostname.endsWith('npmmirror.com'), '镜像 tarball 地址不属于 npmmirror')
+  const tarballResponse = await fetch(tarballUrl)
+  if (!tarballResponse.ok) return false
+  const remoteDigest = createHash('sha512').update(Buffer.from(await tarballResponse.arrayBuffer())).digest('hex')
+  return remoteDigest === record.sha512
+}
+
+async function syncMirror(name) {
+  const record = checkArtifact(name)
+  assert.equal(record.publishStatus, 'published', `${packages[name]} 尚未确认 npm 已发布`)
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (record.mirrorTaskId) {
+      const taskUrl = `https://registry.npmmirror.com/-/package/${encodeURIComponent(packages[name])}/syncs/${encodeURIComponent(record.mirrorTaskId)}`
+      const taskResponse = await fetch(taskUrl, { headers: { accept: 'application/json' } })
+      if (taskResponse.ok) record.mirrorTaskState = await taskResponse.json()
+      record.mirrorLastCheckedAt = new Date().toISOString()
+      writeReleaseManifest(manifest)
+    }
+    if (await mirrorReady(name)) {
+      record.mirrorStatus = 'integrity-verified'
+      record.mirrorCheckedAt = new Date().toISOString()
+      writeReleaseManifest(manifest)
+      console.log(`${packages[name]}@${projectVersion}: npmmirror 清单及 tgz integrity 匹配`)
+      return
+    }
+    if (attempt === 0 && !record.mirrorTaskId) {
+      const url = `https://registry.npmmirror.com/-/package/${encodeURIComponent(packages[name])}/syncs`
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ syncUpstream: true, skipDependencies: true }),
+      })
+      assert(response.ok, `npmmirror 同步请求失败：HTTP ${response.status}`)
+      const data = await response.json()
+      record.mirrorTaskId = data.taskId ?? data.task_id ?? data.logId ?? data.id ?? null
+      assert(record.mirrorTaskId, 'npmmirror 未返回可记录的任务标识')
+      record.mirrorStatus = 'requested'
+      record.mirrorRequestedAt = new Date().toISOString()
+      writeReleaseManifest(manifest)
+    }
+    if (attempt < 29) await delay(10000)
+  }
+  record.mirrorStatus = 'pending'
+  record.errorMessage = '镜像同步任务已记录，普通清单或 tgz integrity 尚未就绪；可用 release:mirror 重试核验。'
+  writeReleaseManifest(manifest)
+  throw new Error(record.errorMessage)
+}
+
 if (dryRun) {
   for (const name of names) {
     const record = checkArtifact(name)
@@ -76,6 +144,23 @@ if (dryRun) {
   process.exit(0)
 }
 
+if (kind === 'mirror') {
+  assert.equal(process.env.MEDIA_MIRROR_APPROVED, 'true', '镜像同步需要 MEDIA_MIRROR_APPROVED=true 的明确授权')
+  for (const name of names) await syncMirror(name)
+  process.exit(0)
+}
+
 assert.equal(execFileSync('npm', ['whoami', `--registry=${registry}`], { encoding: 'utf8' }).trim().length > 0, true, 'npm 未登录')
+for (const name of names) {
+  const envName = name === 'mcp' ? 'MEDIA_MCP_APPROVED_SHA512' : 'MEDIA_APPROVED_SHA512'
+  assert.equal(process.env[envName], manifest.artifacts[name].sha512, `${name} 发布需要 ${envName} 与清单 SHA-512 完全一致`)
+}
+if (kind === 'npm')
+  assert.equal(process.env.MEDIA_MIRROR_APPROVED, 'true', 'release:npm 包含外部镜像同步，需要 MEDIA_MIRROR_APPROVED=true 的明确授权')
 for (const name of names) await publishOne(name)
-console.log('npm 官方源发布及 integrity 验证完成。镜像同步需按发布规范单独执行并更新清单。')
+if (kind === 'npm') {
+  for (const name of names) await syncMirror(name)
+}
+if (names.every((name) => manifest.artifacts[name].publishStatus === 'published'))
+  manifest.releaseStatus = names.every((name) => manifest.artifacts[name].mirrorStatus === 'integrity-verified') ? 'NPM_AND_MIRRORS_VERIFIED' : 'NPM_VERIFIED'
+writeReleaseManifest(manifest)
