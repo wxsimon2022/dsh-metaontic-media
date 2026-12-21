@@ -64,30 +64,57 @@ export function imageSaver(
 }
 
 // 只接受用户主动放入 imports 的单层文件；不允许引用宿主其他目录。
-export function imageImporter(root:string,ops:{
-join(...parts:string[]):string
-realpath(path:string):Promise<string>
-open(path:string,flags:string):Promise<{
- stat():Promise<{isFile():boolean;size:number;nlink:number;ino:number;dev:number}>
- readFile():Promise<Uint8Array>
- close():Promise<void>
-}>
-lstat(path:string):Promise<{isFile():boolean;ino:number;dev:number}>
-}){
-return async (name:string)=>{
- if(!/^[\p{L}\p{N} _-]{1,150}\.(?:jpe?g|png)$/iu.test(name))throw new MediaError('IMAGE_IMPORT_DENIED')
- try{
- const folder=ops.join(await ops.realpath(root),'imports')
- const target=ops.join(folder,name)
- if(await ops.realpath(target)!==target)throw new Error()
- const info=await ops.lstat(target)
- if(!info.isFile())throw new Error()
- const file=await ops.open(target,'r')
- try{
- const current=await file.stat()
- if(!current.isFile()||current.nlink!==1||current.ino!==info.ino||current.dev!==info.dev||current.size>24*1024*1024||await ops.realpath(target)!==target)throw new Error()
- return await file.readFile()
- }finally{await file.close()}
- }catch{throw new MediaError('IMAGE_IMPORT_DENIED')}
-}
+export function imageImporter(
+  root: string,
+  ops: {
+    join(...parts: string[]): string
+    realpath(path: string): Promise<string>
+    open(
+      path: string,
+      flags: string,
+    ): Promise<{
+      stat(): Promise<{
+        isFile(): boolean
+        size: number
+        nlink: number
+        ino: number
+        dev: number
+      }>
+      readFile(): Promise<Uint8Array>
+      close(): Promise<void>
+    }>
+    lstat(
+      path: string,
+    ): Promise<{ isFile(): boolean; ino: number; dev: number }>
+  },
+) {
+  return async (name: string) => {
+    if (!/^[\p{L}\p{N} _-]{1,150}\.(?:jpe?g|png)$/iu.test(name))
+      throw new MediaError('IMAGE_IMPORT_DENIED')
+    try {
+      const folder = ops.join(await ops.realpath(root), 'imports')
+      const target = ops.join(folder, name)
+      if ((await ops.realpath(target)) !== target) throw new Error()
+      const info = await ops.lstat(target)
+      if (!info.isFile()) throw new Error()
+      const file = await ops.open(target, 'r')
+      try {
+        const current = await file.stat()
+        if (
+          !current.isFile() ||
+          current.nlink !== 1 ||
+          current.ino !== info.ino ||
+          current.dev !== info.dev ||
+          current.size > 24 * 1024 * 1024 ||
+          (await ops.realpath(target)) !== target
+        )
+          throw new Error()
+        return await file.readFile()
+      } finally {
+        await file.close()
+      }
+    } catch {
+      throw new MediaError('IMAGE_IMPORT_DENIED')
+    }
+  }
 }

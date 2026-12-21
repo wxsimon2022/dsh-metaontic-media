@@ -2,16 +2,28 @@ import { MediaError } from '@metaontic/media-shared'
 
 // 只读文件头和尺寸，不信任下载地址的扩展名或响应声明的类型。
 export function imageMetadata(bytes: Uint8Array) {
-  if(bytes.length>24*1024*1024) throw new MediaError("IMAGE_INVALID")
+  if (bytes.length > 24 * 1024 * 1024) throw new MediaError('IMAGE_INVALID')
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const tag = (offset: number) =>
     String.fromCharCode(...bytes.subarray(offset, offset + 4))
   const result = (extension: string, width: number, height: number) => {
-    if (!width || !height || width * height > 16_777_216 || Math.max(width,height)>16384)
+    if (
+      !width ||
+      !height ||
+      width * height > 16_777_216 ||
+      Math.max(width, height) > 16384
+    )
       throw new MediaError('IMAGE_INVALID')
     return {
       extension,
-      hasAlpha:extension==="png"?[4,6].includes(bytes[25]):extension==="webp"?(tag(12)==="VP8X"?Boolean(bytes[20]&16):tag(12)==="VP8L"&&Boolean(bytes[24]&16)):false,
+      hasAlpha:
+        extension === 'png'
+          ? [4, 6].includes(bytes[25])
+          : extension === 'webp'
+            ? tag(12) === 'VP8X'
+              ? Boolean(bytes[20] & 16)
+              : tag(12) === 'VP8L' && Boolean(bytes[24] & 16)
+            : false,
       mimeType: extension === 'jpg' ? 'image/jpeg' : 'image/' + extension,
       width,
       height,

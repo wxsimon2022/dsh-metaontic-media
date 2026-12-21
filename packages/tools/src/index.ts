@@ -1,6 +1,10 @@
-import { imageGenerateTool,imageEditTool,imageInspectTool } from './image/index.js'
+import {
+  imageGenerateTool,
+  imageEditTool,
+  imageInspectTool,
+} from './image/index.js'
 import { articleComposeTool } from './article/index.js'
-export { imageGenerateTool }
+export { imageGenerateTool, imageEditTool, imageInspectTool }
 export { articleComposeTool }
 import { z } from 'zod/v4'
 import type { RuntimeContext } from '@metaontic/media-contracts'
@@ -14,7 +18,8 @@ export const publicTools = Object.freeze([
   healthCheck,
   connectionTest,
   imageGenerateTool,
-  imageEditTool,imageInspectTool,
+  imageEditTool,
+  imageInspectTool,
   articleComposeTool,
 ])
 export function describeTools(registry: ToolRegistry) {

@@ -1,10 +1,16 @@
 const messages = {
+ IMAGE_SIZE_CONFLICT:'指定的宽高与比例冲突，请确认以像素尺寸还是比例为准，尚未提交图片任务。',
+ IMAGE_SIZE_LIMIT:'目标宽高每边需在 1 至 4096 像素之间。请确认可接受的替代尺寸。',
+ IMAGE_BYTE_LIMIT:'保留当前尺寸和透明度无法压到指定大小，请确认是否允许缩小尺寸或放宽文件大小限制。',
   CONFIG_MISSING:
     '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/sign-up?aff=SuxW 获取 API Key。',
-  IMAGE_UNSUPPORTED: "当前通道不支持该参考来源、数量或图片处理方式，未改用文生图",
-  IMAGE_BUSY: "相同图片请求正在处理中或上次状态未知，请核对原任务，勿重复提交",
-  IMAGE_IMPORT_DENIED: "只允许导入已授权 imports 目录中的普通图片文件，或引用当前会话的素材 ID",
-  IMAGE_PROCESSING_FAILED: "原始结果已保存，本地转换失败，请使用原图，不要再次提交模型请求",
+  IMAGE_UNSUPPORTED:
+    '当前通道不支持该参考来源、数量或图片处理方式，未改用文生图',
+  IMAGE_BUSY: '相同图片请求正在处理中或上次状态未知，请核对原任务，勿重复提交',
+  IMAGE_IMPORT_DENIED:
+    '只允许导入已授权 imports 目录中的普通图片文件，或引用当前会话的素材 ID',
+  IMAGE_EDIT_REJECTED:
+    '渠道拒绝编辑请求，请检查参考图格式、数量、大小和模型权限，未自动重提',
   IMAGE_AUTH: '图片服务鉴权失败，请检查 API Key 和账户图片权限',
   IMAGE_TIMEOUT: '图片任务等待超时，请先核对任务记录，不要重复提交',
   IMAGE_FAILED: '图片任务已失败或取消',

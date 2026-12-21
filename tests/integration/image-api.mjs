@@ -32,6 +32,19 @@ globalThis.fetch = async (url, options) => {
     assert.deepEqual(JSON.parse(options.body), {
       model: 'doubao-seedream-5-0-pro-260628',
       prompt: JSON.parse(options.body).prompt,
+      ...(submitted === 2
+        ? {
+            image: [
+              'data:image/png;base64,' +
+                readFileSync(
+                  new URL(
+                    '../../apps/workbuddy/experts/copywriter/assets/expert.png',
+                    import.meta.url,
+                  ),
+                ).toString('base64'),
+            ],
+          }
+        : {}),
       size: '864x1152',
       n: 1,
       response_format: 'url',

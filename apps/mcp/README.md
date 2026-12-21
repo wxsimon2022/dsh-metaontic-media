@@ -11,6 +11,8 @@
 | `media_health_check`    | 读取本地运行状态和密钥是否已配置；不访问网络                                     | 免费                 |
 | `media_connection_test` | 请求 `GET https://ai.bileego.com/v1/models` 检查鉴权与服务连通性；不验证生图权限 | 不发起图片生成       |
 | `image_generate`        | 生成一张图片并保存到本机，返回素材信息及 MCP image 内容块                        | 可能产生模型服务费用 |
+| `image_edit`            | 根据底图和有序参考图创作，保存新版本                                             | 可能产生模型服务费用 |
+| `image_inspect`         | 本地读取元数据、导入和查询历史，不理解画面                                       | 免费                 |
 | `article_compose`       | 将已生成图片素材插入 Markdown，输出 Markdown 和离线 HTML；不生成图片             | 免费                 |
 
 `article_compose` 的素材 `assetId` 仅在生成它的同一 MCP 进程生命周期内有效。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
@@ -52,6 +54,12 @@ VERSION="$(npm view metaontic-media-mcp version)" && echo "$VERSION" && npx -y "
 ```
 
 ### 图片参数和结果
+
+修改原图请使用 `image_edit`，传入 prompt 和有序 images，第一张为底图，最多四张。优先引用当前实例返回的 assetId。仅在用户授权上传至 MetaOntic 并接受费用时编辑，失败不改用文生图。通过 `image_inspect` 查询历史或导入，例如 `{"image":{"localPath":"封面.png"}}`，须先由用户将文件放入输出根目录下的 imports 文件夹。仅接受单层 PNG/JPEG 文件名。不要传 URL 或 Base64。
+
+只调整尺寸时使用 `image_edit` 的 `mode=resize`，传入描述操作的 prompt、一张图片和 size，不传 aspectRatio、quality。此模式不联网，也不修改画面内容。
+
+生成与模型编辑均可指定 quality（默认 preview，high 需明确授权）、size（例如 1440x1440，单边不超过 4096）和 fit（默认 contain 补透明边，cover 中心裁切）。本地缩放不提升模型细节。若需要转换，original 保存原图，images 返回实际交付文件；检查 warning。replace 指定 articleId 和 slot 时另存更新后的文章。
 
 `image_generate` 接受 `prompt`（必填）、`aspectRatio`（可选）、`count`（可选，当前为 1）和 `purpose`（`cover`、`illustration`、`general`）。封面默认 16:9，其他用途默认 1:1。提示词设计或配图建议不需要调用本工具；只有用户明确要求实际生成且调用方有授权时才调用。服务失败、超时或状态不明时不要自动重提。
 
@@ -109,6 +117,8 @@ Set `METAONTIC_API_KEY` in the client process environment. The optional `METAONT
 
 - `media_health_check`: local runtime/configuration status only; no network request.
 - `media_connection_test`: authenticated model-list request to `/v1/models`; does not prove image-generation permission and does not create an image.
+- `image_edit`: edit a base image with ordered references and save a new version. Charges may apply.
+- `image_inspect`: import a permitted file or inspect local metadata and history without a model call.
 - `image_generate`: one image per call; may incur service charges; returns metadata, local path, and an MCP image content block when the client supports it.
 - `article_compose`: assembles previously generated process-local assets into Markdown and offline HTML; it does not invoke a model.
 

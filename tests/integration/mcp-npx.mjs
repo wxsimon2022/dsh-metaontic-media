@@ -64,6 +64,14 @@ async function run(apiKey, configured) {
       'npm README 能力表与 MCP tools/list 不一致',
     )
     const toolMap = new Map(tools.tools.map((tool) => [tool.name, tool]))
+    const schemas = JSON.parse(
+      (await import('node:fs')).readFileSync(
+        new URL('../../docs/mcp/image-schemas.json', import.meta.url),
+        'utf8',
+      ),
+    )
+    for (const name of ['image_generate', 'image_edit', 'image_inspect'])
+      assert.deepEqual(toolMap.get(name).inputSchema, schemas[name])
     for (const name of [
       'media_health_check',
       'media_connection_test',
@@ -104,6 +112,7 @@ async function run(apiKey, configured) {
       '3:4',
       '2:3',
       '9:16',
+      '2.35:1',
     ])
     if (toolMap.has('article_compose')) {
       const articleSchema = toolMap.get('article_compose').inputSchema

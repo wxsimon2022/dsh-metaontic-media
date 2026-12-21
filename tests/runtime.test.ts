@@ -107,7 +107,8 @@ test('注册、异步执行、查询与注销', async () => {
     'media_health_check',
     'media_connection_test',
     'image_generate',
-    'image_edit','image_inspect',
+    'image_edit',
+    'image_inspect',
     'article_compose',
     'echo',
   ])

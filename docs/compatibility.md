@@ -29,3 +29,7 @@
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
 
 DSH 插件介绍由 `apps/dsh/package.json` 的 `description` 提供，构建测试检查文案与配图能力说明。WorkBuddy 专家与 MCP 保留各自的介绍。
+
+## 图片编辑与素材
+
+DSH 原生注册和 WorkBuddy Connector 所用 MCP 共用 image_generate、image_edit、image_inspect、article_compose。DSH 附件预览和 MCP image block 已有模拟验证。Expert 的 Agent 和内置图片 Skill 引用编辑和检查工具。旧生图输入保持兼容。Mock 覆盖版本分支、连续改图、有序多图、导入、重复请求、尺寸回读和文章单图替换。真实双端、跨系统安装与付费渠道效果待验证。

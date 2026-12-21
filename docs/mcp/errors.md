@@ -17,3 +17,5 @@
 | `TOOL_EXECUTION_FAILED`                  | 未分类的安全通用失败；不含服务端原始响应。                           |
 
 连接测试另返回 `SUCCESS`、`CONFIG_MISSING`、`INVALID_API_KEY`、`PERMISSION_DENIED`、`RATE_LIMITED`、`NETWORK_ERROR`、`TIMEOUT`、`SERVICE_UNAVAILABLE` 或 `INVALID_RESPONSE`。模型列表查询成功不等于图片生成权限验证成功。余额类服务错误若未由上游以可确认的结构化标识返回，当前按通用生图失败处理，不根据自然语言猜测账户状态。
+
+图片请求遇到 IMAGE_BUSY 时核对正在执行或状态不明的任务。IMAGE_IMPORT_DENIED 表示导入文件名、目录或权限不符合要求。IMAGE_UNSUPPORTED 表示输入或转换方式不可用。IMAGE_EDIT_REJECTED 表示渠道拒绝参考图请求。不要改用纯文生图或自动重复提交。

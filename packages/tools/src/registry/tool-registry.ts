@@ -3,11 +3,21 @@ import type { MediaRuntime } from '@metaontic/media-core'
 import { MediaError, toMediaError } from '@metaontic/media-shared'
 import type { ImageAsset } from '@metaontic/media-contracts'
 
+async function requestDigest(input: string) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(input),
+  )
+  return Array.from(new Uint8Array(digest)).join('-')
+}
 export class ToolRegistry {
   #tools = new Map<string, ToolDefinition>()
-  #pending=new Set<string>()
-  #unknown=new Set<string>()
-  #articles=new Map<string,import('@metaontic/media-contracts').ArticleComposeInput>()
+  #pending = new Set<string>()
+  #unknown = new Set<string>()
+  #articles = new Map<
+    string,
+    import('@metaontic/media-contracts').ArticleComposeInput
+  >()
   #images = new Map<string, ImageAsset>()
   constructor(private readonly runtime: MediaRuntime) {}
   register<I, O>(tool: ToolDefinition<I, O>) {
@@ -28,10 +38,13 @@ export class ToolRegistry {
   }
   clear() {
     this.#tools.clear()
-    this.#images.clear();this.#articles.clear(); this.#pending.clear();this.#unknown.clear()
+    this.#images.clear()
+    this.#articles.clear()
+    this.#pending.clear()
+    this.#unknown.clear()
   }
   async execute(name: string, input: unknown = {}): Promise<ToolResult> {
-    let fingerprint:string|undefined
+    let fingerprint: string | undefined
     try {
       const { platform, config, storage, logger, imageClient, client } =
         this.runtime.getContext()
@@ -42,11 +55,13 @@ export class ToolRegistry {
       if (!tool) throw new MediaError('TOOL_NOT_FOUND')
       const parsed = tool.inputSchema.safeParse(input)
       if (!parsed.success) throw new MediaError('INVALID_ARGUMENT')
-      if(name==='image_generate'||name==='image_edit'){
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([name,parsed.data])))
-      const key=Array.from(new Uint8Array(digest)).join('-')
-      if(this.#pending.has(key)||this.#unknown.has(key))throw new MediaError('IMAGE_BUSY')
-      this.#pending.add(key);fingerprint=key
+      if (name === 'image_generate' || name === 'image_edit') {
+        const key = JSON.stringify([name, parsed.data])
+        if (this.#pending.has(key)) throw new MediaError('IMAGE_BUSY')
+        this.#pending.add(key)
+        fingerprint = key
+        if (this.#unknown.size && this.#unknown.has(await requestDigest(key)))
+          throw new MediaError('IMAGE_BUSY')
       }
       const data = await tool.execute(parsed.data, {
         imageClient,
@@ -54,7 +69,8 @@ export class ToolRegistry {
         logger,
         storage,
         status,
-        articles:this.#articles,assets:this.#images,
+        articles: this.#articles,
+        assets: this.#images,
         resolveImage: (assetId) => this.#images.get(assetId),
         config: config.summary(),
         testConnection: client
@@ -77,11 +93,20 @@ export class ToolRegistry {
       })
       return { success: true, data: safeData }
     } catch (error) {
-      if(fingerprint && error instanceof MediaError && ['IMAGE_TIMEOUT','IMAGE_UNKNOWN','IMAGE_SAVE_FAILED'].includes(error.code))this.#unknown.add(fingerprint)
+      if (
+        fingerprint &&
+        error instanceof MediaError &&
+        ['IMAGE_TIMEOUT', 'IMAGE_UNKNOWN', 'IMAGE_SAVE_FAILED'].includes(
+          error.code,
+        )
+      )
+        this.#unknown.add(await requestDigest(fingerprint))
       return {
         success: false,
         error: toMediaError(error, 'TOOL_EXECUTION_FAILED').toJSON(),
       }
-    }finally{if(fingerprint)this.#pending.delete(fingerprint)}
+    } finally {
+      if (fingerprint) this.#pending.delete(fingerprint)
+    }
   }
 }

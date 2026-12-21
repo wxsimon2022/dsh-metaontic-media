@@ -1,7 +1,8 @@
-import {downloadArtifact} from "./artifact.js"
+import { downloadArtifact } from './artifact.js'
 import type { ConfigProvider, ImageClient } from '@metaontic/media-contracts'
 import {
-  imageCapabilities, mediaModels,
+  imageCapabilities,
+  mediaModels,
   MediaError,
   METAONTIC_BASE_URL,
   toMediaError,
@@ -39,7 +40,8 @@ async function download(value: unknown, signal: AbortSignal) {
   )
     throw new MediaError('IMAGE_INVALID')
   // 取件地址可能属于第三方存储，不转发鉴权头，也不跟随跳转。
-  if(url.origin!==new URL(METAONTIC_BASE_URL).origin)return downloadArtifact(url,signal,limit)
+  if (url.origin !== new URL(METAONTIC_BASE_URL).origin)
+    return downloadArtifact(url, signal, limit)
   const response = await fetch(url.href, {
     method: 'GET',
     credentials: 'omit',
@@ -81,13 +83,26 @@ export function createImageClient(
   settings: () => Promise<{ config: ConfigProvider; model?: string }>,
 ): ImageClient {
   return {
-    async generate({ prompt, size, count,references }) {
+    async generate({ prompt, size, count, references }) {
       const { config, model = mediaModels.imageModel[0] } = await settings()
       const key = config.read().apiKey
       if (!key) throw new MediaError('CONFIG_MISSING')
       if (!mediaModels.imageModel.some((id) => id === model))
         throw new MediaError('INVALID_CONFIG')
-      if(references && (!references.length || references.length>imageCapabilities[model].maxInputImages))throw new MediaError("IMAGE_UNSUPPORTED")
+      const capability = imageCapabilities[model]
+      if (
+        count !== 1 ||
+        !capability.supportedSizes.some((value) => value === size)
+      )
+        throw new MediaError('IMAGE_UNSUPPORTED')
+      if (
+        references &&
+        (!capability.imageToImage ||
+          (!capability.multiImage && references.length > 1) ||
+          !references.length ||
+          references.length > capability.maxInputImages)
+      )
+        throw new MediaError('IMAGE_UNSUPPORTED')
       const budget = AbortSignal.timeout(300_000)
       async function request(path: string, body?: object) {
         const response = await fetch(METAONTIC_BASE_URL + path, {
@@ -104,6 +119,12 @@ export function createImageClient(
         })
         if (response.status === 401 || response.status === 403)
           throw new MediaError('IMAGE_AUTH')
+        if (
+          body &&
+          references &&
+          [400, 413, 415, 422].includes(response.status)
+        )
+          throw new MediaError('IMAGE_EDIT_REJECTED')
         if (!response.ok) throw new MediaError('IMAGE_UNKNOWN')
         const json = await response.json()
         if (!json || typeof json !== 'object')
@@ -114,7 +135,17 @@ export function createImageClient(
         // 付费提交只有这一个入口。状态不明时不切换模型、通道或同步接口重发。
         const submitted = await request('/tasks/doubao', {
           model,
-          ...(references ? {image:references.map(({data,mimeType})=>"data:"+mimeType+";base64,"+Buffer.from(data).toString("base64"))}:{}),
+          ...(references
+            ? {
+                image: references.map(
+                  ({ data, mimeType }) =>
+                    'data:' +
+                    mimeType +
+                    ';base64,' +
+                    Buffer.from(data).toString('base64'),
+                ),
+              }
+            : {}),
           prompt,
           size,
           n: count,

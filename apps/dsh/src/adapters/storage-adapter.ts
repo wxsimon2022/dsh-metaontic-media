@@ -1,7 +1,7 @@
 import type { StorageProvider } from '@metaontic/media-contracts'
 export function storageAdapter(host: StorageProvider): StorageProvider {
   return {
-    importImage:host.importImage?.bind(host),
+    importImage: host.importImage?.bind(host),
     saveImage: host.saveImage?.bind(host),
     read: (path) => host.read(path),
     write: (path, data) => host.write(path, data),

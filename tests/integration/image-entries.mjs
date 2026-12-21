@@ -36,13 +36,27 @@ function check(result) {
     images: [
       {
         assetId: image.assetId,
+        id: image.assetId,
+        rootId: image.assetId,
+        parentId: null,
+        version: 1,
+        createdAt: new Date(image.createdAt).toISOString(),
+        ratio: '1:1',
+        format: 'png',
+        hasAlpha: true,
+        localPath: join(
+          root,
+          '.metaontic-media',
+          'images',
+          image.assetId + '.png',
+        ),
         bytes: png.length,
         width: 512,
         height: 512,
         mimeType: 'image/png',
       },
     ],
-    aspectRatio: '3:4',
+    modelSize:'864x1152',outputSize:'512x512',aspectRatio: '3:4',
     count: 1,
     purpose: 'illustration',
   })
@@ -57,12 +71,37 @@ const dsh = await import(pathToFileURL(join(root, 'package/index.js')).href)
 const tools = new Map()
 const cleanup = []
 await dsh.apply({
+  attachments: {
+    async saveImage({ data, mediaType }) {
+      assert.deepEqual(Buffer.from(data), png)
+      assert.equal(mediaType, 'image/png')
+      return { attachmentId: 'preview' }
+    },
+  },
   credentials: { resolve: async () => ({ value: key }) },
   effect: (fn) => cleanup.push(fn()),
   webServer: { register: () => () => {} },
   tools: { register: (tool) => tools.set(tool.name, tool) },
 })
-check(await tools.get(name).execute(args))
+const generated = await tools.get(name).execute(args)
+assert.equal(
+  tools.get(name).output.render(args, generated)[1].attachment.attachmentId,
+  'preview',
+)
+delete generated.data.attachment
+check(generated)
+for (const id of ['image_edit', 'image_inspect']) assert(tools.has(id))
+const target = { assetId: generated.data.images[0].assetId }
+assert.equal(
+  (await tools.get('image_inspect').execute({ image: target })).data.image
+    .version,
+  1,
+)
+assert.equal(
+  (await tools.get('image_edit').execute({ ...args, images: [target] })).data
+    .images[0].parentId,
+  target.assetId,
+)
 for (const stop of cleanup.reverse()) stop()
 const dir = join(root, 'connector')
 mkdirSync(dir)
@@ -100,6 +139,23 @@ try {
   const reply = await client.callTool({ name, arguments: args })
   assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent)
   check(reply.structuredContent)
+  const image = { assetId: reply.structuredContent.data.images[0].assetId }
+  for (const id of ['image_edit', 'image_inspect'])
+    assert.deepEqual(
+      (await client.listTools()).tools.find((t) => t.name === id).inputSchema,
+      tools.get(id).parameters,
+    )
+  const edited = await client.callTool({
+    name: 'image_edit',
+    arguments: { ...args, images: [image] },
+  })
+  assert.equal(edited.structuredContent.data.images[0].parentId, image.assetId)
+  assert.equal(edited.content[1].type, 'image')
+  const inspected = await client.callTool({
+    name: 'image_inspect',
+    arguments: { image },
+  })
+  assert.equal(inspected.structuredContent.data.history.length, 2)
   assert.equal(reply.content.filter((item) => item.type === 'image').length, 1)
   assert.deepEqual(
     Buffer.from(

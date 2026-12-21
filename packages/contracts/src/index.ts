@@ -18,7 +18,7 @@ export interface Logger {
   error(message: string): void
 }
 export interface StorageProvider {
-  importImage?(path:string):Promise<Uint8Array>
+  importImage?(path: string): Promise<Uint8Array>
   saveImage?(filename: string, data: Uint8Array): Promise<string>
   read(path: string): Promise<Uint8Array | undefined>
   write(path: string, data: Uint8Array): Promise<void>
@@ -82,7 +82,8 @@ export interface ToolContext extends Pick<
   RuntimeContext,
   'platform' | 'logger' | 'storage' | 'imageClient'
 > {
-  assets: Map<string,import("./media/image.js").ImageAsset>
+  articles: Map<string, import('./media/image.js').ArticleComposeInput>
+  assets: Map<string, import('./media/image.js').ImageAsset>
   resolveImage(
     assetId: string,
   ): import('./media/image.js').GeneratedImage | undefined

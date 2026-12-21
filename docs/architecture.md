@@ -82,11 +82,11 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 ## 公共图片生成
 
-平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。工具只接收 prompt、aspectRatio、count 和 purpose。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
+平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循公共 Schema。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
 
 [服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。默认模型 doubao-seedream-5-0-pro-260628，DSH 也可选择 doubao-seedream-5-5-261028。未进行付费渠道实测。
 
-在固定地址 https://ai.bileego.com/v1 下使用 Bearer 鉴权，向 `/tasks/doubao` 提交一次 POST，传入 model、prompt、size、n=1、response_format=url、watermark=false。使用 task_id 或 id 轮询 `GET /tasks/{id}`，成功后从 `GET /tasks/{id}/artifacts` 的 artifacts 中读取图片 content_url。只下载 HTTPS 产物，下载不转发鉴权头。无同步或 Base64 备选。没有批量生成的渠道依据，拒绝 count 不为 1 的调用。状态不明时禁止自动重提。
+在固定地址 https://ai.bileego.com/v1 下使用 Bearer 鉴权，向 `/tasks/doubao` 提交一次 POST，传入 model、prompt、size、n=1、response_format=url、watermark=false。使用 task_id 或 id 轮询 `GET /tasks/{id}`，成功后从 `GET /tasks/{id}/artifacts` 的 artifacts 中读取图片 content_url。只下载 HTTPS 产物，下载不转发鉴权头。不切换同步通道。编辑传输使用内部 data URL，不向工具暴露 Base64。没有批量生成的渠道依据，拒绝 count 不为 1 的调用。状态不明时禁止自动重提。
 
 | 比例 | 请求尺寸（1K） |
 | ---- | -------------- |
@@ -97,6 +97,19 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 | 3:4  | 864×1152       |
 | 2:3  | 832×1248       |
 | 9:16 | 800×1424       |
+
+### 模型与客户端边界
+
+| 内部模型                       | 文生图   | 单图编辑   | 多图              | 蒙版和透明背景生成 |
+| ------------------------------ | -------- | ---------- | ----------------- | ------------------ |
+| doubao-seedream-5-0-pro-260628 | 默认     | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
+| doubao-seedream-5-5-261028     | DSH 可选 | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
+
+以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/shared/src/constants/api.ts 维护。quality 只选择 size，不向渠道发送同名字段。2.35:1 属于本地输出，使用 16:9 模型档。
+
+每个 ToolRegistry 维护独立素材索引、文章模板和请求去重状态。每次读图按指定 UUID 解析，编辑前核对摘要。文件与 ID 不覆盖；版本按同一根图的实际保存顺序递增，parentId 标记分支。文章只替换指定 slot 后另存。宿主没有稳定会话标识时只接受明确引用，不按时间猜目标。进程结束后索引失效。独立用户和项目使用独立实例和目录。
+
+SDK 只在取件模块使用 Node 的 HTTPS 和 DNS，外部取件固定到核准的公网 IPv4，不跟随重定向。Core 使用 fast-png 和 jpeg-js，纯 JS 随包打入，不需要原生扩展。PNG 预检限制解压大小，暂不接受调色板、动画、交错或含 tRNS、压缩文本的参考图。JPEG 不自动纠正 EXIF 方向。WebP 原始输出仅做头部检查，不作为编辑输入。单图限制 16777216 像素。Node 22 本机独立包测试不能替代 Windows、Linux 及真实宿主验收。
 
 保存前检查图片文件头和实际宽高，单文件上限 24 MiB。总等待预算 300 秒，单次服务请求上限 120 秒，取图上限 45 秒。用户授权由宿主和调用方管理，工具执行本身会产生费用。
 

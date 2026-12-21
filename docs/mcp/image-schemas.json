@@ -1,0 +1,213 @@
+{
+  "image_generate": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "replace": {
+        "description": "指定当前实例的文章及插槽，仅替换该图，返回新文章",
+        "type": "object",
+        "properties": {
+          "articleId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "slot": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "alt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": ["articleId", "slot"],
+        "additionalProperties": false
+      },
+      "size": {
+        "description": "最终像素宽x高，每边至多4096。原图另存，不自动升档",
+        "type": "string",
+        "pattern": "^[1-9]\\d{0,3}[x×][1-9]\\d{0,3}$"
+      },
+      "quality": {
+        "description": "默认 preview；high 可能增加费用，需明确授权",
+        "type": "string",
+        "enum": ["preview", "high"]
+      },
+      "fit": {
+        "description": "精确输出默认等比补透明边，cover 中心裁切需授权",
+        "type": "string",
+        "enum": ["contain", "cover"]
+      },
+      "prompt": {
+        "description": "Required visual description, 1–12000 characters. Describe the subject, setting, action, composition, shot, lighting, color, visual style, and any necessary constraints. Be concrete and visually specific.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12000
+      },
+      "aspectRatio": {
+        "description": "Optional image width-to-height ratio. Allowed values: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16, or 2.35:1 (local 2350x1000 output). Choose for the intended cover, article illustration, or portrait visual. Defaults to 16:9 for purpose=cover and 1:1 otherwise.",
+        "type": "string",
+        "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16", "2.35:1"]
+      },
+      "count": {
+        "description": "Number of images to generate. Only 1 is supported and is the default. Do not use repeated calls to bypass this limit.",
+        "type": "number",
+        "const": 1
+      },
+      "purpose": {
+        "description": "Optional intended use: cover for an article cover, illustration for an in-article image, or general for other visuals. Defaults to general; when aspectRatio is omitted, cover uses 16:9 and other purposes use 1:1.",
+        "type": "string",
+        "enum": ["cover", "illustration", "general"]
+      }
+    },
+    "required": ["prompt"],
+    "additionalProperties": false
+  },
+  "image_edit": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "replace": {
+        "description": "指定当前实例的文章及插槽，仅替换该图，返回新文章",
+        "type": "object",
+        "properties": {
+          "articleId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "slot": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "alt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": ["articleId", "slot"],
+        "additionalProperties": false
+      },
+      "size": {
+        "description": "最终像素宽x高，每边至多4096。原图另存，不自动升档",
+        "type": "string",
+        "pattern": "^[1-9]\\d{0,3}[x×][1-9]\\d{0,3}$"
+      },
+      "quality": {
+        "description": "默认 preview；high 可能增加费用，需明确授权",
+        "type": "string",
+        "enum": ["preview", "high"]
+      },
+      "fit": {
+        "description": "精确输出默认等比补透明边，cover 中心裁切需授权",
+        "type": "string",
+        "enum": ["contain", "cover"]
+      },
+      "prompt": {
+        "description": "写明修改区域、必须保持的特征和各图用途，禁止擅自整体重绘",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12000
+      },
+      "aspectRatio": {
+        "description": "默认选最接近底图的模型比例，精确输出请指定 size",
+        "type": "string",
+        "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16", "2.35:1"]
+      },
+      "count": {
+        "description": "Number of images to generate. Only 1 is supported and is the default. Do not use repeated calls to bypass this limit.",
+        "type": "number",
+        "const": 1
+      },
+      "purpose": {
+        "description": "Optional intended use: cover for an article cover, illustration for an in-article image, or general for other visuals. Defaults to general; when aspectRatio is omitted, cover uses 16:9 and other purposes use 1:1.",
+        "type": "string",
+        "enum": ["cover", "illustration", "general"]
+      },
+      "mode": {
+        "description": "默认 edit 会发送图片并可能收费。resize 仅本地调整一张图，必须给 size，不执行 prompt 中的画面修改，不传 quality",
+        "type": "string",
+        "enum": ["edit", "resize"]
+      },
+      "images": {
+        "description": "按顺序，第一张是编辑底图，其余为已获授权的参考图，在 prompt 中注明用途",
+        "minItems": 1,
+        "maxItems": 4,
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "description": "当前实例明确指定的素材编号，优先使用",
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                }
+              },
+              "required": ["assetId"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "localPath": {
+                  "description": "用户授权放入输出根目录 imports 下的 PNG/JPEG 文件名，不接受任意路径或 URL",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                }
+              },
+              "required": ["localPath"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    },
+    "required": ["prompt", "images"],
+    "additionalProperties": false
+  },
+  "image_inspect": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "image": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "assetId": {
+                "description": "当前实例明确指定的素材编号，优先使用",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              }
+            },
+            "required": ["assetId"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "localPath": {
+                "description": "用户授权放入输出根目录 imports 下的 PNG/JPEG 文件名，不接受任意路径或 URL",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": ["localPath"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "required": ["image"],
+    "additionalProperties": false
+  }
+}

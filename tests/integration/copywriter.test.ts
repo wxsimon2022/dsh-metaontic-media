@@ -221,6 +221,13 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     skills: ['article-writing', 'image-creation', 'article-illustration'],
   })
   expect(agent).not.toContain(body.trim())
+  for (const tool of ['image_edit', 'image_inspect']) {
+    expect(agent).toContain(tool)
+    expect(body).toContain(tool)
+    expect(
+      run('unzip', '-p', expert, 'skills/image-creation/SKILL.md'),
+    ).toContain(tool)
+  }
   expect(agent).toContain('命名空间前缀')
   expect(agent).toContain('不安装 npm 包')
   for (const skill of [

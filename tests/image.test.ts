@@ -190,3 +190,40 @@ test('无效图片和存储失败不伪造路径', async () => {
   }
   expect(storage.write).toHaveBeenCalledOnce()
 })
+
+test('有序参考图仅发至固定渠道，拒绝编辑时不改用纯文生图', async () => {
+  const network = vi
+    .fn()
+    .mockResolvedValueOnce(new Response('', { status: 422 }))
+  vi.stubGlobal('fetch', network)
+  const data = readFileSync(
+    'apps/workbuddy/experts/copywriter/assets/expert.png',
+  )
+  const service = new ImageService(client, {
+    ...memoryStorage(),
+    importImage: async () => data,
+  })
+  const imported = await service.inspect({ localPath: 'first.png' })
+  const other = await service.edit({
+    mode: 'resize',
+    images: [{ assetId: imported.image.id }],
+    prompt: '缩小',
+    size: '80x80',
+  })
+  await expect(
+    service.edit({
+      prompt: '按顺序',
+      images: [{ assetId: other.images[0].id }, { assetId: imported.image.id }],
+    }),
+  ).rejects.toMatchObject({ code: 'IMAGE_EDIT_REJECTED' })
+  expect(network).toHaveBeenCalledTimes(1)
+  const [url, options] = network.mock.calls[0]
+  expect(url).toBe('https://ai.bileego.com/v1/tasks/doubao')
+  expect(options.redirect).toBe('error')
+  const body = JSON.parse(options.body)
+  expect(body.image).toHaveLength(2)
+  expect(body.image[1]).toBe('data:image/png;base64,' + data.toString('base64'))
+  expect(
+    Buffer.from(body.image[0].split(',')[1], 'base64').readUInt32BE(16),
+  ).toBe(80)
+})
