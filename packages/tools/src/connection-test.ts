@@ -4,7 +4,7 @@ import type { ToolDefinition } from '@metaontic/media-contracts'
 export const connectionTest = Object.freeze({
   name: 'media_connection_test',
   description:
-    '通过查询模型列表验证 MetaOntic AI API Key 和服务连通性，不验证图片生成权限',
+    '通过 GET /models 检查 MetaOntic AI 服务连通性及 API Key 鉴权状态；不会调用图片生成，不验证图片生成权限，也不产生图片生成费用。无需输入参数。返回结构化 success、code、message、可选 httpStatus 和 models。缺少 API Key 时返回 CONFIG_MISSING。',
   inputSchema: z.object({}).strict(),
   async execute(_input, context) {
     if (!context.config.configured)

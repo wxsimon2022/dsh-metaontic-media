@@ -4,8 +4,12 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-export function storageAdapter(): StorageProvider {
-  const root = join(homedir(), '.metaontic-media')
+export function storageAdapter(outputDirectory?: string): StorageProvider {
+  if (outputDirectory && !isAbsolute(outputDirectory))
+    throw new Error('METAONTIC_OUTPUT_DIR must be an absolute path')
+  const root = resolve(
+    outputDirectory || join(homedir(), '.metaontic-media'),
+  )
   const images = join(root, 'images')
   const safePath = (path: string) => {
     if (isAbsolute(path)) {

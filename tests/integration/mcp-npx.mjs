@@ -50,7 +50,7 @@ async function run(apiKey, configured) {
     assert.equal(health.isError, false)
     assert.equal(health.structuredContent.success, true)
     assert.equal(health.structuredContent.data.configured, configured)
-    assert.equal(health.structuredContent.data.platform, 'workbuddy')
+    assert.equal(health.structuredContent.data.platform, 'mcp')
     assert.equal(
       health.structuredContent.data.status,
       configured ? 'ready' : 'unconfigured',

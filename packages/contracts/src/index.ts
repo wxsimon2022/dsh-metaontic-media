@@ -1,5 +1,5 @@
 import type { ImageClient } from './media/image.js'
-export type PlatformId = 'dsh' | 'workbuddy'
+export type PlatformId = 'dsh' | 'workbuddy' | 'mcp'
 export interface MediaUserConfig {
   apiKey: string
 }
