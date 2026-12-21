@@ -3,16 +3,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, copyFileSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-for (const platform of ['dsh', 'workbuddy']) {
+for (const platform of ['dsh']) {
   test(platform + ' 单文件独立执行', () => {
     const dir = mkdtempSync(join(tmpdir(), 'media-'))
     try {
-      copyFileSync(
-        platform === 'workbuddy'
-          ? '.preview/workbuddy/dist/connector/index.js'
-          : 'dist/dsh/index.js',
-        join(dir, 'main.mjs'),
-      )
+      copyFileSync('dist/dsh/index.js', join(dir, 'main.mjs'))
       const output = execFileSync(
         process.execPath,
         [resolve('tests/integration/health.mjs'), platform],

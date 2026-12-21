@@ -30,13 +30,22 @@ await build({
   noExternal: [/.*/],
   banner: { js: '#!/usr/bin/env node' },
 })
-assert(readFileSync(built, 'utf8').startsWith('#!/usr/bin/env node'))
+const entry = readFileSync(built, 'utf8')
+assert(entry.startsWith('#!/usr/bin/env node'))
+assert(entry.includes('__MCP_VERSION__'), 'MCP 版本变量缺失')
 mkdirSync(output, { recursive: true })
 for (const entry of readdirSync(output))
   rmSync(join(output, entry), { recursive: true, force: true })
-copyFileSync(built, join(output, 'index.js'))
+writeFileSync(
+  join(output, 'index.js'),
+  entry.replaceAll('__MCP_VERSION__', project.version),
+)
 copyFileSync(join(source, 'README.md'), join(output, 'README.md'))
 chmodSync(join(output, 'index.js'), 0o755)
+assert(
+  !readFileSync(join(output, 'index.js'), 'utf8').includes('__MCP_VERSION__'),
+  'MCP 版本变量未解析',
+)
 writeFileSync(
   join(output, 'package.json'),
   JSON.stringify(

@@ -1,12 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { createMcpServer } from './server.js'
 
-const packagePath = join(dirname(fileURLToPath(import.meta.url)), '../package.json')
-const { version } = JSON.parse(readFileSync(packagePath, 'utf8')) as {
-  version: string
-}
+const version = '__MCP_VERSION__'
 const service = await createMcpServer({ version })
 let closing = false
 async function close() {
