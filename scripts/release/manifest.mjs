@@ -38,23 +38,61 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
       const relativePath = path.slice(releaseDir.length + 1)
       const record = prior?.artifacts?.[key]
       const workbuddy = key === 'connector' || key === 'expert'
-      if (!exists) return [key, { artifactName: path.split('/').at(-1), artifactType: key, relativePath, buildStatus: 'missing', verifyStatus: 'not-run', publishStatus: 'not-published', registryStatus: 'not-checked', mirrorStatus: 'not-requested', reviewStatus: workbuddy ? 'not-submitted' : 'not-applicable', errorMessage: null }]
+      if (!exists)
+        return [
+          key,
+          {
+            artifactName: path.split('/').at(-1),
+            artifactType: key,
+            relativePath,
+            fileSize: 0,
+            sha512: null,
+            integrity: null,
+            buildStatus: 'missing',
+            verifyStatus: 'not-run',
+            publishStatus: 'not-published',
+            registryStatus: 'not-checked',
+            mirrorStatus: 'not-requested',
+            reviewStatus: workbuddy ? 'not-submitted' : 'not-applicable',
+            errorMessage: null,
+          },
+        ]
       const digest = sha512(path)
-      return [key, {
-        artifactName: path.split('/').at(-1),
-        artifactType: key,
-        relativePath,
-        fileSize: statSync(path).size,
-        sha512: digest.toString('hex'),
-        integrity: 'sha512-' + digest.toString('base64'),
-        buildStatus: 'success',
-        verifyStatus: record?.sha512 === digest.toString('hex') ? record.verifyStatus : 'not-run',
-        publishStatus: record?.sha512 === digest.toString('hex') ? record.publishStatus : 'not-published',
-        registryStatus: record?.sha512 === digest.toString('hex') ? record.registryStatus : 'not-checked',
-        mirrorStatus: record?.sha512 === digest.toString('hex') ? record.mirrorStatus : 'not-requested',
-        reviewStatus: record?.sha512 === digest.toString('hex') ? record.reviewStatus : workbuddy ? 'not-submitted' : 'not-applicable',
-        errorMessage: null,
-      }]
+      return [
+        key,
+        {
+          artifactName: path.split('/').at(-1),
+          artifactType: key,
+          relativePath,
+          fileSize: statSync(path).size,
+          sha512: digest.toString('hex'),
+          integrity: 'sha512-' + digest.toString('base64'),
+          buildStatus: 'success',
+          verifyStatus:
+            record?.sha512 === digest.toString('hex')
+              ? record.verifyStatus
+              : 'not-run',
+          publishStatus:
+            record?.sha512 === digest.toString('hex')
+              ? record.publishStatus
+              : 'not-published',
+          registryStatus:
+            record?.sha512 === digest.toString('hex')
+              ? record.registryStatus
+              : 'not-checked',
+          mirrorStatus:
+            record?.sha512 === digest.toString('hex')
+              ? record.mirrorStatus
+              : 'not-requested',
+          reviewStatus:
+            record?.sha512 === digest.toString('hex')
+              ? record.reviewStatus
+              : workbuddy
+                ? 'not-submitted'
+                : 'not-applicable',
+          errorMessage: null,
+        },
+      ]
     }),
   )
   const now = new Date().toISOString()
@@ -63,6 +101,7 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
     projectVersion,
     mcpDependencyVersion: projectVersion,
     gitCommit: prior?.gitCommit ?? currentCommit(),
+    gitDirty: workingTreeDirty(),
     createdAt: prior?.createdAt ?? now,
     updatedAt: now,
     releaseStatus: status,
@@ -72,7 +111,21 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
 
 function currentCommit() {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+function workingTreeDirty() {
+  try {
+    return (
+      execFileSync('git', ['status', '--porcelain'], {
+        encoding: 'utf8',
+      }).trim().length > 0
+    )
   } catch {
     return null
   }

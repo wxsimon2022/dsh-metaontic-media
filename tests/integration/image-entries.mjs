@@ -68,7 +68,11 @@ const dir = join(root, 'connector')
 mkdirSync(dir)
 execFileSync('unzip', [
   '-q',
-  'releases/' + version + '/workbuddy/connector/metaontic-ai-' + version + '.zip',
+  'releases/' +
+    version +
+    '/workbuddy/connector/metaontic-ai-' +
+    version +
+    '.zip',
   '-d',
   dir,
 ])
@@ -78,26 +82,32 @@ const mcpPackage = resolve(
 const client = new Client({ name: 'image-test', version })
 const transport = new StdioClientTransport({
   command: 'npx',
-  args: [
-    '-y',
-    '--offline',
-    '--package=' + mcpPackage,
-    'metaontic-media-mcp',
-  ],
+  args: ['-y', '--offline', '--package=' + mcpPackage, 'metaontic-media-mcp'],
   cwd: dir,
   env: { ...env, NODE_OPTIONS: '--import=' + preload },
 })
 try {
   await client.connect(transport, { timeout: 5000 })
-  const connection = await client.callTool({ name: 'media_connection_test', arguments: {} })
+  const connection = await client.callTool({
+    name: 'media_connection_test',
+    arguments: {},
+  })
   assert.equal(connection.structuredContent.data.code, 'SUCCESS')
-  const tool = (await client.listTools()).tools.find((item) => item.name === name)
+  const tool = (await client.listTools()).tools.find(
+    (item) => item.name === name,
+  )
   assert.deepEqual(tool.inputSchema, tools.get(name).parameters)
   const reply = await client.callTool({ name, arguments: args })
   assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent)
   check(reply.structuredContent)
   assert.equal(reply.content.filter((item) => item.type === 'image').length, 1)
-  assert.deepEqual(Buffer.from(reply.content.find((item) => item.type === 'image').data, 'base64'), png)
+  assert.deepEqual(
+    Buffer.from(
+      reply.content.find((item) => item.type === 'image').data,
+      'base64',
+    ),
+    png,
+  )
 } finally {
   await client.close()
 }

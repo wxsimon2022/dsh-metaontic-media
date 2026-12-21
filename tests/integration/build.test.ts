@@ -57,10 +57,25 @@ test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部
   const { scripts, version } = JSON.parse(readFileSync('package.json', 'utf8'))
   expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:connector')
   expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:expert')
-  expect(Object.keys(scripts).some((key) => /skillhub|workbuddy:skill/.test(key))).toBe(false)
+  expect(
+    Object.keys(scripts).some((key) => /skillhub|workbuddy:skill/.test(key)),
+  ).toBe(false)
   const expert = `releases/${version}/workbuddy/expert/metaontic-creator-${version}.zip`
   const entries = execFileSync('unzip', ['-Z1', expert], { encoding: 'utf8' })
-  for (const skill of ['article-writing', 'image-creation', 'article-illustration'])
+  for (const skill of [
+    'article-writing',
+    'image-creation',
+    'article-illustration',
+  ])
     expect(entries).toContain(`skills/${skill}/SKILL.md`)
-  expect(execFileSync('unzip', ['-Z1', `releases/${version}/workbuddy/connector/metaontic-ai-${version}.zip`], { encoding: 'utf8' })).toContain('connector-meta.json')
+  expect(
+    execFileSync(
+      'unzip',
+      [
+        '-Z1',
+        `releases/${version}/workbuddy/connector/metaontic-ai-${version}.zip`,
+      ],
+      { encoding: 'utf8' },
+    ),
+  ).toContain('connector-meta.json')
 })

@@ -36,12 +36,12 @@ MetaOntic自媒体助手帮助自媒体创作者、品牌与日常用户，把�
 
 ## 产品形态
 
-| 产品 | 用途 | 获取方式 |
-| --- | --- | --- |
-| MetaOntic Media MCP | 为兼容 MCP 的智能助手提供媒体工具 | npm 公开包，支持 npx 启动 |
-| MetaOntic DSH 插件 | 在 DeepSeek Harness 中使用媒体创作能力 | npm 公开插件 |
+| 产品                   | 用途                                         | 获取方式                              |
+| ---------------------- | -------------------------------------------- | ------------------------------------- |
+| MetaOntic Media MCP    | 为兼容 MCP 的智能助手提供媒体工具            | npm 公开包，支持 npx 启动             |
+| MetaOntic DSH 插件     | 在 DeepSeek Harness 中使用媒体创作能力       | npm 公开插件                          |
 | MetaOntic AI Connector | 为 WorkBuddy 安全配置 API Key 并连接图片工具 | WorkBuddy Connector ZIP，人工提交审核 |
-| MetaOntic自媒体助手 | 在 WorkBuddy 中创作文章、图片及图文内容 | WorkBuddy Expert ZIP，人工提交审核 |
+| MetaOntic自媒体助手    | 在 WorkBuddy 中创作文章、图片及图文内容      | WorkBuddy Expert ZIP，人工提交审核    |
 
 WorkBuddy Expert 内置文章写作、图片创作和智能配图技能；这些技能随 Expert 一起提供，不单独发布。
 

@@ -19,17 +19,17 @@ dist/
 
 每次构建或打包前加载 nvm 并执行 `nvm use 22`，核对 Node.js 22.x 与 pnpm 10.20.0。
 
-| 用途 | 命令 |
-| --- | --- |
-| 开发 | `pnpm dev:dsh`、`pnpm dev:mcp`、`pnpm dev:workbuddy` |
-| 全量构建 | `pnpm build` |
-| 公共模块 | `pnpm build:packages` |
-| 独立构建 | `pnpm build:mcp`、`pnpm build:dsh`、`pnpm build:workbuddy` |
-| WorkBuddy 单项构建 | `pnpm build:workbuddy:connector`、`pnpm build:workbuddy:expert` |
-| 全量打包 | `pnpm pack:all` |
-| 单项打包 | `pnpm pack:mcp`、`pnpm pack:dsh`、`pnpm pack:workbuddy`、`pnpm pack:workbuddy:connector`、`pnpm pack:workbuddy:expert` |
-| 验收 | `pnpm verify:mcp`、`pnpm verify:dsh`、`pnpm verify:workbuddy` 或 `pnpm verify` |
-| 清理构建产物 | `pnpm clean`、`pnpm clean:mcp`、`pnpm clean:dsh`、`pnpm clean:workbuddy` |
+| 用途               | 命令                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 开发               | `pnpm dev:dsh`、`pnpm dev:mcp`、`pnpm dev:workbuddy`                                                                   |
+| 全量构建           | `pnpm build`                                                                                                           |
+| 公共模块           | `pnpm build:packages`                                                                                                  |
+| 独立构建           | `pnpm build:mcp`、`pnpm build:dsh`、`pnpm build:workbuddy`                                                             |
+| WorkBuddy 单项构建 | `pnpm build:workbuddy:connector`、`pnpm build:workbuddy:expert`                                                        |
+| 全量打包           | `pnpm pack:all`                                                                                                        |
+| 单项打包           | `pnpm pack:mcp`、`pnpm pack:dsh`、`pnpm pack:workbuddy`、`pnpm pack:workbuddy:connector`、`pnpm pack:workbuddy:expert` |
+| 验收               | `pnpm verify:mcp`、`pnpm verify:dsh`、`pnpm verify:workbuddy` 或 `pnpm verify`                                         |
+| 清理构建产物       | `pnpm clean`、`pnpm clean:mcp`、`pnpm clean:dsh`、`pnpm clean:workbuddy`                                               |
 
 构建和清理不改动 `releases/`。清理命令保留历史发布归档；`pnpm clean` 只移除平台和公共包构建目录。打包遇到本版本已存在的不同字节归档时，仅当它尚未正式发布才可重建；manifest 已标记 published 的归档禁止覆盖。
 

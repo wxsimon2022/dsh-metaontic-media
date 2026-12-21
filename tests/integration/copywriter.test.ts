@@ -6,8 +6,14 @@ import { version } from '../../package.json'
 import { copywriterBrand } from '../../packages/prompts/src/copywriter-brand'
 
 const { load } = createRequire(import.meta.url)('js-yaml')
-const zip = 'releases/' + version + '/workbuddy/expert/metaontic-creator-' + version + '.zip'
-const tgz = 'releases/' + version + '/dsh/dsh-metaontic-media-' + version + '.tgz'
+const zip =
+  'releases/' +
+  version +
+  '/workbuddy/expert/metaontic-creator-' +
+  version +
+  '.zip'
+const tgz =
+  'releases/' + version + '/dsh/dsh-metaontic-media-' + version + '.tgz'
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { encoding: 'utf8' })
 const unpack = (name: string) => run('tar', '-xOzf', tgz, 'package/' + name)

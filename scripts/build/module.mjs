@@ -138,7 +138,7 @@ if (app && basename(dir) === 'dsh') {
     )
   copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
 }
-if (buddy && target === 'connector') {
+if (buddy && (target === 'all' || target === 'connector')) {
   const output = join(dir, '../../dist/workbuddy/connector')
   const meta = JSON.parse(readFileSync('connector/connector-meta.json', 'utf8'))
   const schema = JSON.parse(readFileSync('connector/token-schema.json', 'utf8'))

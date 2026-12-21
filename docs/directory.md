@@ -127,8 +127,8 @@ dsh-metaontic-media/
 | prompts/src                                                  | 保留既有提示词入口与资源                                                 | 新增平台逻辑或重复资源                  |
 | contracts/src/platform、config、storage、logger、tool、media | 分别定义平台能力、配置、存储、日志、工具与媒体协议                       | 业务实现和单模块私有类型                |
 | shared/src/constants、errors、utils                          | 通用常量、基础异常、脱敏等通用函数                                       | 媒体业务或无法归类的代码                |
-| dist/mcp、dist/dsh、dist/workbuddy                           | MCP、DSH、Connector、Expert 独立运行产物                                | 手写业务代码、安装包、另一端文件        |
-| releases/{version}                                           | 四个正式归档及 release-manifest.json                                    | 源码、测试数据、用户凭证                |
+| dist/mcp、dist/dsh、dist/workbuddy                           | MCP、DSH、Connector、Expert 独立运行产物                                 | 手写业务代码、安装包、另一端文件        |
+| releases/{version}                                           | 四个正式归档及 release-manifest.json                                     | 源码、测试数据、用户凭证                |
 | scripts/version                                              | 统一版本预览、校验、同步和显式升级                                       | 平台独立升级、提交、打标签或发布        |
 | scripts/build、scripts/release                               | 分别存放各平台构建与资源处理脚本、发布打包脚本，遵循[构建规范](build.md) | 运行时业务和发布密钥                    |
 | tests/integration、fixtures                                  | 跨模块验证、公共脱敏数据                                                 | 真实用户数据、模块单测                  |
