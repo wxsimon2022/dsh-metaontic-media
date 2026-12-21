@@ -53,6 +53,20 @@ function checkDist() {
   const pkg = JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'metaontic-media-mcp')
   assert.equal(pkg.version, version)
+  assert.equal(
+    pkg.description,
+    'An MCP server for AI image generation, article illustrations, cover design and visual content creation powered by MetaOntic AI.',
+  )
+  for (const keyword of [
+    'mcp',
+    'mcp-server',
+    'model-context-protocol',
+    'metaontic-ai',
+    'image-generation',
+    'text-to-image',
+    'article-illustration',
+  ])
+    assert(pkg.keywords.includes(keyword), 'MCP npm keyword missing: ' + keyword)
   assert.deepEqual(pkg.bin, { 'metaontic-media-mcp': './index.js' })
   assert.deepEqual(pkg.files, ['index.js', 'README.md'])
   assert.equal(pkg.engines.node, '>=22')

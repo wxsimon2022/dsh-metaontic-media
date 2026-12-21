@@ -11,3 +11,4 @@ export function tryRead<T>(read: () => T): T | undefined {
 export * from './errors/media-error.js'
 export * from './utils/providers.js'
 export * from './constants/api.js'
+export * from './media-service.js'

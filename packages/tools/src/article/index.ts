@@ -35,7 +35,10 @@ export const articleComposeSchema = z.strictObject({
           .describe('Accessible image alt text, 1–240 characters.'),
       }),
     )
-    .max(10),
+    .max(10)
+    .describe(
+      'Required list of existing image assets to place in the Markdown. Each item links a marker slot to an assetId returned by image_generate in this same MCP process and accessible alt text. Up to 10 items; use an empty list when there are no successful images.',
+    ),
   failedSlots: z
     .array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/))
     .max(10)
@@ -46,7 +49,7 @@ export const articleComposeSchema = z.strictObject({
 export const articleComposeTool = Object.freeze({
   name: 'article_compose',
   description:
-    '将文章中的 <!-- media:slot --> 标记与本次 MCP 进程内已生成的图片 assetId 确定性组装为可移动的 Markdown 和离线 HTML，并校验素材文件。只负责组装，不生成图片、不调用模型、不产生模型服务费用。输入：markdown 必填（最多 100000 字符）；images 可选数组，元素包含 slot、assetId、alt（最多 10 项）；failedSlots 可选，用于移除生成失败图片的标记（最多 10 项）。返回文章文件路径和组装后的 Markdown/HTML 信息。assetId 仅在生成图片的同一 MCP 进程内有效；素材不存在或引用无效时返回错误。',
+    '根据文章正文及已生成的真实图片素材，将对应图片插入语义相关的 Markdown 位置，并组装为可移动的 Markdown 和离线 HTML。适用于公众号文章、产品介绍、品牌软文及其他图文排版；复用已存在素材，不生成图片、不调用模型、不产生模型服务费用。markdown 为必填（1–100000 字符）；images 为必填（0–10 项，每项包含与正文标记对应的 slot、当前 MCP 进程内 image_generate 返回的 assetId、alt 文本）；failedSlots 可选（最多 10 项），用于移除生成失败的图片标记。返回文章文件路径及组装内容；素材缺失或引用无效时返回错误。',
   inputSchema: articleComposeSchema,
   async execute(input, { storage, resolveImage }) {
     if (input.images.some((image) => !resolveImage(image.assetId)))

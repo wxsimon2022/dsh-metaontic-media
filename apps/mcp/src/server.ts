@@ -9,6 +9,7 @@ import type {
   Logger,
   StorageProvider,
 } from '@metaontic/media-contracts'
+import { METAONTIC_MEDIA_MCP_INSTRUCTIONS } from '@metaontic/media-shared'
 import { createImageClient, testConnection } from '@metaontic/media-sdk'
 import { createMediaApp, describeTools } from '@metaontic/media-tools'
 import { configAdapter } from './adapters/config.js'
@@ -40,8 +41,11 @@ export async function createMcpServer(options: McpOptions) {
     storage,
   })
   const server = new Server(
-    { name: 'metaontic-media-mcp', version: options.version },
-    { capabilities: { tools: {} } },
+    { name: 'MetaOntic Media MCP', version: options.version },
+    {
+      capabilities: { tools: {} },
+      instructions: METAONTIC_MEDIA_MCP_INSTRUCTIONS,
+    },
   )
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: describeTools(app.tools).map(({ name, description, schema }) => ({

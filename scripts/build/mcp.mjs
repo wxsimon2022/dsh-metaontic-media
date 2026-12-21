@@ -52,7 +52,8 @@ writeFileSync(
     {
       name: 'metaontic-media-mcp',
       version: project.version,
-      description: 'MetaOntic AI MCP Server',
+      description:
+        'An MCP server for AI image generation, article illustrations, cover design and visual content creation powered by MetaOntic AI.',
       type: 'module',
       bin: { 'metaontic-media-mcp': './index.js' },
       files: ['index.js', 'README.md'],
@@ -60,10 +61,16 @@ writeFileSync(
       keywords: [
         'mcp',
         'mcp-server',
+        'model-context-protocol',
         'metaontic',
         'metaontic-ai',
         'ai-image-generation',
         'image-generation',
+        'text-to-image',
+        'ai-image',
+        'ai-art',
+        'content-creation',
+        'article-illustration',
         'ai-media',
         'media-tools',
       ],

@@ -83,6 +83,22 @@ function checkDist() {
         meta.name === 'MetaOntic AI' &&
         meta.name_zh === 'MetaOntic AI' &&
         meta.name_en === 'MetaOntic AI' &&
+        meta.description_zh ===
+          '为 AI 智能体提供图片生成、文章配图及视觉素材创作能力，支持通过自然语言创建封面、插画、产品宣传图等内容。' &&
+        meta.description_en ===
+          'AI-powered image generation and visual content creation for AI agents, supporting article illustrations, cover design, product visuals and creative artwork.' &&
+        JSON.stringify(meta.examples_zh) ===
+          JSON.stringify([
+            '帮我生成一张具有电影质感的自然风景图片。',
+            '根据文章内容生成封面和正文配图。',
+            '为我的产品设计一张简约高级的宣传海报。',
+          ]) &&
+        JSON.stringify(meta.examples_en) ===
+          JSON.stringify([
+            'Generate a cinematic natural landscape image.',
+            'Create a cover image and illustrations based on an article.',
+            'Design a minimalist premium promotional poster for my product.',
+          ]) &&
         meta.type === 'mcp' &&
         meta.auth_mode === 'token' &&
         meta.source === 'metaontic-ai' &&
@@ -99,7 +115,10 @@ function checkDist() {
     const tokenSchema = JSON.parse(read('token-schema.json'))
     const { fields } = tokenSchema
     assert(
-      tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=VzYr' &&
+      tokenSchema.title === '连接 MetaOntic AI' &&
+        tokenSchema.description ===
+          '填写 MetaOntic AI API Key，使用图片生成及视觉创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。' &&
+        tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=SuxW' &&
         tokenSchema.docLabel === 'MetaOntic AI 官网及获取 API Key' &&
         fields.length === 1 &&
         fields[0].type === 'password' &&

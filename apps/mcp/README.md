@@ -1,6 +1,6 @@
 # MetaOntic Media MCP
 
-`metaontic-media-mcp` is a general-purpose local stdio MCP server for MetaOntic AI media services. It is not tied to a particular assistant, expert, plugin, or host application. The npm package keeps its existing name and executable.
+`MetaOntic Media MCP` (`metaontic-media-mcp`) is a general-purpose stdio MCP server for AI assistants, agents, and third-party applications. It provides MetaOntic AI image generation, article illustrations, cover design, and visual content composition. It does not depend on a particular expert, agent, plugin, or host application, and keeps its existing npm package name and executable.
 
 ## 中文
 

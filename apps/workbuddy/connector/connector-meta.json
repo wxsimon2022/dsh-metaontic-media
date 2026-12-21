@@ -2,16 +2,21 @@
   "name": "MetaOntic AI",
   "name_zh": "MetaOntic AI",
   "name_en": "MetaOntic AI",
-  "description": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
-  "description_zh": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
-  "description_en": "Connect to MetaOntic AI for image generation and article illustrations.",
+  "description": "为 AI 智能体提供图片生成、文章配图及视觉素材创作能力，支持通过自然语言创建封面、插画、产品宣传图等内容。",
+  "description_zh": "为 AI 智能体提供图片生成、文章配图及视觉素材创作能力，支持通过自然语言创建封面、插画、产品宣传图等内容。",
+  "description_en": "AI-powered image generation and visual content creation for AI agents, supporting article illustrations, cover design, product visuals and creative artwork.",
   "source": "metaontic-ai",
   "type": "mcp",
   "auth_mode": "token",
   "minWorkbuddyVersion": "5.0.0",
-  "examples_zh": ["检查 MetaOntic AI 连接状态", "生成一张文章封面图片"],
+  "examples_zh": [
+    "帮我生成一张具有电影质感的自然风景图片。",
+    "根据文章内容生成封面和正文配图。",
+    "为我的产品设计一张简约高级的宣传海报。"
+  ],
   "examples_en": [
-    "Check MetaOntic AI connection status",
-    "Generate an article cover image"
+    "Generate a cinematic natural landscape image.",
+    "Create a cover image and illustrations based on an article.",
+    "Design a minimalist premium promotional poster for my product."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "title": "连接 MetaOntic AI",
-  "description": "连接 MetaOntic AI，使用图片生成及智能配图能力。API Key 由 WorkBuddy 安全保存在本机。",
+  "description": "填写 MetaOntic AI API Key，使用图片生成及视觉创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。",
   "docUrl": "https://ai.bileego.com/sign-up?aff=SuxW",
   "docLabel": "MetaOntic AI 官网及获取 API Key",
   "fields": [
@@ -10,7 +10,7 @@
       "type": "password",
       "required": true,
       "placeholder": "请输入 MetaOntic AI API Key",
-      "description": "用于调用 MetaOntic AI 图片生成服务。"
+      "description": "用于调用 MetaOntic AI 图片生成及视觉创作服务。"
     }
   ]
 }

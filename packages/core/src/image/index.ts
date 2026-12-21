@@ -25,19 +25,27 @@ export const imageSchema = z.strictObject({
     .trim()
     .min(1)
     .max(12_000)
-    .describe('Image description, 1–12000 characters.'),
+    .describe(
+      'Required visual description, 1–12000 characters. Describe the subject, setting, action, composition, shot, lighting, color, visual style, and any necessary constraints. Be concrete and visually specific.',
+    ),
   aspectRatio: z
     .enum(Object.keys(sizes) as ImageRatio[])
     .optional()
-    .describe('Image ratio: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, or 9:16.'),
+    .describe(
+      'Optional image width-to-height ratio. Allowed values: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, or 9:16. Choose for the intended cover, article illustration, or portrait visual. Defaults to 16:9 for purpose=cover and 1:1 otherwise.',
+    ),
   count: z
     .literal(1)
     .optional()
-    .describe('Number of images. Currently only 1 is supported.'),
+    .describe(
+      'Number of images to generate. Only 1 is supported and is the default. Do not use repeated calls to bypass this limit.',
+    ),
   purpose: z
     .enum(['cover', 'illustration', 'general'])
     .optional()
-    .describe('Intended use; cover defaults to 16:9, other uses to 1:1.'),
+    .describe(
+      'Optional intended use: cover for an article cover, illustration for an in-article image, or general for other visuals. Defaults to general; when aspectRatio is omitted, cover uses 16:9 and other purposes use 1:1.',
+    ),
 })
 export class ImageService {
   constructor(
