@@ -3,9 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
-  readdirSync,
   lstatSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -15,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { buildExpert, expertDist, expertFiles } from '../build/expert.mjs'
 import { validateExpert } from './validate-expert.mjs'
 import { metadata } from '../build/manifest.mjs'
+import { artifactPaths, writeOnce } from './paths.mjs'
 import {
   articleIllustrationPrompt,
   articleWritingPrompt,
@@ -34,8 +33,8 @@ const promptResources = {
 const action = process.argv[2]
 assert(['pack', 'verify'].includes(action))
 const version = metadata('workbuddy').version
-const out = resolve('releases/workbuddy/experts')
-const filename = 'metaontic-media-' + version + '.zip'
+const filename = artifactPaths.expert.split('/').at(-1)
+const out = resolve(artifactPaths.expert)
 const temp = mkdtempSync(join(tmpdir(), 'media-expert-'))
 const archive = join(temp, filename)
 const expected = join(temp, 'expected')
@@ -78,17 +77,10 @@ try {
   execFileSync('unzip', ['-q', archive, '-d', unpacked])
   inspect(unpacked)
   if (action === 'pack') {
-    mkdirSync(out, { recursive: true })
-    for (const entry of readdirSync(out, { withFileTypes: true }))
-      if (
-        entry.isFile() &&
-        /^(?:metaontic-media|metaontic-copywriter)-.*\.zip$/.test(entry.name)
-      )
-        rmSync(join(out, entry.name))
-    copyFileSync(archive, join(out, filename))
+    writeOnce(archive, out)
   }
   console.log(
-    join(out, filename),
+    out,
     names.length + ' 个文件，SHA-512',
     createHash('sha512').update(readFileSync(archive)).digest('hex'),
   )

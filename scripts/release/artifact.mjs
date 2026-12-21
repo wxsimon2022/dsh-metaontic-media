@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -12,19 +11,19 @@ import {
   lstatSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
+import { artifactPaths, writeOnce } from './paths.mjs'
 
 const [, , action, platform] = process.argv
 assert(['pack', 'verify', 'publish'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
-const dist = resolve(dsh ? 'dist/dsh' : '.preview/workbuddy/dist/connector')
-const out = resolve(dsh ? 'releases/dsh' : 'releases/workbuddy/connectors')
+const dist = resolve(dsh ? 'dist/dsh' : 'dist/workbuddy/connector')
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
-  : 'metaontic-media-connector-' + pkg.version + '.zip'
-const artifact = join(out, filename)
+  : basename(artifactPaths.connector)
+const artifact = dsh ? artifactPaths.dsh : artifactPaths.connector
 const files = (dsh ? [...pkg.files, 'package.json'] : [...pkg.files]).sort()
 const temp = mkdtempSync(join(tmpdir(), 'media-package-'))
 const run = (cmd, args, cwd = temp) =>
@@ -146,13 +145,6 @@ function checkDist() {
 }
 
 function pack() {
-  mkdirSync(out, { recursive: true })
-  const oldPackage = dsh
-    ? /^dsh-metaontic-media-.*\.tgz$/
-    : /^metaontic-media-connector-.*\.zip$/
-  for (const entry of readdirSync(out, { withFileTypes: true }))
-    if (entry.isFile() && oldPackage.test(entry.name))
-      rmSync(join(out, entry.name))
   if (dsh) {
     for (const dry of [true, false]) {
       const [result] = JSON.parse(
@@ -179,8 +171,7 @@ function pack() {
   } else {
     run('zip', ['-X', '-q', join(temp, filename), ...files], dist)
   }
-  mkdirSync(out, { recursive: true })
-  copyFileSync(join(temp, filename), artifact)
+  writeOnce(join(temp, filename), artifact)
   console.log(artifact, sha(artifact))
 }
 
@@ -224,9 +215,7 @@ function verify() {
     ])
   } else {
     run('unzip', ['-q', archive])
-    const mcpPackage = resolve(
-      'releases/mcp/metaontic-media-mcp-' + pkg.version + '.tgz',
-    )
+    const mcpPackage = artifactPaths.mcp
     console.log(
       run(process.execPath, [
         resolve('tests/integration/mcp.mjs'),

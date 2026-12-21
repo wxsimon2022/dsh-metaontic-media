@@ -2,9 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
-  copyFileSync,
   lstatSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -14,15 +12,15 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { readProject } from '../version/version-utils.mjs'
+import { artifactPaths, writeOnce } from './paths.mjs'
 
 const [, , action] = process.argv
 assert(['pack', 'verify', 'publish'].includes(action))
 const root = resolve(import.meta.dirname, '../..')
 const dist = join(root, 'dist/mcp')
-const out = join(root, 'releases/mcp')
 const version = readProject(root).pkg.version
 const filename = 'metaontic-media-mcp-' + version + '.tgz'
-const artifact = join(out, filename)
+const artifact = artifactPaths.mcp
 const files = ['README.md', 'index.js', 'package.json']
 const temp = mkdtempSync(join(tmpdir(), 'metaontic-mcp-release-'))
 const run = (command, args, cwd = temp, env = process.env) =>
@@ -93,10 +91,6 @@ function checkDist() {
 }
 
 function pack() {
-  mkdirSync(out, { recursive: true })
-  for (const entry of readdirSync(out, { withFileTypes: true }))
-    if (entry.isFile() && /^metaontic-media-mcp-.*\.tgz$/.test(entry.name))
-      rmSync(join(out, entry.name))
   for (const dry of [true, false]) {
     const result = JSON.parse(
       npm(
@@ -113,7 +107,7 @@ function pack() {
     )[0]
     assert.equal(result.filename, filename)
     assert.deepEqual(result.files.map(({ path }) => path).sort(), files)
-    if (!dry) copyFileSync(join(temp, filename), artifact)
+    if (!dry) writeOnce(join(temp, filename), artifact)
     console.log(dry ? 'npm pack --dry-run' : 'npm pack', result.filename)
   }
   console.log(artifact, 'SHA-512', sha(artifact))

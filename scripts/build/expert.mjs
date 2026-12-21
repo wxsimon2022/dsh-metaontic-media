@@ -12,7 +12,7 @@ import { metadata } from './manifest.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const source = join(root, 'apps/workbuddy/experts/copywriter')
-export const expertDist = join(root, 'dist/workbuddy/experts/copywriter')
+export const expertDist = join(root, 'dist/workbuddy/expert')
 export const pluginFile = '.codebuddy-plugin/plugin.json'
 export const agentFile = 'agents/copywriter.md'
 export const avatarFile = 'avatars/expert.png'

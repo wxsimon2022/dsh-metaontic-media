@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { artifactPaths, projectVersion } from './paths.mjs'
+import { readReleaseManifest } from './manifest.mjs'
+
+const manifest = readReleaseManifest()
+assert(manifest, '当前版本没有发布清单')
+assert.equal(manifest.version, projectVersion)
+for (const [key, path] of Object.entries(artifactPaths)) {
+  assert(existsSync(path), `缺少产物 ${path}`)
+  const digest = createHash('sha512').update(readFileSync(path)).digest()
+  const record = manifest.artifacts[key]
+  assert.equal(digest.toString('hex'), record.sha512, `${key} 文件哈希与发布清单不一致`)
+  assert.equal('sha512-' + digest.toString('base64'), record.integrity)
+  console.log(`${key}: ${path} sha512-${digest.toString('base64')}`)
+}
+
+const remoteChecks = process.argv.includes('--remote')
+if (remoteChecks) {
+  for (const [key, name] of [['mcp', 'metaontic-media-mcp'], ['dsh', 'dsh-metaontic-media']]) {
+    const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${projectVersion}`)
+    if (response.status === 404) {
+      console.log(`${name}@${projectVersion}: npm 尚未发布`)
+      continue
+    }
+    assert.equal(response.status, 200)
+    const remote = await response.json()
+    assert.equal(remote.dist?.integrity, manifest.artifacts[key].integrity)
+    console.log(`${name}@${projectVersion}: npm integrity 匹配`)
+  }
+}
+console.log('发布清单及本地四个归档验证通过' + (remoteChecks ? '；包含 npm 远程只读检查' : ''))

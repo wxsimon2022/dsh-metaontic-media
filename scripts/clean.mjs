@@ -1,19 +1,23 @@
-import { existsSync, globSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, globSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-const platforms = ['dsh', 'workbuddy']
-const target = process.argv[2]
-if (target && !platforms.includes(target)) throw Error('未知平台')
-for (const id of target ? [target] : platforms) {
-  rmSync(join('apps', id, 'dist'), { recursive: true, force: true })
-  for (const base of ['dist', 'releases']) {
-    const dir = join(base, id)
-    if (!existsSync(dir)) continue
-    for (const file of readdirSync(dir))
-      if (file !== '.gitkeep')
-        rmSync(join(dir, file), { recursive: true, force: true })
-  }
+const targets = {
+  mcp: ['dist/mcp', 'apps/mcp/dist'],
+  dsh: ['dist/dsh', 'apps/dsh/dist'],
+  workbuddy: ['dist/workbuddy', 'apps/workbuddy/dist'],
 }
-if (!target)
+const target = process.argv[2]
+if (target && target !== 'all' && !Object.hasOwn(targets, target))
+  throw new Error('未知清理目标：' + target)
+
+const selected = target && target !== 'all' ? [target] : Object.keys(targets)
+for (const product of selected)
+  for (const path of targets[product])
+    if (existsSync(path)) rmSync(path, { recursive: true, force: true })
+
+if (!target || target === 'all')
   for (const path of globSync('packages/*/dist'))
     rmSync(path, { recursive: true, force: true })
+
+// releases/ 是版本历史库，任何 clean 命令都不能修改其中的归档。
+console.log('已清理构建目录；releases 历史归档未改动。')

@@ -1,0 +1,33 @@
+import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
+import { readReleaseManifest } from './manifest.mjs'
+
+let commit = 'unknown'
+try {
+  commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+} catch {
+  commit = 'unavailable'
+}
+const manifest = readReleaseManifest()
+const rows = Object.entries(artifactPaths).map(([key, path]) => {
+  const item = manifest?.artifacts?.[key]
+  return {
+    artifact: item?.artifactName ?? path.split('/').at(-1),
+    local: existsSync(path) ? 'present' : 'missing',
+    verified: item?.verifyStatus ?? 'unknown',
+    npm: item?.publishStatus ?? (key === 'mcp' || key === 'dsh' ? 'unknown' : 'n/a'),
+    registry: item?.registryStatus ?? 'unknown',
+    mirror: item?.mirrorStatus ?? (key === 'mcp' || key === 'dsh' ? 'unknown' : 'n/a'),
+    review: item?.reviewStatus ?? (key === 'connector' || key === 'expert' ? 'unknown' : 'n/a'),
+    path,
+  }
+})
+const columns = ['artifact', 'local', 'verified', 'npm', 'registry', 'mirror', 'review', 'path']
+console.log('项目版本：' + projectVersion)
+console.log('Git Commit：' + commit)
+console.log('发布清单：' + (manifest ? `${manifest.releaseStatus} (${releaseDir}/release-manifest.json)` : '未创建'))
+console.log(columns.join('\t'))
+for (const row of rows) console.log(columns.map((column) => row[column]).join('\t'))
+console.log('未完成步骤：' + (manifest ? rows.filter((row) => row.local !== 'present' || row.verified !== 'passed').map((row) => row.artifact).join(', ') || '本地包与验证齐全' : '尚无当前版本发布清单'))
+console.log('下一步：pnpm release:prepare --dry-run；准备完成后按清单发布。')

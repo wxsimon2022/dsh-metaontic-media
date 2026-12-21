@@ -1,0 +1,94 @@
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { join } from 'node:path'
+import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
+
+export const manifestPath = join(releaseDir, 'release-manifest.json')
+const sha512 = (file) =>
+  createHash('sha512').update(readFileSync(file)).digest()
+
+export function readReleaseManifest() {
+  return existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
+    : null
+}
+
+export function writeReleaseManifest(manifest) {
+  mkdirSync(releaseDir, { recursive: true })
+  const staged = manifestPath + '.tmp-' + process.pid
+  writeFileSync(staged, JSON.stringify(manifest, null, 2) + '\n', {
+    flag: 'wx',
+  })
+  renameSync(staged, manifestPath)
+}
+
+export function createManifest({ status = 'PACKED', prior = null } = {}) {
+  const artifacts = Object.fromEntries(
+    Object.entries(artifactPaths).map(([key, path]) => {
+      const exists = existsSync(path)
+      const relativePath = path.slice(releaseDir.length + 1)
+      const record = prior?.artifacts?.[key]
+      const workbuddy = key === 'connector' || key === 'expert'
+      if (!exists) return [key, { artifactName: path.split('/').at(-1), artifactType: key, relativePath, buildStatus: 'missing', verifyStatus: 'not-run', publishStatus: 'not-published', registryStatus: 'not-checked', mirrorStatus: 'not-requested', reviewStatus: workbuddy ? 'not-submitted' : 'not-applicable', errorMessage: null }]
+      const digest = sha512(path)
+      return [key, {
+        artifactName: path.split('/').at(-1),
+        artifactType: key,
+        relativePath,
+        fileSize: statSync(path).size,
+        sha512: digest.toString('hex'),
+        integrity: 'sha512-' + digest.toString('base64'),
+        buildStatus: 'success',
+        verifyStatus: record?.sha512 === digest.toString('hex') ? record.verifyStatus : 'not-run',
+        publishStatus: record?.sha512 === digest.toString('hex') ? record.publishStatus : 'not-published',
+        registryStatus: record?.sha512 === digest.toString('hex') ? record.registryStatus : 'not-checked',
+        mirrorStatus: record?.sha512 === digest.toString('hex') ? record.mirrorStatus : 'not-requested',
+        reviewStatus: record?.sha512 === digest.toString('hex') ? record.reviewStatus : workbuddy ? 'not-submitted' : 'not-applicable',
+        errorMessage: null,
+      }]
+    }),
+  )
+  const now = new Date().toISOString()
+  return {
+    version: projectVersion,
+    projectVersion,
+    mcpDependencyVersion: projectVersion,
+    gitCommit: prior?.gitCommit ?? currentCommit(),
+    createdAt: prior?.createdAt ?? now,
+    updatedAt: now,
+    releaseStatus: status,
+    artifacts,
+  }
+}
+
+function currentCommit() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  } catch {
+    return null
+  }
+}
+
+if (import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  const prior = readReleaseManifest()
+  const verified = process.argv.includes('--verified')
+  const status = verified
+    ? prior?.releaseStatus === 'PREPARED'
+      ? 'PREPARED'
+      : 'VERIFIED'
+    : 'PACKED'
+  const manifest = createManifest({ status, prior })
+  if (verified)
+    for (const artifact of Object.values(manifest.artifacts))
+      if (artifact.buildStatus === 'success') artifact.verifyStatus = 'passed'
+  writeReleaseManifest(manifest)
+  console.log(manifestPath)
+}

@@ -57,19 +57,15 @@ if (tsup) {
 
 const buddy = app && basename(dir) === 'workbuddy'
 const target = buddy ? (process.argv[2] ?? 'all') : 'all'
-if (!['all', 'skill', 'connector', 'expert'].includes(target))
+if (!['all', 'connector', 'expert'].includes(target))
   throw Error('未知构建目标')
 if (buddy && (target === 'all' || target === 'expert')) {
   const { buildExpert } = await import('./expert.mjs')
   await buildExpert()
 }
-if (buddy && (target === 'all' || target === 'skill')) {
-  const { buildSkill } = await import('./skill.mjs')
-  await buildSkill()
-}
-if (app && (!buddy || target === 'connector')) {
+if (app && (!buddy || target === 'all' || target === 'connector')) {
   const output = buddy
-    ? join(dir, '../../.preview/workbuddy/dist/connector')
+    ? join(dir, '../../dist/workbuddy/connector')
     : join(dir, '../../dist', basename(dir))
   mkdirSync(output, { recursive: true })
   for (const file of readdirSync(output)) {
@@ -143,7 +139,7 @@ if (app && basename(dir) === 'dsh') {
   copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
 }
 if (buddy && target === 'connector') {
-  const output = join(dir, '../../.preview/workbuddy/dist/connector')
+  const output = join(dir, '../../dist/workbuddy/connector')
   const meta = JSON.parse(readFileSync('connector/connector-meta.json', 'utf8'))
   const schema = JSON.parse(readFileSync('connector/token-schema.json', 'utf8'))
   const [field] = schema.fields
