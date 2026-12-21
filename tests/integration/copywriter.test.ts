@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { version } from '../../package.json'
+import { copywriterBrand } from '@metaontic/media-prompts'
 
 const { load } = createRequire(import.meta.url)('js-yaml')
 const zip = 'releases/workbuddy/metaontic-media-skill-' + version + '.zip'
@@ -49,7 +50,7 @@ test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作�
     name: pkg.name + '/copywriter',
   })
   const source = unpack('copywriter.js')
-  expect(source).toContain('MetaOntic全能创作助手')
+  expect(source).toContain('MetaOntic自媒体助手')
   expect(source.split('\n').length).toBeGreaterThan(5)
   expect(source).not.toMatch(
     /\{\{|\$\{|<%|fetch\(|METAONTIC_API_KEY|node:|https?:/,
@@ -78,7 +79,7 @@ test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作�
     rows: [
       {
         id: 'copywriter',
-        name: 'MetaOntic全能创作助手',
+        name: copywriterBrand.displayName.zh,
         description: expect.stringContaining('品牌宣传'),
         plugins: [
           {
@@ -207,6 +208,10 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     ],
   })
   expect(manifest.dependencies).toEqual({ connectors: ['metaontic-ai'] })
+  expect(manifest.displayName).toEqual(copywriterBrand.displayName)
+  expect(manifest.profession).toEqual(copywriterBrand.profession)
+  expect(manifest.tags).toEqual(copywriterBrand.tags)
+  expect(manifest.quickPrompts).toEqual(copywriterBrand.quickPrompts)
   expect(entries.filter((p) => p.startsWith('agents/'))).toEqual([
     'agents/copywriter.md',
   ])
@@ -228,6 +233,8 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
   const agent = run('unzip', '-p', expert, 'agents/copywriter.md')
   expect(load(agent.split(/^---$/m)[1])).toMatchObject({
     name: 'copywriter',
+    displayName: copywriterBrand.displayName,
+    profession: copywriterBrand.profession,
     skills: ['article-writing', 'image-creation', 'article-illustration'],
   })
   expect(agent).not.toContain(body.trim())

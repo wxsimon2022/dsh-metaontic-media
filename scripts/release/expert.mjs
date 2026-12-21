@@ -19,10 +19,12 @@ import {
   articleIllustrationPrompt,
   articleWritingPrompt,
   copywriterPrompt,
+  copywriterBrand,
   imageCreationPrompt,
 } from '../../packages/prompts/dist/index.js'
 
 const promptResources = {
+  copywriterBrand,
   articleWritingPrompt,
   imageCreationPrompt,
   articleIllustrationPrompt,

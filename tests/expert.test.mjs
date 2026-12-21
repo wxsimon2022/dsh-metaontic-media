@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import {
   articleIllustrationPrompt,
   articleWritingPrompt,
+  copywriterBrand,
   copywriterPrompt,
   imageCreationPrompt,
 } from '@metaontic/media-prompts'
@@ -12,6 +13,7 @@ import {
   expertFiles,
   pluginFile,
   readConnectorIdentity,
+  renderAgent,
   skillSpecs,
 } from '../scripts/build/expert.mjs'
 import {
@@ -23,8 +25,9 @@ const source = 'apps/workbuddy/experts/copywriter/'
 const read = (path) => readFileSync(source + path, 'utf8')
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const plugin = { ...JSON.parse(read(pluginFile)), version }
-const agent = read(agentFile)
+const agent = renderAgent(read(agentFile), copywriterBrand)
 const prompts = {
+  copywriterBrand,
   articleWritingPrompt,
   imageCreationPrompt,
   articleIllustrationPrompt,
@@ -61,6 +64,19 @@ test('专家强制绑定 MetaOntic AI Connector，职责提示词精简并关联
     'image-creation',
     'article-illustration',
   ])
+})
+test('统一专家品牌配置供 WorkBuddy 使用，名称按 Unicode 码点符合长度边界', () => {
+  expect(copywriterBrand.displayName).toEqual({
+    zh: 'MetaOntic自媒体助手',
+    en: 'MetaOntic AI',
+  })
+  expect(Array.from(copywriterBrand.displayName.zh)).toHaveLength(14)
+  expect(() => validateExpertNameLength(copywriterBrand.displayName.zh)).not.toThrow()
+  expect(copywriterBrand.profession).toEqual({
+    zh: 'AI自媒体创作专家',
+    en: 'AI Content Creator',
+  })
+  expect(copywriterBrand.slogan).toBe('一个人，也能拥有自己的创作团队。')
 })
 test('Expert dependency、Connector source 和 MCP Server 标识一致', () => {
   expect(readConnectorIdentity()).toEqual({

@@ -63,6 +63,8 @@ export function validateExpert(
   version,
   connector = readConnectorIdentity(),
 ) {
+  const brand = prompts.copywriterBrand
+  assert(brand, '缺少统一专家品牌配置')
   for (const file of expertFiles)
     if (file !== avatarFile) scan(file, read(file))
   const plugin = JSON.parse(read(pluginFile).toString())
@@ -77,10 +79,13 @@ export function validateExpert(
   assert.equal(plugin.categoryId, '06-ContentCreative')
   for (const name of [plugin.displayName.zh, plugin.displayName.en])
     validateExpertNameLength(name)
-  assert.deepEqual(plugin.displayName, {
-    zh: 'MetaOntic创作助手',
-    en: 'MetaOntic AI',
-  })
+  assert.equal(plugin.description, brand.pluginDescription)
+  assert.deepEqual(plugin.displayName, brand.displayName)
+  assert.deepEqual(plugin.profession, brand.profession)
+  assert.deepEqual(plugin.displayDescription, brand.description)
+  assert.deepEqual(plugin.tags, brand.tags)
+  assert.deepEqual(plugin.quickPrompts, brand.quickPrompts)
+  assert.deepEqual(plugin.defaultInitPrompt, brand.quickPrompts[0])
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)
@@ -104,7 +109,6 @@ export function validateExpert(
     'defaultInitPrompt',
   ])
     localized(plugin[key])
-  assert.deepEqual(plugin.defaultInitPrompt, plugin.quickPrompts[0])
   const length = Array.from(plugin.displayDescription.zh).length
   assert(length >= 40 && length <= 50, '专家中文描述须为 40 至 50 字')
   assert.equal(plugin.avatar, avatarFile)
@@ -144,6 +148,20 @@ export function validateExpert(
   assert.match(match[2], /namespace|命名空间/)
   assert.match(match[2], /Schema/)
   assert.match(match[2], /图片生成需要连接 MetaOntic AI/)
+  assert(match[2].includes(brand.roleIdentity), 'Agent 身份与统一品牌配置不一致')
+  assert(match[2].includes(brand.welcomeGuidance), '欢迎语展示规则缺失')
+  assert(match[2].includes(brand.welcomeMessage), '欢迎语与统一品牌配置不一致')
+  const packagedText = expertFiles
+    .filter((file) => file !== avatarFile)
+    .map((file) => read(file).toString())
+    .join('\n')
+  for (const oldName of [
+    'MetaOntic全能创作助手',
+    'MetaOntic创作助手',
+    'MetaOntic图文创作专家',
+    'MetaOntic图文助手',
+  ])
+    assert(!packagedText.includes(oldName), '专家包残留旧展示名称 ' + oldName)
   for (const spec of skillSpecs) {
     const skill = readSkill(read, spec)
     assert(
