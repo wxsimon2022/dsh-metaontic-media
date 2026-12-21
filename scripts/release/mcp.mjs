@@ -56,6 +56,12 @@ function checkDist() {
   assert.deepEqual(pkg.bin, { 'metaontic-media-mcp': './index.js' })
   assert.deepEqual(pkg.files, ['index.js', 'README.md'])
   assert.equal(pkg.engines.node, '>=22')
+  assert.equal(pkg.homepage, 'https://ai.bileego.com/')
+  assert.equal(
+    pkg.repository.url,
+    'https://github.com/wxsimon2022/dsh-metaontic-media.git',
+  )
+  assert(Array.isArray(pkg.keywords) && pkg.keywords.includes('mcp-server'))
   assert.equal(pkg.license, 'UNLICENSED')
   assert.deepEqual(pkg.publishConfig, { access: 'public' })
   assert.equal(statSync(join(dist, 'index.js')).mode & 0o111, 0o111)
