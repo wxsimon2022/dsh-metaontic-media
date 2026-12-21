@@ -50,7 +50,7 @@ const config = JSON.parse(
     'utf8',
   ),
 )
-const service = config.mcpServers['metaontic-media']
+const service = config.mcpServers['metaontic-ai']
 service.command = process.execPath
 delete service.env
 service.args = [resolve(built, 'mcp.mjs')]

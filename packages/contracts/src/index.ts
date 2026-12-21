@@ -41,8 +41,19 @@ export type Result<T> =
   { success: true; data: T } | { success: false; error: AppError }
 export type MediaResult<T> = Result<T>
 export type ToolResult<T = unknown> = MediaResult<T>
+export type ConnectionStatus =
+  | 'SUCCESS' | 'CONFIG_MISSING' | 'INVALID_API_KEY' | 'PERMISSION_DENIED'
+  | 'RATE_LIMITED' | 'NETWORK_ERROR' | 'TIMEOUT' | 'SERVICE_UNAVAILABLE'
+  | 'INVALID_RESPONSE'
+export interface ConnectionTestResult {
+  success: boolean
+  code: ConnectionStatus
+  message: string
+  httpStatus?: number
+  models?: string[]
+}
 export interface ConnectionClient {
-  testConnection(key: string): Promise<string>
+  testConnection(key: string): Promise<ConnectionTestResult>
 }
 export interface Platform {
   id: PlatformId
@@ -64,6 +75,7 @@ export interface ToolContext extends Pick<
   RuntimeContext,
   'platform' | 'logger' | 'storage' | 'imageClient'
 > {
+  testConnection?: () => Promise<ConnectionTestResult>
   status: 'ready' | 'unconfigured'
   config: ReturnType<ConfigProvider['summary']>
 }

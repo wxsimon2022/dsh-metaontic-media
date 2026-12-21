@@ -1,12 +1,13 @@
 {
-  "name": "MetaOntic媒体创作助手",
-  "name_en": "MetaOntic Media",
-  "description": "MetaOntic媒体创作助手，支持本地健康检查和按授权生成图片。",
-  "description_zh": "MetaOntic媒体创作助手，支持本地健康检查和按授权生成图片。",
-  "description_en": "Local health check and authorized image generation for MetaOntic Media.",
-  "source": "metaontic-media",
+  "name": "MetaOntic AI",
+  "name_en": "MetaOntic AI",
+  "description": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
+  "description_zh": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
+  "description_en": "Connect to MetaOntic AI for image generation and article illustrations.",
+  "source": "metaontic-ai",
   "type": "mcp",
   "auth_mode": "token",
-  "examples_zh": ["检查 MetaOntic媒体创作助手 的配置状态"],
-  "examples_en": ["Check the configuration status of MetaOntic Media"]
+  "minWorkbuddyVersion": "4.23.0",
+  "examples_zh": ["检查 MetaOntic AI 连接状态", "生成一张文章封面图片"],
+  "examples_en": ["Check MetaOntic AI connection status", "Generate an article cover image"]
 }

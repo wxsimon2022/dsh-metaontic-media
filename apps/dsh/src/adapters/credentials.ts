@@ -77,11 +77,11 @@ export async function settingsAction(
     if (!unit && !input)
       return {
         configured,
-        message: await testConnection(
+        message: (await testConnection(
           draft || (await store.resolve(reference))?.value || '',
-        ),
+        )).message,
       }
-    const cache = new Map<string, Promise<{ message: string; ids: string[] }>>()
+    const cache = new Map<string, ReturnType<typeof testConnection>>()
     const labels = ['视频模型', '图片模型', '文本模型']
     const selected = [value.model, value.imageModel, value.textModel]
     let models: string[] = []
@@ -93,27 +93,22 @@ export async function settingsAction(
         if (!key)
           return { label: labels[i], ok: false, message: '尚未配置 API密钥' }
         if (!cache.has(key)) {
-          let ids: string[] = []
-          cache.set(
-            key,
-            testConnection(key, (items) => {
-              ids = items
-            }).then((message) => ({ message, ids })),
-          )
+          cache.set(key, testConnection(key))
         }
-        const { message, ids } = await cache.get(key)!
+        const result = await cache.get(key)!
+        const { message, models: ids = [] } = result
         if (i === 2)
           models = ids.filter(
             (id) =>
               !/seedance|seedream|image|video|audio|embed|rerank/i.test(id),
           )
-        const ok = ids.includes(selected[i])
+        const ok = result.success && ids.includes(selected[i])
         return {
           label: labels[i],
           ok,
           message: ok
             ? '鉴权接口响应正常，当前模型已列出。'
-            : message.startsWith('连接成功')
+            : result.success
               ? '连接成功，未列出当前模型。'
               : message,
         }

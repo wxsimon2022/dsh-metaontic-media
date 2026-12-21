@@ -98,6 +98,6 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 ## WorkBuddy 图文创作专家
 
-依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 metaontic-copywriter 仅有一个 copywriter Agent。其正文与 DSH 原生预设、WorkBuddy Skill 共用 copywriterPrompt。清单 skills 引用技能目录，Agent 的 skills 引用技能名 metaontic-media。头像从 assets 组装到 avatars/expert.png。
+依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 metaontic-creator（MetaOntic全能创作助手，MetaOntic Creator）仅有一个 copywriter Agent，第一阶段支持图文创作。其正文与 DSH 原生预设、WorkBuddy Skill 共用 copywriterPrompt。清单 skills 引用技能目录，Agent 的 skills 引用技能名 metaontic-media。头像从 assets 组装到 avatars/expert.png。视频和音乐能力尚未实现，不作为当前支持能力宣传。
 
 本版不声明 tools、dependencies 或根目录 .mcp.json，纯写作不需要连接器或凭证。若未来必须预接入外部服务，内置 MCP 使用 dependencies.mcpServers 指向配置文件，已上架连接器使用 dependencies.connectors 引用已核实的 source。启用前需评估召唤时强制连接对纯写作的影响。

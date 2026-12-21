@@ -105,6 +105,7 @@ test('注册、异步执行、查询与注销', async () => {
   expect(tools.get('echo')).toBe(tool)
   expect(tools.list().map((t) => t.name)).toEqual([
     'media_health_check',
+    'media_connection_test',
     'image_generate',
     'echo',
   ])

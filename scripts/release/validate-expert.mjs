@@ -13,6 +13,14 @@ function localized(value) {
   assert.match(value.zh, /[一-鿿]/)
   assert.match(value.en, /[A-Za-z]/)
 }
+export function validateExpertNameLength(value) {
+  assert.equal(typeof value, 'string', '专家名称必须为字符串')
+  assert(value.trim().length > 0, '专家名称不能为空')
+  assert(Array.from(value).length <= 15, '专家名称不能超过 15 个字符')
+}
+function validateProductName(value) {
+  assert.deepEqual(value, { zh: 'MetaOntic创作助手', en: 'MetaOntic AI' })
+}
 function scan(file, bytes) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   assert(
@@ -35,7 +43,7 @@ function scan(file, bytes) {
 export function validateExpert(read, prompt, version) {
   for (const f of expertFiles) if (f !== avatarFile) scan(f, read(f))
   const plugin = JSON.parse(read(pluginFile).toString())
-  assert.equal(plugin.name, 'metaontic-copywriter')
+  assert.equal(plugin.name, 'metaontic-creator')
   assert.equal(plugin.plugin, plugin.name)
   assert.equal(plugin.version, version)
   assert.match(plugin.version, /^\d+\.\d+\.\d+$/)
@@ -45,9 +53,9 @@ export function validateExpert(read, prompt, version) {
   assert.deepEqual(plugin.skills, ['./' + skillDir])
   assert.equal(plugin.categoryId, '06-ContentCreative')
   for (const name of [plugin.displayName.zh, plugin.displayName.en]) {
-    assert(Array.from(name).length <= 15, '专家名称不能超过 15 个字符')
+    validateExpertNameLength(name)
   }
-  assert.equal(plugin.displayName.zh, 'MetaOntic图文创作专家')
+  validateProductName(plugin.displayName)
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)

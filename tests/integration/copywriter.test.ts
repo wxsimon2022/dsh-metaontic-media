@@ -45,7 +45,7 @@ test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作�
   const pkg = JSON.parse(unpack('package.json'))
   expect(pkg.exports['./copywriter']).toBe('./copywriter.js')
   expect(load(unpack('cordis.patch.yml'))[0].insert).toContainEqual({
-    id: 'metaontic-copywriter',
+    id: 'metaontic-creator',
     name: pkg.name + '/copywriter',
   })
   const source = unpack('copywriter.js')
@@ -190,13 +190,13 @@ test('图像规则涵盖要素、跨图连续性、无工具回退和可用地�
 
 test('专家归档仅含一个 Agent，内嵌技能与独立包逐字节一致', () => {
   const expert =
-    'releases/workbuddy/experts/metaontic-copywriter-' + version + '.zip'
+    'releases/workbuddy/experts/metaontic-media-' + version + '.zip'
   const entries = run('unzip', '-Z1', expert).trim().split('\n')
   const manifest = JSON.parse(
     run('unzip', '-p', expert, '.codebuddy-plugin/plugin.json'),
   )
   expect(manifest).toMatchObject({
-    name: 'metaontic-copywriter',
+    name: 'metaontic-creator',
     version,
     agentName: 'copywriter',
     expertType: 'agent',

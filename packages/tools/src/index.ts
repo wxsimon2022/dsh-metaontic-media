@@ -5,9 +5,10 @@ import type { RuntimeContext } from '@metaontic/media-contracts'
 import { MediaRuntime } from '@metaontic/media-core'
 import { ToolRegistry } from './registry/tool-registry.js'
 import { healthCheck } from './health-check.js'
+import { connectionTest } from './connection-test.js'
 export { ToolRegistry, healthCheck }
 
-export const publicTools = Object.freeze([healthCheck, imageGenerateTool])
+export const publicTools = Object.freeze([healthCheck, connectionTest, imageGenerateTool])
 export function describeTools(registry: ToolRegistry) {
   return registry.list().map(({ name, description, inputSchema }) => {
     if (!(inputSchema instanceof z.ZodObject))

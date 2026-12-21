@@ -8,13 +8,13 @@ import { settingsAction } from '../apps/dsh/src/adapters/credentials'
 afterEach(() => vi.unstubAllGlobals())
 
 test.each([
-  [401, 'API Key 无效，请检查后重试'],
-  [403, '当前账户权限不足'],
-  [408, '请求超时'],
-  [503, '服务暂时不可用'],
-  [302, '服务暂时不可用'],
-  [429, '服务暂时不可用'],
-])('安全映射 HTTP %i', async (status, message) => {
+  [401, 'INVALID_API_KEY'],
+  [403, 'PERMISSION_DENIED'],
+  [408, 'TIMEOUT'],
+  [503, 'SERVICE_UNAVAILABLE'],
+  [302, 'INVALID_RESPONSE'],
+  [429, 'RATE_LIMITED'],
+])('安全映射 HTTP %i', async (status, code) => {
   const key = randomUUID()
   const request = vi.fn(
     async () =>
@@ -24,7 +24,7 @@ test.each([
       }),
   )
   vi.stubGlobal('fetch', request)
-  expect(await testConnection(key)).toBe(message)
+  expect((await testConnection(key)).code).toBe(code)
   expect(request).toHaveBeenCalledOnce()
   expect(request).toHaveBeenCalledWith(
     METAONTIC_BASE_URL + '/models',
@@ -42,10 +42,10 @@ test('网络异常、超时、伪成功及空凭证', async () => {
     .mockRejectedValueOnce(new DOMException('', 'TimeoutError'))
     .mockResolvedValueOnce(Response.json({ error: 'invalid' }))
   vi.stubGlobal('fetch', request)
-  expect(await testConnection('')).toContain('无效')
+  expect((await testConnection('')).code).toBe('CONFIG_MISSING')
   expect(request).not.toHaveBeenCalled()
-  for (const message of ['网络连接失败', '请求超时', '服务暂时不可用'])
-    expect(await testConnection(randomUUID())).toBe(message)
+  for (const code of ['NETWORK_ERROR', 'TIMEOUT', 'INVALID_RESPONSE'])
+    expect((await testConnection(randomUUID())).code).toBe(code)
 })
 test('宿主保存更新、留空保留、重新创建应用读取，双端忽略用户地址', async () => {
   let value
@@ -77,7 +77,7 @@ test('宿主保存更新、留空保留、重新创建应用读取，双端忽�
   }
   expect(credentials.set).toHaveBeenCalledTimes(2)
   expect((await settingsAction(credentials, 'test')).message).toBe(
-    '连接成功，API Key 验证通过。',
+    'MetaOntic AI 连接成功',
   )
   const apps = [
     await createDshApp(host),
@@ -90,7 +90,7 @@ test('宿主保存更新、留空保留、重新创建应用读取，双端忽�
   ]
   for (const app of apps) {
     expect(app.runtime.getStatus()).toBe('ready')
-    expect(await app.testConnection()).toBe('连接成功，API Key 验证通过。')
+    expect((await app.testConnection()).code).toBe('SUCCESS')
     await app.dispose()
   }
   for (const [url, options] of request.mock.calls) {

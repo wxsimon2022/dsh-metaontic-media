@@ -31,7 +31,7 @@
 | ------------------ | -------------------------------------------------------------------------- |
 | DSH                | `releases/dsh/dsh-metaontic-media-{version}.tgz`                           |
 | WorkBuddy 连接器   | `.preview/workbuddy/test-packages/metaontic-media-connector-{version}.zip` |
-| WorkBuddy 专家上传 | `releases/workbuddy/experts/metaontic-copywriter-{version}.zip`            |
+| WorkBuddy 专家上传 | `releases/workbuddy/experts/metaontic-media-{version}.zip`                 |
 | WorkBuddy 技能上传 | `releases/workbuddy/metaontic-media-skill-{version}.zip`                   |
 
 DSH 使用 npm tgz。WorkBuddy ZIP 的宿主安装格式待官方确认。生成安装包不代表已发布或已通过宿主安装验证。

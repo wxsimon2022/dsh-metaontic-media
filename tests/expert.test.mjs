@@ -8,7 +8,7 @@ import {
   pluginFile,
   skillDir,
 } from '../scripts/build/expert.mjs'
-import { validateExpert } from '../scripts/release/validate-expert.mjs'
+import { validateExpert, validateExpertNameLength } from '../scripts/release/validate-expert.mjs'
 
 const source = 'apps/workbuddy/experts/copywriter/'
 const read = (path) => readFileSync(source + path, 'utf8')
@@ -64,11 +64,15 @@ test.each([
   expect(() => check({ [file]: Buffer.from(text) })).toThrow()
 })
 
-test.each(['zh', 'en'])('拒绝超出 15 字符的专家名称 %s', (lang) => {
-  const displayName = { ...plugin.displayName, [lang]: 'a'.repeat(16) }
-  expect(() =>
-    check({
-      [pluginFile]: Buffer.from(JSON.stringify({ ...plugin, displayName })),
-    }),
-  ).toThrow('专家名称不能超过 15 个字符')
+test.each([14, 15])('专家名称长度边界 %i 字符通过', (length) => {
+  expect(() => validateExpertNameLength('a'.repeat(length))).not.toThrow()
+})
+test('专家名称长度边界 16 字符拒绝', () => {
+  expect(() => validateExpertNameLength('a'.repeat(16))).toThrow('专家名称不能超过 15 个字符')
+})
+test.each(['中'.repeat(14) + 'a', '中'.repeat(15)])('中英文名称按 Unicode 码点计算 %s', (value) => {
+  expect(() => validateExpertNameLength(value)).not.toThrow()
+})
+test.each(['', '   '])('拒绝空名称 %j', (value) => {
+  expect(() => validateExpertNameLength(value)).toThrow('专家名称不能为空')
 })

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "metaontic-media": {
+    "metaontic-ai": {
       "type": "stdio",
       "command": "node",
       "runtime": { "type": "node", "version": "20" },

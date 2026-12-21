@@ -82,7 +82,7 @@ function checkDist() {
       meta.version === pkg.version &&
         meta.type === 'mcp' &&
         meta.auth_mode === 'token' &&
-        meta.source === 'metaontic-media',
+        meta.source === 'metaontic-ai',
     )
     assert(read('icon.svg').includes('<svg'))
     const { fields } = JSON.parse(read('token-schema.json'))

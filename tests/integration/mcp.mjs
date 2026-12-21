@@ -14,9 +14,9 @@ const dir = resolve(process.argv[2])
 const read = (name) => readFileSync(join(dir, name), 'utf8')
 assert.equal(
   JSON.parse(read('connector-meta.json')).name,
-  'MetaOntic媒体创作助手',
+  'MetaOntic AI',
 )
-const spec = JSON.parse(read('mcp.json')).mcpServers['metaontic-media']
+const spec = JSON.parse(read('mcp.json')).mcpServers['metaontic-ai']
 assert.deepEqual(spec, {
   type: 'stdio',
   command: 'node',
@@ -48,6 +48,7 @@ for (const key of ['', randomUUID()]) {
     )
     const { tools } = await client.listTools()
     assert(tools.some((t) => t.name === name))
+    assert(tools.some((t) => t.name === 'media_connection_test'))
     const image = tools.find((t) => t.name === 'image_generate')
     assert(image)
     assert.deepEqual(image.inputSchema.required, ['prompt'])
@@ -65,6 +66,8 @@ for (const key of ['', randomUUID()]) {
       assert(missing.isError)
       assert.equal(missing.structuredContent.error.code, 'CONFIG_MISSING')
     }
+    const connection = await client.callTool({ name: 'media_connection_test', arguments: {} })
+    assert.equal(connection.isError, !Boolean(key))
     const result = await client.callTool({ name, arguments: {} })
     const runtimeStatus = key ? 'ready' : 'unconfigured'
     assert.deepEqual(result.structuredContent, {

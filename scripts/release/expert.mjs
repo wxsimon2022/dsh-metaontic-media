@@ -21,7 +21,7 @@ const action = process.argv[2]
 assert(['pack', 'verify'].includes(action))
 const version = metadata('workbuddy').version
 const out = resolve('releases/workbuddy/experts')
-const filename = 'metaontic-copywriter-' + version + '.zip'
+const filename = 'metaontic-media-' + version + '.zip'
 const temp = mkdtempSync(join(tmpdir(), 'media-expert-'))
 const archive = join(temp, filename)
 const expected = join(temp, 'expected')

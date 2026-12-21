@@ -26,7 +26,7 @@ export class ToolRegistry {
   }
   async execute(name: string, input: unknown = {}): Promise<ToolResult> {
     try {
-      const { platform, config, storage, logger, imageClient } =
+      const { platform, config, storage, logger, imageClient, client } =
         this.runtime.getContext()
       const status = this.runtime.getStatus()
       if (status !== 'ready' && status !== 'unconfigured')
@@ -42,6 +42,9 @@ export class ToolRegistry {
         storage,
         status,
         config: config.summary(),
+        testConnection: client
+          ? () => client.testConnection(config.read().apiKey ?? '')
+          : undefined,
       })
       this.runtime.getContext()
       const secret = config.read().apiKey
