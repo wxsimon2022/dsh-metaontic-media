@@ -10,7 +10,7 @@ WorkBuddy 使用 Connector 的 `mcp.json` 管理本地 stdio 服务，并通过 
     "metaontic-ai": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "metaontic-media-mcp@1.0.5"],
+      "args": ["-y", "metaontic-media-mcp"],
       "env": { "METAONTIC_API_KEY": "${METAONTIC_API_KEY}" },
       "timeout": 60000
     }

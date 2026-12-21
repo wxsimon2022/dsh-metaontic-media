@@ -86,3 +86,10 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - DSH tgz 独立加载通过，真实宿主状态单独记录。
 - 镜像完整清单和 tarball SHA-512 均通过。
 - Connector/Expert 市场审核状态来自人工实际结果，不由本地脚本推断。
+
+## MCP 文档验收
+
+- npm 展示内容来自 `apps/mcp/README.md`。工具或启动方式变更时同步检查 `docs/mcp/`、客户端示例和 WorkBuddy 专家说明。保留中文「能力」表，每项工具占一行，首列用行内代码写工具名。
+- 通用示例不写死包版本，不记录 latest 数字快照或临时未发布结论。需要锁定版本时先查询官方源，再将确认的完整版本写入客户端。正式 Connector 仍须固定到已公开并通过 npx 验收的 MCP 版本。
+- 发布前运行 `pnpm verify`，核对源码与构建 README、包内能力表和 stdio 实测工具清单。人工检查参数、权限、费用和中英文说明。已发布版本的归档不可覆盖，同版本开发验证使用隔离副本。
+- 发布后核对官方版本、integrity、下载包 SHA-512，并比对 registry 的 readme 和 tgz 中的 README。若有差异，记录状态并排查，禁止重复发布同一版本。

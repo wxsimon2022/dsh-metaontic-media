@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { test, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, copyFileSync, rmSync, readFileSync } from 'node:fs'
@@ -78,4 +79,20 @@ test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部
       { encoding: 'utf8' },
     ),
   ).toContain('connector-meta.json')
+})
+
+test('MCP 发布文档不固化版本快照，构建保留 README 原文', () => {
+  const source = readFileSync('apps/mcp/README.md', 'utf8')
+  expect(readFileSync('dist/mcp/README.md', 'utf8')).toBe(source)
+  for (const path of [
+    'apps/mcp/README.md',
+    'apps/workbuddy/experts/copywriter/README.md',
+    ...readdirSync('docs/mcp', { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => join('docs/mcp', name)),
+  ]) {
+    expect(readFileSync(path, 'utf8'), path).not.toMatch(
+      /metaontic-media-mcp@v?\d|latest\s*[`:=： ]*v?\d+\.\d+\.\d+|尚未(?:包含在已发布|发布到 npm)/i,
+    )
+  }
 })

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -52,6 +53,15 @@ async function run(apiKey, configured) {
         process.env.MCP_EXPECTED_TOOLS ??
           '["article_compose","image_generate","media_connection_test","media_health_check"]',
       ),
+    )
+    const readme = execFileSync('tar', ['-xOf', archive, 'package/README.md'], {
+      encoding: 'utf8',
+    })
+    const table = readme.split('### 能力')[1]?.split('###')[0] ?? ''
+    assert.deepEqual(
+      Array.from(table.matchAll(/^\|\s*`(\w+)`/gm), (match) => match[1]).sort(),
+      tools.tools.map((tool) => tool.name).sort(),
+      'npm README 能力表与 MCP tools/list 不一致',
     )
     const toolMap = new Map(tools.tools.map((tool) => [tool.name, tool]))
     for (const name of [

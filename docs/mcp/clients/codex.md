@@ -7,7 +7,7 @@
 ```toml
 [mcp_servers.metaontic_media]
 command = "npx"
-args = ["-y", "metaontic-media-mcp@1.0.5"]
+args = ["-y", "metaontic-media-mcp"]
 env_vars = ["METAONTIC_API_KEY", "METAONTIC_OUTPUT_DIR"]
 ```
 

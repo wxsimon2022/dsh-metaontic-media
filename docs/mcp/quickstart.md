@@ -13,10 +13,10 @@ POSIX shell 示例：
 METAONTIC_API_KEY="$METAONTIC_API_KEY" npx -y metaontic-media-mcp
 ```
 
-客户端应以 stdio 子进程启动它；stdout 专供 MCP 协议，普通日志写入 stderr。推荐初次集成显式固定已发布版本：
+客户端应以 stdio 子进程启动它；stdout 专供 MCP 协议，普通日志写入 stderr。初次集成时可查询公开版本，将确认过的版本号固定在客户端配置中。以下命令只在首次选择版本时执行。
 
 ```sh
-npx -y metaontic-media-mcp@1.0.5
+VERSION="$(npm view metaontic-media-mcp version)" && echo "$VERSION" && npx -y "metaontic-media-mcp@$VERSION"
 ```
 
 ## 通用配置形状

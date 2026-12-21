@@ -9,7 +9,7 @@
   "mcpServers": {
     "metaontic-media": {
       "command": "npx",
-      "args": ["-y", "metaontic-media-mcp@1.0.5"],
+      "args": ["-y", "metaontic-media-mcp"],
       "env": {
         "METAONTIC_API_KEY": "在本机受保护的配置中填写",
         "METAONTIC_OUTPUT_DIR": "/Users/your-name/MetaOntic Media"

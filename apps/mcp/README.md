@@ -15,7 +15,7 @@
 
 `article_compose` 的素材 `assetId` 仅在生成它的同一 MCP 进程生命周期内有效。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
 
-**已发布版本说明：** npm 当前 latest `1.0.5` 的实际 `tools/list` 为 `media_health_check`、`media_connection_test`、`image_generate`。`article_compose` 仅存在于当前仓库源码构建中，尚未包含在已发布的 `1.0.5` npm tarball；使用 `npx ...@1.0.5` 时不要假设该工具存在。
+连接后调用 `tools/list` 确认当前进程提供的工具。如果缺少 `article_compose`，请检查客户端固定的包版本，升级后重启 MCP 服务。
 
 ### 快速开始
 
@@ -45,10 +45,10 @@
 METAONTIC_API_KEY='从安全存储注入' npx -y metaontic-media-mcp
 ```
 
-发布版本固定启动：
+固定版本启动（POSIX shell）。先查询公开版本，确认后将输出的完整版本号保存到客户端配置中，后续启动直接使用该版本。
 
 ```sh
-npx -y metaontic-media-mcp@1.0.5
+VERSION="$(npm view metaontic-media-mcp version)" && echo "$VERSION" && npx -y "metaontic-media-mcp@$VERSION"
 ```
 
 ### 图片参数和结果
