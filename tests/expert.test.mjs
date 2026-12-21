@@ -61,9 +61,24 @@ test('专家强制绑定 MetaOntic AI Connector，职责提示词精简并关联
     'article-illustration',
   ])
 })
+test('Expert dependency、Connector source 和 MCP Server 标识一致', () => {
+  expect(readConnectorIdentity()).toEqual({
+    source: 'metaontic-ai',
+    mcpServer: 'metaontic-ai',
+  })
+  expect(() =>
+    validateExpert(
+      (path) => files[path] ?? Buffer.from('测试资源'),
+      prompts,
+      version,
+      { source: 'metaontic-ai', mcpServer: 'other-server' },
+    ),
+  ).toThrow('Connector source 与 MCP Server 标识不一致')
+})
 test('专家按当前工具 Schema 和命名空间发现能力，工具缺失时降级', () => {
   expect(agent).toContain('命名空间前缀')
   expect(agent).toContain('输入/输出 Schema')
+  expect(agent).toContain('属于 MetaOntic AI Connector')
   expect(agent).toContain('若未提供该工具')
   expect(agent).toContain('不安装 npm 包')
   expect(agent).toContain('WorkBuddy 连接器中添加 MetaOntic AI')

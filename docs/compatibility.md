@@ -22,7 +22,7 @@ WorkBuddy 技能包的 SKILL.md 包含项目统一版本、中英文展示名和
 
 WorkBuddy 当前交付一个合并技能、一个图文创作专家和独立连接器。连接器的 MCP Server 由 npx 从 npm 包启动。公共 `apps/mcp` 不加载专家/Skill 提示词，不依赖 WorkBuddy/DSH SDK，支持可选绝对路径 `METAONTIC_OUTPUT_DIR`。`docs/mcp/clients/` 提供 WorkBuddy、Claude Code、Claude Desktop、Cursor 和 Codex 的官方格式示例并逐一标记真实客户端未验证。npm latest 1.0.5 目前只提供健康检查、连接测试和图片生成；`article_compose` 只在未发布源码中可用。
 
-WorkBuddy 官方 Expert 依赖声明把已声明的 Connector 作为召唤专家前的连接步骤，没有可选依赖字段；因此 Expert 不声明 `metaontic-ai`，避免无 Key 用户被挡在文字创作外。已单独安装 Connector 是否会在无依赖声明的 Expert 会话中暴露工具，官方文档未作保证，真实 WorkBuddy 客户端待测。Expert 提示词只在工具真实出现在当前会话并核对 Schema 后使用；npm 1.0.5 当前 tools/list 不含 `article_compose`。
+WorkBuddy 专家通过官方 `dependencies.connectors` 强制绑定 Connector source `metaontic-ai`。依赖连接在召唤专家前引导，官方未提供可选依赖模式，因此未完成连接时可能无法进入专家。进入会话后，纯文字请求不运行连接测试或消耗图片额度；实际生图仍须确认当前会话工具属于 MetaOntic AI Connector 并核对 Schema。真实 WorkBuddy 客户端联调待测；npm 1.0.5 当前 tools/list 不含 `article_compose`。
 
 ## DSH 设置页
 

@@ -5,6 +5,7 @@ import {
   avatarFile,
   expertFiles,
   pluginFile,
+  readConnectorIdentity,
   skillSpecs,
   skillPaths,
 } from '../build/expert.mjs'
@@ -56,7 +57,12 @@ function readSkill(read, spec) {
   )
   return text
 }
-export function validateExpert(read, prompts, version) {
+export function validateExpert(
+  read,
+  prompts,
+  version,
+  connector = readConnectorIdentity(),
+) {
   for (const file of expertFiles)
     if (file !== avatarFile) scan(file, read(file))
   const plugin = JSON.parse(read(pluginFile).toString())
@@ -78,7 +84,14 @@ export function validateExpert(read, prompts, version) {
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)
-  assert(!Object.hasOwn(plugin, 'dependencies'), '专家不强制连接器依赖')
+  assert.equal(
+    connector.source,
+    connector.mcpServer,
+    'Connector source 与 MCP Server 标识不一致',
+  )
+  assert.deepEqual(plugin.dependencies, {
+    connectors: [connector.source],
+  })
   for (const name of ['tools', 'teamInfo']) assert(!Object.hasOwn(plugin, name))
   for (const group of [plugin.tags, plugin.quickPrompts]) {
     assert(Array.isArray(group) && group.length === 3)
