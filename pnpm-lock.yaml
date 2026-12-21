@@ -69,6 +69,27 @@ importers:
         specifier: workspace:*
         version: link:../../packages/tools
 
+  apps/mcp:
+    dependencies:
+      '@metaontic/media-contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@metaontic/media-core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@metaontic/media-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@metaontic/media-shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@metaontic/media-tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.3
+        version: 1.32.3(zod@3.25.76)
+
   apps/workbuddy:
     dependencies:
       '@metaontic/media-contracts':
@@ -89,9 +110,6 @@ importers:
       '@metaontic/media-tools':
         specifier: workspace:*
         version: link:../../packages/tools
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.32.3
-        version: 1.32.3(zod@3.25.76)
 
   packages/contracts: {}
 

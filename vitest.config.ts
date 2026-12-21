@@ -25,6 +25,10 @@ export default defineConfig({
       ['tests/contracts', 'tests/compatibility'].includes(a),
     )
       ? ['tests/{contracts,compatibility}/**/*.test.ts']
-      : ['packages/**/*.test.ts', 'tests/*.test.{ts,mjs}'],
+      : [
+          'packages/**/*.test.ts',
+          'apps/mcp/tests/**/*.test.ts',
+          'tests/*.test.{ts,mjs}',
+        ],
   },
 })

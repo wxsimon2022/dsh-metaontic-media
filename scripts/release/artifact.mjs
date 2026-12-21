@@ -25,7 +25,7 @@ const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
   : 'metaontic-media-connector-' + pkg.version + '.zip'
 const artifact = join(out, filename)
-const files = [...pkg.files, 'package.json'].sort()
+const files = (dsh ? [...pkg.files, 'package.json'] : [...pkg.files]).sort()
 const temp = mkdtempSync(join(tmpdir(), 'media-package-'))
 const run = (cmd, args, cwd = temp) =>
   execFileSync(cmd, args, {
@@ -80,12 +80,13 @@ function checkDist() {
     const meta = JSON.parse(read('connector-meta.json'))
     assert(
       meta.version === pkg.version &&
-        meta.name === 'MetaOntic' &&
-        meta.name_zh === 'MetaOntic' &&
-        meta.name_en === 'MetaOntic' &&
+        meta.name === 'MetaOntic AI' &&
+        meta.name_zh === 'MetaOntic AI' &&
+        meta.name_en === 'MetaOntic AI' &&
         meta.type === 'mcp' &&
         meta.auth_mode === 'token' &&
-        meta.source === 'metaontic-ai',
+        meta.source === 'metaontic-ai' &&
+        meta.minWorkbuddyVersion === '5.0.0',
     )
     const icon = readFileSync(join(dist, 'icon.png'))
     assert(
@@ -106,16 +107,23 @@ function checkDist() {
         fields[0].required === true &&
         !('defaultValue' in fields[0]),
     )
-    assert.equal(
-      read('mcp.json'),
-      readFileSync('apps/workbuddy/connector/mcp.json', 'utf8'),
-    )
+    const config = JSON.parse(read('mcp.json'))
+    assert.deepEqual(Object.keys(config.mcpServers), ['metaontic-ai'])
+    assert.deepEqual(config.mcpServers['metaontic-ai'], {
+      type: 'stdio',
+      command: 'npx',
+      args: ['-y', 'metaontic-media-mcp@' + pkg.version],
+      timeout: 60000,
+      runtime: { type: 'node', version: '22' },
+      env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
+    })
   }
-  assert.deepEqual(
-    JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')),
-    pkg,
-    '清单已过期，请重新构建',
-  )
+  if (dsh)
+    assert.deepEqual(
+      JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')),
+      pkg,
+      '清单已过期，请重新构建',
+    )
 }
 
 function pack() {
@@ -197,10 +205,18 @@ function verify() {
     ])
   } else {
     run('unzip', ['-q', archive])
-    entry = join(temp, 'index.js')
-    console.log(
-      run(process.execPath, [resolve('tests/integration/mcp.mjs'), temp]),
+    const mcpPackage = resolve(
+      'releases/mcp/metaontic-media-mcp-' + pkg.version + '.tgz',
     )
+    console.log(
+      run(process.execPath, [
+        resolve('tests/integration/mcp.mjs'),
+        temp,
+        mcpPackage,
+      ]),
+    )
+    console.log('Connector ZIP 与本地 npx MCP 包验收通过', entries, 'SHA-512', sha(archive))
+    return archive
   }
   const result = JSON.parse(
     run(process.execPath, [

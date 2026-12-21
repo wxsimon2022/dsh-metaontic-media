@@ -1,6 +1,6 @@
 # Monorepo 统一版本管理
 
-根目录 package.json 的 version 是唯一版本来源。apps 和 packages 各一级模块的 package.json 仅保留同步副本，禁止分别维护。两个平台可以独立构建、打包和发布，但必须共用项目版本。运行时从根清单导入版本，构建时将其内联。发布清单与文件名直接使用同一根版本。
+根目录 package.json 的 version 是唯一版本来源。apps 和 packages 各一级模块的 package.json 仅保留同步副本，禁止分别维护。DSH 插件、MCP npm 包、WorkBuddy Expert/Connector/Skill 可以独立构建和打包，但必须共用项目版本。运行时从根清单导入版本，构建时将其内联。发布清单与文件名直接使用同一根版本。
 
 ## 进位规则
 

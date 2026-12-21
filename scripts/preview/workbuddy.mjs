@@ -53,7 +53,7 @@ const config = JSON.parse(
 const service = config.mcpServers['metaontic-ai']
 service.command = process.execPath
 delete service.env
-service.args = [resolve(built, 'mcp.mjs')]
+service.args = [resolve('dist/mcp/index.js')]
 writeFileSync(
   resolve(preview, 'mcp.json'),
   JSON.stringify(config, null, 2) + '\n',

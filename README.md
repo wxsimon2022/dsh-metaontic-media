@@ -6,7 +6,7 @@
 
 ## 软文写作
 
-在 DSH 选择「MetaOntic媒体创作助手」，或在 WorkBuddy 技能管理中单独上传 `metaontic-media-skill-{version}.zip`。写作使用宿主模型，无需 MetaOntic 密钥或额外安装 Node.js。
+在 DSH 选择「MetaOntic媒体创作助手」，或在 WorkBuddy 安装 Expert/Skill。写作使用宿主模型，无需 MetaOntic 密钥。WorkBuddy 生图通过 MetaOntic AI Connector 调用独立 `metaontic-media-mcp` npm 包。
 
 > 为一款可以折叠收纳的阅读灯写一篇小红书文案。读者是住校学生，重点写小书桌的空间利用。不要编造使用体验。
 
@@ -31,7 +31,7 @@
 | 使用场景                                | 选择                  | 安装入口                   |
 | --------------------------------------- | --------------------- | -------------------------- |
 | 在 DSH 中管理密钥、选择模型并验证连接   | DSH 插件              | 插件管理                   |
-| 在 WorkBuddy 中写作、配图和检查运行状态 | MetaOntic媒体创作助手 | 技能 → 添加技能 → 上传技能 |
+| 在 WorkBuddy 中写作、配图和检查运行状态 | MetaOntic创作助手 | 安装 Expert 和 MetaOntic AI Connector |
 
 ### DeepSeek Harness
 
@@ -48,7 +48,7 @@
 
 在「技能 → 添加技能 → 上传技能」中上传一个媒体创作助手 ZIP 即可使用软文写作、配图规划、图片生成和健康检查。若已安装旧版独立软文写作助手，可停用旧技能以避免重复触发。SkillHub 使用对应渠道的 metaontic-media-{version}.zip。
 
-纯写作与配图规划不需要 Node.js 或密钥。健康检查和实际生图使用 Node.js 22，只有实际生图需要在本机为技能进程配置环境变量 `METAONTIC_API_KEY`。配置后重启 WorkBuddy。
+纯写作与配图规划不需要密钥。实际生图需要在 WorkBuddy 中安装并配置 MetaOntic AI Connector，填写自己的 `METAONTIC_API_KEY`。Connector 通过 `npx -y metaontic-media-mcp@<统一版本>` 启动服务；无需用户手工在聊天窗口或技能脚本中填写密钥。MCP 包要求 Node.js 22，Connector 的 runtime 声明由支持该能力的 WorkBuddy 5.0.0+ 托管。
 
 ## 如何看懂检查结果
 
@@ -68,7 +68,7 @@
 
 ### 已经保存密钥，为什么仍显示未配置？
 
-先确认检查结果中的平台与填写密钥的平台一致。DSH、WorkBuddy 技能分别读取各自的配置。保存后重新加载 DSH 插件，或重启 WorkBuddy，再检查一次。
+先确认检查结果中的平台与填写密钥的平台一致。DSH 从插件设置读取密钥，WorkBuddy 从 MetaOntic AI Connector Token 表单读取密钥。保存 Connector 配置后重新连接工具。
 
 ### DSH 安装后看不到新版设置页，怎么办？
 
@@ -85,6 +85,6 @@
 `image_generate` 用于文生图，调用会产生费用。只想构思时请说「仅提供方案和提示词」。实际出图前请明确授权用途和数量，例如「同意付费生成一张 16:9 的文章封面，其他图片只给建议」。
 
 - DSH 使用设置页中的图片模型及共用或独立图片密钥。
-- WorkBuddy 技能带有 `scripts/image-generate.mjs`，通过标准输入接收 JSON，标准输出返回 JSON。脚本从本机环境读取 `METAONTIC_API_KEY`。不要在聊天、命令参数或提示词中填写密钥。
+- WorkBuddy 的 `metaontic-media-mcp` 通过 stdio 提供 `media_health_check`、`media_connection_test` 和 `image_generate`。stdout 仅传 MCP 协议，日志写入 stderr。Connector 在子进程环境注入 `METAONTIC_API_KEY`；不要在聊天中发送密钥。
 - 每次生成一张，默认使用 1K 档。封面默认横向 16:9，其他用途默认正方形。结果保存在执行主机的 `~/.metaontic-media/images/`。若宿主无法展示本地文件，使用结果中的实际文件路径取图。
 - 遇到超时或保存失败时先核对服务商任务和计费记录。重复提交可能再次扣费。

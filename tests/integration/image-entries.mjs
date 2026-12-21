@@ -5,7 +5,7 @@ import { readFileSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 const require = createRequire(
-  new URL('../../apps/workbuddy/package.json', import.meta.url),
+  new URL('../../apps/mcp/package.json', import.meta.url),
 )
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
 const {
@@ -83,12 +83,20 @@ for (const prefix of [
     dir,
   ])
   if (prefix.endsWith('connector')) {
+    const mcpPackage = resolve(
+      'releases/mcp/metaontic-media-mcp-' + version + '.tgz',
+    )
     const client = new Client({ name: 'image-test', version })
     const transport = new StdioClientTransport({
-      command: process.execPath,
-      args: ['--import', preload, 'mcp.mjs'],
+      command: 'npx',
+      args: [
+        '-y',
+        '--offline',
+        '--package=' + mcpPackage,
+        'metaontic-media-mcp',
+      ],
       cwd: dir,
-      env,
+      env: { ...env, NODE_OPTIONS: '--import=' + preload },
     })
     try {
       await client.connect(transport, { timeout: 5000 })

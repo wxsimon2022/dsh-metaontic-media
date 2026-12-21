@@ -1,0 +1,17 @@
+{
+  "name": "metaontic-media-mcp",
+  "private": true,
+  "type": "module",
+  "version": "1.0.4",
+  "scripts": {
+    "build": "node ../../scripts/build/mcp.mjs"
+  },
+  "dependencies": {
+    "@metaontic/media-contracts": "workspace:*",
+    "@metaontic/media-core": "workspace:*",
+    "@metaontic/media-sdk": "workspace:*",
+    "@metaontic/media-shared": "workspace:*",
+    "@metaontic/media-tools": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  }
+}

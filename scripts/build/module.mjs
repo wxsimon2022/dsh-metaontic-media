@@ -165,54 +165,12 @@ if (buddy && target === 'connector') {
   )
   copyFileSync('connector/token-schema.json', join(output, 'token-schema.json'))
   copyFileSync('connector/icon.png', join(output, 'icon.png'))
-  const { build } = await import('esbuild')
-  await build({
-    entryPoints: ['src/mcp/index.ts'],
-    outfile: join(output, 'mcp.mjs'),
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'node22',
-    plugins: [
-      {
-        name: 'runtime',
-        setup(b) {
-          b.onResolve({ filter: /^\.\.\/index\.js$/ }, (args) =>
-            args.importer.endsWith('/src/mcp/index.ts')
-              ? { path: './index.js', external: true }
-              : undefined,
-          )
-        },
-      },
-    ],
-    banner: {
-      js: "#!/usr/bin/env node\nimport {createRequire as mediaRequire} from 'node:module';const require=mediaRequire(import.meta.url);",
-    },
-  })
-  copyFileSync('connector/mcp.json', join(output, 'mcp.json'))
-  const mcpPackage = join(dir, '../../.preview/workbuddy/dist/npm-mcp')
-  mkdirSync(mcpPackage, { recursive: true })
-  for (const file of readdirSync(mcpPackage))
-    rmSync(join(mcpPackage, file), { recursive: true, force: true })
-  copyFileSync(join(output, 'index.js'), join(mcpPackage, 'index.js'))
-  copyFileSync(join(output, 'mcp.mjs'), join(mcpPackage, 'mcp.mjs'))
-  const version = manifest('workbuddy').version
-  writeFileSync(
-    join(mcpPackage, 'package.json'),
-    JSON.stringify(
-      {
-        name: 'dsh-metaontic-media-mcp',
-        version,
-        description: 'MetaOntic AI WorkBuddy MCP server for image generation',
-        type: 'module',
-        engines: { node: '22.x' },
-        bin: { 'dsh-metaontic-media-mcp': './mcp.mjs' },
-        files: ['index.js', 'mcp.mjs'],
-      },
-      null,
-      2,
-    ) + '\n',
+  const config = readFileSync('connector/mcp.json', 'utf8').replaceAll(
+    '{{VERSION}}',
+    manifest('workbuddy').version,
   )
-  for (const file of ['index.js', 'mcp.mjs', 'package.json'])
-    rmSync(join(output, file), { force: true })
+  if (config.includes('{{VERSION}}')) throw Error('MCP 版本变量未解析')
+  writeFileSync(join(output, 'mcp.json'), config)
+  rmSync(join(output, 'index.js'), { force: true })
+  rmSync(join(output, 'package.json'), { force: true })
 }

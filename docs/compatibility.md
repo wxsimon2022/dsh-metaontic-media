@@ -12,13 +12,14 @@
 | 智能配图           | 共用规划、提示词与排版  | 同一预设       | 同一技能             | 七项提示词覆盖         | 归档一致性         | 待实测       | 实际生成取决于宿主工具与授权，未执行生图           |
 | image_generate     | ImageService 与异步 SDK | 原生工具       | MCP 与两渠道技能 CLI | 输入、鉴权、异常、存储 | 三端模拟响应一致   | 待实测       | 未提交付费请求，仅单张                             |
 | 图文创作专家       | 共用写作与配图规则      | 原有预设不变   | 单 Agent 和内嵌技能  | 清单和资源校验         | 三端正文及脚本比对 | 待实测       | 未上传开放平台，未调用付费模型                     |
-| 安装包             | 已实现                  | 自动化验证通过 | 自动化验证通过       | 开发中                 | 自动化验证通过     | 开发中       | 交付技能和专家 ZIP，未验证市场安装                 |
+| MCP npm 启动       | 公共工具与运行时复用    | 不适用         | npx stdio MCP        | 协议调用及环境注入     | 本地 tgz 子进程通过 | 待实测       | 未发布 npm；真实 WorkBuddy 客户端未验证            |
+| 安装包             | 已实现                  | 自动化验证通过 | 自动化验证通过       | 自动化验证通过         | 本地归档与子进程通过 | 开发中       | 交付专家、连接器和技能 ZIP，未验证市场安装         |
 
-DSH 中文标题和 WorkBuddy 技能名称为“MetaOntic媒体创作助手”；WorkBuddy 连接器展示名为“MetaOntic”，其唯一 source 标识保持 `metaontic-ai`。
+WorkBuddy Connector 展示名为“MetaOntic AI”，唯一 source 标识为 `metaontic-ai`。MCP npm 包名为 `metaontic-media-mcp`，DSH npm 插件仍为 `dsh-metaontic-media`。
 
 WorkBuddy 技能包的 SKILL.md 包含项目统一版本、中英文展示名和中英文描述。
 
-WorkBuddy 当前交付一个合并技能、一个图文创作专家和独立连接器。连接器提供健康检查、连接测试和图片生成工具，并在 mcp.json 中声明 Node.js 20，供宿主选择启动环境。未预装 Node.js 的设备仍需客户端实测。此声明仅适用于连接器，不影响技能包和 DSH。
+WorkBuddy 当前交付一个合并技能、一个图文创作专家和独立连接器。连接器的 MCP Server 由 npx 从 npm 包启动，提供健康检查、连接测试和图片生成工具。mcp.json 声明 Node.js 22 runtime；需 WorkBuddy 5.0.0 或更新版本支持宿主 runtime。当前完成的是本地 tgz + npx + 官方 MCP Client 验证，尚未完成公开 npm 下载与真实 WorkBuddy 客户端验证。
 
 ## DSH 设置页
 
@@ -31,7 +32,7 @@ DSH 使用独立设置页管理共用或分开的三类密钥、模型偏好、�
 - scripts/release/skill.mjs 解压技能 ZIP 并独立调用脚本，检查两种配置状态。Skill 不依赖连接器。
 
 - tests/contracts 检查配置、存储、工具生命周期。tests/compatibility 从两个工厂检查发现、参数、执行、凭证隔离、脱敏及插件注册。
-- scripts/release/artifact.mjs 检查精确文件集、清单、资源、跨端内容、归档字节及隔离执行。tests/integration/mcp.mjs 从解压目录运行官方 Client 与 Server，验证初始化、发现、成功及非法参数。
+- scripts/release/artifact.mjs 检查精确 Connector 文件集、配置、资源和归档字节。tests/integration/mcp-npx.mjs 使用本地 tgz 经 npx 启动独立子进程，官方 Client 验证初始化、发现、调用和关闭。
 - 公共包不持有平台凭证来源。配置、存储和日志由宿主组装。未配置也可健康检查，ready 仅表示本地配置就绪。
 
 ## 本机验收步骤
