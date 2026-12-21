@@ -64,7 +64,14 @@ export class ToolRegistry {
           throw new MediaError('IMAGE_BUSY')
       }
       const secret = config.read().apiKey
-      if(secret&&(name==='article_compose'||name==='image_edit'||name==='image_generate')&&JSON.stringify(parsed.data).includes(secret))throw new MediaError('INVALID_ARGUMENT')
+      if (
+        secret &&
+        (name === 'article_compose' ||
+          name === 'image_edit' ||
+          name === 'image_generate') &&
+        JSON.stringify(parsed.data).includes(secret)
+      )
+        throw new MediaError('INVALID_ARGUMENT')
       const data = await tool.execute(parsed.data, {
         imageClient,
         platform,

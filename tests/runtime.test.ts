@@ -109,7 +109,10 @@ test('注册、异步执行、查询与注销', async () => {
     'image_generate',
     'image_edit',
     'image_inspect',
-    'article_compose','asset_history','asset_get','asset_restore',
+    'article_compose',
+    'asset_history',
+    'asset_get',
+    'asset_restore',
     'echo',
   ])
   expect(() => tools.register(tool)).toThrow(

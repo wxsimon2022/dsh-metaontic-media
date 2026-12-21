@@ -1,7 +1,11 @@
-import {createHash} from 'node:crypto'
-import {link,rename} from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { link, rename } from 'node:fs/promises'
 import type { StorageProvider } from '@metaontic/media-contracts'
-import { manifestStorage,imageImporter, imageSaver } from '@metaontic/media-shared'
+import {
+  manifestStorage,
+  imageImporter,
+  imageSaver,
+} from '@metaontic/media-shared'
 import {
   lstat,
   open,
@@ -34,7 +38,15 @@ export function storageAdapter(outputDirectory?: string): StorageProvider {
     return target
   }
   return {
-    manifests:manifestStorage(root,createHash('sha256').update(JSON.stringify([process.getuid?.()??homedir(),process.cwd()])).digest('hex'),{join, mkdir,readFile,writeFile,link,rename,rm,realpath}),
+    manifests: manifestStorage(
+      root,
+      createHash('sha256')
+        .update(
+          JSON.stringify([process.getuid?.() ?? homedir(), process.cwd()]),
+        )
+        .digest('hex'),
+      { join, mkdir, readFile, writeFile, link, rename, rm, realpath },
+    ),
     importImage: imageImporter(root, { join, lstat, open, realpath }),
     saveImage: imageSaver(images, {
       mkdir,

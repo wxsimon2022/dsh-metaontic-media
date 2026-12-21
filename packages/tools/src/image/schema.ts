@@ -113,7 +113,11 @@ export const imageSchema = base.meta({
     '从零生成一张图片。仅 prompt 必填，用户未指定其他参数时自动选择。',
 })
 export const asset = z.strictObject({
-versionId:z.string().uuid().optional().describe("指定作品的历史版本 ID，省略时读取当前版本。"),
+  versionId: z
+    .string()
+    .uuid()
+    .optional()
+    .describe('指定作品的历史版本 ID，省略时读取当前版本。'),
   assetId: z
     .string()
     .uuid()

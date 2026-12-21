@@ -1,4 +1,4 @@
-import {assetTools} from './asset/index.js'
+import { assetTools } from './asset/index.js'
 import {
   imageGenerateTool,
   imageEditTool,
@@ -21,7 +21,8 @@ export const publicTools = Object.freeze([
   imageGenerateTool,
   imageEditTool,
   imageInspectTool,
-  articleComposeTool,...assetTools,
+  articleComposeTool,
+  ...assetTools,
 ])
 export function describeTools(registry: ToolRegistry) {
   return registry.list().map(({ name, description, inputSchema }) => {

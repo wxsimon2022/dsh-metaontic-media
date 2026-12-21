@@ -53,7 +53,10 @@ export function toolAdapter(
           if (
             attachments &&
             result.success &&
-            (name === 'image_edit' || name === 'image_generate'||name==='asset_get'||name==='asset_restore')
+            (name === 'image_edit' ||
+              name === 'image_generate' ||
+              name === 'asset_get' ||
+              name === 'asset_restore')
           ) {
             const payload =
               result.data as import('@metaontic/media-contracts').ImageGenerateResult & {

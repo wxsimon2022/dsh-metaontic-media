@@ -1,4 +1,4 @@
-import type {AssetVersion} from './asset-version.js'
+import type { AssetVersion } from './asset-version.js'
 import type { GeneratedMediaType } from './media-types.js'
 
 export interface MediaAssetBase<K extends GeneratedMediaType> {
@@ -19,7 +19,8 @@ export interface VideoAsset extends MediaAssetBase<'video'> {
 }
 export type MediaAsset = ImageAsset | VideoAsset
 
-export interface ImageAsset extends AssetVersion, GeneratedImage, MediaAssetBase<'image'> {
+export interface ImageAsset
+  extends AssetVersion, GeneratedImage, MediaAssetBase<'image'> {
   id: string
   rootId: string
   parentId: string | null

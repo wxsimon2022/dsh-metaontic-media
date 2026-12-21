@@ -12,14 +12,20 @@ import { validateArticleMarkers } from './article-validator.js'
 export async function composeArticle(
   input: ArticleComposeInput,
   storage: StorageProvider,
-  resolveImage: (assetId: string,versionId?:string) => GeneratedImage | undefined,
+  resolveImage: (
+    assetId: string,
+    versionId?: string,
+  ) => GeneratedImage | undefined,
 ): Promise<ArticleComposeResult> {
   const slots = input.images.map((image) => image.slot)
   const failedSlots = input.failedSlots ?? []
   if (
     new Set(slots).size !== slots.length ||
-    new Set(input.images.map((image) => image.assetId+'@'+(image.versionId??''))).size !==
-      input.images.length ||
+    new Set(
+      input.images.map(
+        (image) => image.assetId + '@' + (image.versionId ?? ''),
+      ),
+    ).size !== input.images.length ||
     new Set(failedSlots).size !== failedSlots.length ||
     failedSlots.some((slot) => slots.includes(slot))
   )
@@ -35,7 +41,7 @@ export async function composeArticle(
     for (const request of [...input.images].sort(
       (a, b) => markers.get(a.slot)! - markers.get(b.slot)!,
     )) {
-      const source = resolveImage(request.assetId,request.versionId)
+      const source = resolveImage(request.assetId, request.versionId)
       if (!source || !(await storage.exists(source.path)))
         throw new MediaError('IMAGE_INVALID')
       const bytes = await storage.read(source.path)
@@ -58,7 +64,14 @@ export async function composeArticle(
       await storage.write(articleImagePath, bytes)
       createdPaths.push(articleImagePath)
       saved.push({
-        slot: request.slot,...(request.versionId?{versionId:request.versionId,sectionId:request.slot,position:saved.length+1}:{}),
+        slot: request.slot,
+        ...(request.versionId
+          ? {
+              versionId: request.versionId,
+              sectionId: request.slot,
+              position: saved.length + 1,
+            }
+          : {}),
         assetId: source.assetId,
         purpose,
         alt: request.alt.trim(),
