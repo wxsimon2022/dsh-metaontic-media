@@ -1,4 +1,4 @@
-import { migratePreferences, type Preferences } from '../settings.js'
+import { defaults,migratePreferences, type Preferences } from '../settings.js'
 import { commonPrompt } from '@metaontic/media-prompts'
 import { toolAdapter } from '../adapters/tools.js'
 import { resolveCredential, type Credentials } from '../adapters/credentials.js'
@@ -18,6 +18,7 @@ import type {
 export interface DshHost {
   attachments?: import('../adapters/tools.js').Attachments
   readConfig?(): RuntimeConfig
+  saveImageModel?(model:string|null):Promise<void>
   preferences?(): Promise<Preferences | undefined>
   credentials?: Credentials
   logger: Logger
@@ -47,12 +48,19 @@ export async function createDshApp(host: DshHost) {
     },
   }
   const app = await createMediaApp({
+ preferences:{
+ async readImageModel(){
+ const value=await preferences()
+ return value.imageModelExplicit||value.imageModel!==defaults.imageModel?value.imageModel:null
+ },
+ async setImageModel(model){if(!host.saveImageModel)throw Error();await host.saveImageModel(model)}
+ },
     credentials,
     client: { testConnection },
     imageClient: createImageClient(async () => ({
       config,
       credentials,
-      model: (await preferences()).imageModel,
+
     })),
     platform: { id: 'dsh', name: 'DSH', version },
     config,

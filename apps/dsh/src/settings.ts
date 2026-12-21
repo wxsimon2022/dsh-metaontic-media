@@ -8,7 +8,7 @@ export const choices = {
 }
 export const defaults = {
   schemaVersion: 1,
-  imageUseVideoKey: true,
+  imageUseVideoKey: true,imageModelExplicit:false,
   model: String(defaultModels.video),
   imageModel: String(defaultModels.image),
   textModel: String(defaultModels.text),

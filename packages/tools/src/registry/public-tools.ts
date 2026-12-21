@@ -1,3 +1,4 @@
+import {modelTools} from '../system/models.js'
 import { assetTools } from '../asset/index.js'
 import {
   imageGenerateTool,
@@ -18,5 +19,5 @@ export const publicTools = Object.freeze([
   imageEditTool,
   imageInspectTool,
   articleComposeTool,
-  ...assetTools,
+  ...assetTools,...modelTools,
 ])

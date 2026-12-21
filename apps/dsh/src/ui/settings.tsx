@@ -1,4 +1,4 @@
-import { enabledOperations } from '@metaontic/media-shared'
+import { imageRegistry,enabledOperations } from '@metaontic/media-shared'
 import { useState, useEffect } from 'react'
 import {
   settingsPath,
@@ -334,7 +334,14 @@ export function Settings({
     const timer = window.setTimeout(() => setNotice(''), 2500)
     return () => window.clearTimeout(timer)
   }, [notice])
-  const shared = value.imageUseVideoKey
+  useEffect(()=>{
+ if(dirty||busy)return
+ let active=true
+ const refresh=()=>{void request('status').then(result=>{if(active&&result.value&&result.value.imageModel!==value.imageModel)load(result)}).catch(()=>{})}
+ window.addEventListener('focus',refresh)
+ return ()=>{active=false;window.removeEventListener('focus',refresh)}
+ },[dirty,busy,value.imageModel])
+ const shared = value.imageUseVideoKey
   function edit() {
     setError('')
     setNotice('')
@@ -448,7 +455,7 @@ export function Settings({
         if (next) setKeys({ apiKey: keys.apiKey })
       }
       edit()
-      setValue({ ...value, [name]: next })
+      setValue({ ...value, [name]: next,...(name==='imageModel'?{imageModelExplicit:true}:{}) })
     }
     return (
       <div
@@ -485,7 +492,7 @@ export function Settings({
               >
                 {options.map((option) => (
                   <option key={option} value={option}>
-                    {option === 'copy'
+                    {name==='imageModel'?imageRegistry.find(m=>m.id===option)?.displayName??option:option === 'copy'
                       ? '无损拼接'
                       : option === 'reencode'
                         ? '重编码拼接'

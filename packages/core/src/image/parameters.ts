@@ -138,7 +138,7 @@ export function resolveParameters(
         ? { width: 2520, height: 1080 }
         : undefined)
   if (input.fit && !output) throw new MediaError('INVALID_ARGUMENT')
-  return { purpose, aspectRatio, modelSize, output }
+  return { purpose, aspectRatio, native,modelSize, output }
 }
 
 export function resizeTarget(input: ImageGenerateInput, source: ImageAsset) {

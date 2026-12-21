@@ -19,7 +19,7 @@ export async function apply(
     attachments: ctx.attachments,
     credentials: ctx.credentials,
     logger: console,
-    preferences,
+    ...preferences,
     storage: storageAdapter(),
   })
   ctx.effect(() => () => {
