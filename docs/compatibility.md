@@ -27,3 +27,5 @@
 本地 tgz 通过 npx 子进程与官方 MCP Client 验证 initialize、tools/list、tools/call 和关闭流程。测试上游使用 Mock。文章创作及提示词不需要 API Key；真实图片生成需要用户在宿主安全配置自己的凭证，未授权不调用计费模型。
 
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
+
+DSH 插件介绍由 `apps/dsh/package.json` 的 `description` 提供，构建测试检查文案与配图能力说明。WorkBuddy 专家与 MCP 保留各自的介绍。

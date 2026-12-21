@@ -96,3 +96,11 @@ test('MCP 发布文档不固化版本快照，构建保留 README 原文', () =>
     )
   }
 })
+
+test('DSH 发布包保留面向创作者的插件介绍', () => {
+  const source = JSON.parse(readFileSync('apps/dsh/package.json', 'utf8'))
+  const built = JSON.parse(readFileSync('dist/dsh/package.json', 'utf8'))
+  expect(built.description).toBe(source.description)
+  expect(built.description).toMatch(/文章|文案/)
+  expect(built.description).toContain('配图')
+})

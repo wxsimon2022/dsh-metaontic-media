@@ -19,7 +19,7 @@
     "@metaontic/media-sdk": "workspace:*",
     "@metaontic/media-prompts": "workspace:*"
   },
-  "description": "MetaOntic媒体创作助手 DSH 运行时适配器",
+  "description": "用 MetaOntic 撰写公众号文章、小红书笔记和产品文案，润色标题与正文，生成封面和配图，并将图文导出为 Markdown 或离线 HTML。",
   "keywords": [
     "dsh",
     "metaontic",
