@@ -55,11 +55,11 @@ VERSION="$(npm view metaontic-media-mcp version)" && echo "$VERSION" && npx -y "
 
 ### 图片参数和结果
 
-修改原图请使用 `image_edit`，传入 prompt 和有序 images，第一张为底图，最多四张。优先引用当前实例返回的 assetId。仅在用户授权上传至 MetaOntic 并接受费用时编辑，失败不改用文生图。通过 `image_inspect` 查询历史或导入，例如 `{"image":{"localPath":"封面.png"}}`，须先由用户将文件放入输出根目录下的 imports 文件夹。仅接受单层 PNG/JPEG 文件名。不要传 URL 或 Base64。
+修改原图请使用 `image_edit`，传入 prompt 和有序 images，第一张为底图，最多四张。优先引用当前实例返回的 assetId。仅在用户授权上传至 MetaOntic 并接受费用时编辑，失败不改用文生图。通过 `image_inspect` 查询历史或导入，例如 `{"image":{"localPath":"封面.png"}}`，须先由用户将文件放入输出根目录下的 imports 文件夹。仅接受单层 PNG/JPEG 文件名。仅模型编辑可用明确获授权的公网 HTTPS 图片直链 url。assetId、localPath、url 每项三选一，不接受重定向、内网、凭证或 Base64。
 
 只调整尺寸时使用 `image_edit` 的 `mode=resize`，传入描述操作的 prompt、一张图片和 size 或 aspectRatio，不传 quality。此模式不联网。仅压缩时选 mode=compress，加 maxBytes（例如 100KB 用 100000），保持像素尺寸，不透明图片可能另存为 JPEG。
 
-生成与模型编辑均可指定 quality（默认 preview，high 需明确授权）、size（例如 1440x1440，单边不超过 4096）和 fit（默认 contain 补透明边，cover 中心裁切）。本地缩放不提升模型细节。若需要转换，original 保存原图，images 返回实际交付文件；检查 warning。replace 指定 articleId 和 slot 时另存更新后的文章。
+生成与模型编辑默认 aspectRatio=auto、resolution=auto、count=1。resolution 可选 1K 或另行授权的 2K，不提供原生 4K。精确像素使用 width 和 height（均为 1–4096 的整数），与明确比例冲突时返回 INVALID_ARGUMENT。21:9 和 2.35:1 在本地处理。兼容 quality（默认 preview，high 需明确授权）、size（例如 1440x1440，单边不超过 4096）和 fit（默认 contain 补透明边，cover 中心裁切）。本地缩放不提升模型细节。若需要转换，original 保存原图，images 返回实际交付文件；检查 warning。replace 指定 articleId 和 slot 时另存更新后的文章。
 
 `image_generate` 接受 `prompt`（必填）、`aspectRatio`（可选）、`count`（可选，当前为 1）和 `purpose`。按上下文推断用途，例如 landscape 为 16:9、avatar 为 1:1、xiaohongshu_cover 为 3:4、wechat_cover 为 2.35:1。原有 cover 仍默认 16:9，illustration 与 general 默认 1:1。明确像素尺寸与比例冲突时先询问，不调用模型。多张请求按已授权的总数逐张完成，失败即停。提示词设计或配图建议不需要调用本工具；只有用户明确要求实际生成且调用方有授权时才调用。服务失败、超时或状态不明时不要自动重提。
 

@@ -101,10 +101,23 @@ export class ToolRegistry {
         )
       )
         this.#unknown.add(await requestDigest(fingerprint))
-      return {
-        success: false,
-        error: toMediaError(error, 'TOOL_EXECUTION_FAILED').toJSON(),
+      const failure = toMediaError(error, 'TOOL_EXECUTION_FAILED').toJSON()
+      if (
+        failure.code === 'INVALID_ARGUMENT' &&
+        (name === 'image_generate' || name === 'image_edit') &&
+        input &&
+        typeof input === 'object'
+      ) {
+        if ('count' in input && input.count !== 1)
+          failure.message = 'count 必须是整数 1，当前渠道不支持单次生成多张。'
+        else if ('width' in input || 'height' in input)
+          failure.message =
+            '请核对参数。width、height 必须成对提供 1–4096 的整数，与 size 和明确比例保持一致。'
+        else if ('resolution' in input)
+          failure.message =
+            '请核对参数。resolution 只支持 auto、1K、2K，且不能与 quality 冲突。'
       }
+      return { success: false, error: failure }
     } finally {
       if (fingerprint) this.#pending.delete(fingerprint)
     }

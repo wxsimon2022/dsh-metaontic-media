@@ -79,6 +79,36 @@ async function run(apiKey, configured) {
       'article_compose',
     ])
       assert.ok(toolMap.get(name)?.description, name + ' description missing')
+    function descriptions(schema) {
+      for (const [key, value] of Object.entries(schema.properties ?? {})) {
+        assert(value.description?.trim(), key + ' 缺少字段说明')
+        descriptions(value)
+      }
+      for (const option of schema.anyOf ?? []) descriptions(option)
+      if (schema.items) descriptions(schema.items)
+    }
+    for (const id of ['image_generate', 'image_edit']) {
+      const schema = toolMap.get(id).inputSchema
+      descriptions(schema)
+      assert.equal(schema.additionalProperties, false)
+      assert.deepEqual(
+        schema.required,
+        id === 'image_edit' ? ['prompt', 'images'] : ['prompt'],
+      )
+      assert.deepEqual(schema.dependencies, {
+        width: ['height'],
+        height: ['width'],
+      })
+      for (const key of ['aspectRatio', 'resolution'])
+        assert.equal(schema.properties[key].default, 'auto')
+      assert.deepEqual(schema.properties.resolution.enum, ['auto', '1K', '2K'])
+      for (const key of ['width', 'height', 'count']) {
+        assert.equal(schema.properties[key].type, 'integer')
+        assert.equal(schema.properties[key].minimum, 1)
+        assert.equal(schema.properties[key].maximum, key === 'count' ? 1 : 4096)
+      }
+      assert.equal(schema.properties.count.default, 1)
+    }
     const imageSchema = toolMap.get('image_generate').inputSchema
     assert.match(
       toolMap.get('image_generate').description,
@@ -103,7 +133,7 @@ async function run(apiKey, configured) {
     assert.equal(imageSchema.properties.prompt.type, 'string')
     assert.deepEqual(imageSchema.required, ['prompt'])
     assert.equal(imageSchema.properties.count.const, 1)
-    assert.equal(imageSchema.properties.count.type, 'number')
+    assert.equal(imageSchema.properties.count.type, 'integer')
     assert.deepEqual(imageSchema.properties.aspectRatio.enum, [
       '1:1',
       '4:3',
@@ -113,6 +143,8 @@ async function run(apiKey, configured) {
       '2:3',
       '9:16',
       '2.35:1',
+      '21:9',
+      'auto',
     ])
     if (toolMap.has('article_compose')) {
       const articleSchema = toolMap.get('article_compose').inputSchema

@@ -1,4 +1,6 @@
 const messages = {
+  IMAGE_REFERENCE_FAILED:
+    '参考图下载失败。仅允许公网 HTTPS 图片直链，不接受内网地址、重定向或超限文件，未提交模型请求。',
   IMAGE_SIZE_CONFLICT:
     '指定的宽高与比例冲突，请确认以像素尺寸还是比例为准，尚未提交图片任务。',
   IMAGE_SIZE_LIMIT:

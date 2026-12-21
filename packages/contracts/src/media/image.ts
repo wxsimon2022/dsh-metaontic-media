@@ -1,8 +1,11 @@
 export type ImageRatio =
-  '1:1' | '4:3' | '3:2' | '16:9' | '3:4' | '2:3' | '9:16' | '2.35:1'
+  '1:1' | '4:3' | '3:2' | '16:9' | '3:4' | '2:3' | '9:16' | '2.35:1' | '21:9'
 export interface ImageGenerateInput {
   prompt: string
-  aspectRatio?: ImageRatio
+  aspectRatio?: ImageRatio | 'auto'
+  resolution?: 'auto' | '1K' | '2K'
+  width?: number
+  height?: number
   replace?: { articleId: string; slot: string; alt?: string }
   size?: string
   quality?: 'preview' | 'high'
@@ -26,13 +29,15 @@ export interface ImageGenerateInput {
     | 'landscape'
     | 'portrait'
 }
-export type ImageReference = { assetId: string } | { localPath: string }
+export type ImageReference =
+  { assetId: string } | { localPath: string } | { url: string }
 export interface ImageEditInput extends ImageGenerateInput {
   mode?: 'edit' | 'resize' | 'compress'
   maxBytes?: number
   images: ImageReference[]
 }
 export interface ImageAsset extends GeneratedImage {
+  fileSize: number
   id: string
   localPath: string
   rootId: string
@@ -81,6 +86,8 @@ export interface ArticleComposeResult {
   failedSlots: string[]
 }
 export interface ImageGenerateResult {
+  requestedCount: number
+  generatedCount: number
   images: ImageAsset[]
   modelSize?: string
   outputSize: string
@@ -92,6 +99,7 @@ export interface ImageGenerateResult {
   count: number
 }
 export interface ImageClient {
+  downloadReference?(url: string, limit: number): Promise<Uint8Array>
   generate(request: {
     prompt: string
     size: string

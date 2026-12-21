@@ -7,6 +7,8 @@ export function publicAddress(ip: string) {
   const [a, b, c] = ip.split('.').map(Number)
   return (
     /^\d+\.\d+\.\d+\.\d+$/.test(ip) &&
+    ip.split('.').every((part) => Number(part) <= 255) &&
+    ip !== '168.63.129.16' &&
     a > 0 &&
     a < 224 &&
     a !== 10 &&

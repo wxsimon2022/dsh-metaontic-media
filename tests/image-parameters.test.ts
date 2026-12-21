@@ -160,3 +160,20 @@ test('静态规则覆盖提示词不出图、文章三图、摄影风格及问�
   )
   expect(article).toContain('三张配图按文章内容分别表现')
 })
+
+test('21:9 使用 16:9 高档映射和实际本地宽幅输出', async () => {
+  const { service, generate, storage } = fixture()
+  const result = await service.generate({
+    prompt: '宽幅',
+    aspectRatio: '21:9',
+    resolution: '2K',
+  })
+  expect(generate.mock.calls[0][0]).toEqual({
+    prompt: '宽幅',
+    size: '2816x1584',
+    count: 1,
+  })
+  const file = Buffer.from((await storage.read(result.images[0].path))!)
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([2520, 1080])
+  expect(result.images[0].fileSize).toBe(file.length)
+})

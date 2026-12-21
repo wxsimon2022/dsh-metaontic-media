@@ -1,63 +1,65 @@
 {
   "image_generate": {
     "$schema": "http://json-schema.org/draft-07/schema#",
+    "dependencies": {
+      "width": ["height"],
+      "height": ["width"]
+    },
+    "description": "从零生成一张图片。仅 prompt 必填，用户未指定其他参数时自动选择。",
     "type": "object",
     "properties": {
-      "replace": {
-        "description": "指定当前实例的文章及插槽，仅替换该图，返回新文章",
-        "type": "object",
-        "properties": {
-          "articleId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
-          },
-          "slot": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
-          },
-          "alt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 240
-          }
-        },
-        "required": ["articleId", "slot"],
-        "additionalProperties": false
-      },
-      "size": {
-        "description": "用户指定的最终像素，如 1440×1440、1920*1080 或宽1920高1080，每边至多4096。勿再添加推断比例，不自动升档",
-        "type": "string",
-        "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
-      },
-      "quality": {
-        "description": "默认 preview；high 可能增加费用，需明确授权",
-        "type": "string",
-        "enum": ["preview", "high"]
-      },
-      "fit": {
-        "description": "精确输出默认等比补透明边，cover 中心裁切需授权",
-        "type": "string",
-        "enum": ["contain", "cover"]
-      },
       "prompt": {
-        "description": "将用户自然语言意图和明确的画面文字、风格整合到描述，无需用户编写技术提示词。Required visual description, 1–12000 characters. Describe the subject, setting, action, composition, shot, lighting, color, visual style, and any necessary constraints. Be concrete and visually specific.",
+        "description": "需要生成的图片画面描述，建议说明主体、场景、构图、视觉风格、光线、细节和必须显示的原文。Describe subject, setting, action, composition, style and lighting.",
         "type": "string",
         "minLength": 1,
         "maxLength": 12000
       },
       "aspectRatio": {
-        "description": "Optional image width-to-height ratio. Allowed values: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16, or 2.35:1 (local 2350x1000 output). Choose for the intended cover, article illustration, or portrait visual. Defaults to 16:9 for purpose=cover and 1:1 for general. Omit when size or scene already determines the ratio.",
+        "default": "auto",
+        "description": "图片宽高比，默认 auto。横屏视频、风景通常 16:9，竖屏视频 9:16，头像 1:1，小红书 3:4。21:9、2.35:1 通过本地处理。明确像素时不要附加推断比例。自动按用途选择。Defaults to 16:9 for cover and 1:1 for general.",
         "type": "string",
-        "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16", "2.35:1"]
+        "enum": [
+          "1:1",
+          "4:3",
+          "3:2",
+          "16:9",
+          "3:4",
+          "2:3",
+          "9:16",
+          "2.35:1",
+          "21:9",
+          "auto"
+        ]
+      },
+      "resolution": {
+        "default": "auto",
+        "description": "模型清晰度档位，仅在用户明确指定时设置。auto 默认标准档 1K，2K 可能额外收费，须获授权。具体像素取决于比例，不是最终文件尺寸。",
+        "type": "string",
+        "enum": ["auto", "1K", "2K"]
       },
       "count": {
-        "description": "Number of images to generate. Only 1 is supported and is the default. One authorized output per call. For an explicitly authorized set, plan distinct shots, stop on failure and never retry automatically.",
-        "type": "number",
-        "const": 1
+        "default": 1,
+        "const": 1,
+        "description": "生成图片数量，默认 1 张。Only 1 is supported per call. 渠道单次仅一张，用户明确要求且授权多张费用后才可逐张调用，失败即停。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1
+      },
+      "width": {
+        "description": "最终文件目标像素宽度，必须和 height 同时提供，仅在用户要求精确尺寸时设置。可能需要本地缩放或补边。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+      },
+      "height": {
+        "description": "最终文件目标像素高度，必须和 width 同时提供，仅在用户要求精确尺寸时设置。不要与明确比例冲突。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
       },
       "purpose": {
-        "description": "Defaults to general. 根据对话选场景，无需用户填写。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
+        "default": "general",
+        "description": "Defaults to general. 根据上下文选择图片用途，编辑优先继承底图。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
         "type": "string",
         "enum": [
           "cover",
@@ -77,6 +79,46 @@
           "landscape",
           "portrait"
         ]
+      },
+      "size": {
+        "description": "兼容旧版最终尺寸写法，如 1440x1440，每边 1–4096。优先使用 width 和 height，重复提供必须一致。",
+        "type": "string",
+        "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
+      },
+      "quality": {
+        "description": "兼容旧版清晰度，preview 对应 1K，high 对应需要费用授权的 2K。优先设置 resolution，不得冲突。",
+        "type": "string",
+        "enum": ["preview", "high"]
+      },
+      "fit": {
+        "description": "精确尺寸或本地调整时默认 contain 等比缩放补透明边。明确允许中心裁切才用 cover。",
+        "type": "string",
+        "enum": ["contain", "cover"]
+      },
+      "replace": {
+        "description": "仅替换已有文章中的一张图时填写，另存新文章。",
+        "type": "object",
+        "properties": {
+          "articleId": {
+            "description": "当前实例 article_compose 返回的文章 ID。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "slot": {
+            "description": "只替换此文章插槽，例如 cover。",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "alt": {
+            "description": "可选替代文本，省略则保留原说明。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": ["articleId", "slot"],
+        "additionalProperties": false
       }
     },
     "required": ["prompt"],
@@ -84,63 +126,65 @@
   },
   "image_edit": {
     "$schema": "http://json-schema.org/draft-07/schema#",
+    "dependencies": {
+      "width": ["height"],
+      "height": ["width"]
+    },
+    "description": "基于明确的图片编辑或参考创作。必须提供 prompt 和 images，绝不能降级为纯文生图。",
     "type": "object",
     "properties": {
-      "replace": {
-        "description": "指定当前实例的文章及插槽，仅替换该图，返回新文章",
-        "type": "object",
-        "properties": {
-          "articleId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
-          },
-          "slot": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
-          },
-          "alt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 240
-          }
-        },
-        "required": ["articleId", "slot"],
-        "additionalProperties": false
-      },
-      "size": {
-        "description": "用户指定的最终像素，如 1440×1440、1920*1080 或宽1920高1080，每边至多4096。勿再添加推断比例，不自动升档",
-        "type": "string",
-        "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
-      },
-      "quality": {
-        "description": "默认 preview；high 可能增加费用，需明确授权",
-        "type": "string",
-        "enum": ["preview", "high"]
-      },
-      "fit": {
-        "description": "精确输出默认等比补透明边，cover 中心裁切需授权",
-        "type": "string",
-        "enum": ["contain", "cover"]
-      },
       "prompt": {
-        "description": "写明修改区域、必须保持的特征和各图用途，禁止擅自整体重绘",
+        "description": "需要修改的区域、内容和目标效果。写明保持不变的人物、物体、服装、构图、背景与风格，多图时按序说明每张用途。",
         "type": "string",
         "minLength": 1,
         "maxLength": 12000
       },
       "aspectRatio": {
-        "description": "默认继承底图实际比例。仅当用户明确要求改变比例时填写，与 size 冲突时先询问",
+        "default": "auto",
+        "description": "图片宽高比，默认 auto。横屏视频、风景通常 16:9，竖屏视频 9:16，头像 1:1，小红书 3:4。21:9、2.35:1 通过本地处理。明确像素时不要附加推断比例。编辑时 auto 优先继承首张原图实际比例。",
         "type": "string",
-        "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16", "2.35:1"]
+        "enum": [
+          "1:1",
+          "4:3",
+          "3:2",
+          "16:9",
+          "3:4",
+          "2:3",
+          "9:16",
+          "2.35:1",
+          "21:9",
+          "auto"
+        ]
+      },
+      "resolution": {
+        "default": "auto",
+        "description": "模型清晰度档位，仅在用户明确指定时设置。auto 默认标准档 1K，2K 可能额外收费，须获授权。具体像素取决于比例，不是最终文件尺寸。",
+        "type": "string",
+        "enum": ["auto", "1K", "2K"]
       },
       "count": {
-        "description": "Number of images to generate. Only 1 is supported and is the default. One authorized output per call. For an explicitly authorized set, plan distinct shots, stop on failure and never retry automatically.",
-        "type": "number",
-        "const": 1
+        "default": 1,
+        "const": 1,
+        "description": "生成图片数量，默认 1 张。Only 1 is supported per call. 渠道单次仅一张，用户明确要求且授权多张费用后才可逐张调用，失败即停。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1
+      },
+      "width": {
+        "description": "最终文件目标像素宽度，必须和 height 同时提供，仅在用户要求精确尺寸时设置。可能需要本地缩放或补边。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+      },
+      "height": {
+        "description": "最终文件目标像素高度，必须和 width 同时提供，仅在用户要求精确尺寸时设置。不要与明确比例冲突。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
       },
       "purpose": {
-        "description": "Defaults to general. 根据对话选场景，无需用户填写。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
+        "default": "general",
+        "description": "Defaults to general. 根据上下文选择图片用途，编辑优先继承底图。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
         "type": "string",
         "enum": [
           "cover",
@@ -161,29 +205,59 @@
           "portrait"
         ]
       },
-      "mode": {
-        "description": "默认 edit 会上传指定图片并可能收费。仅改比例或尺寸选 resize，传 aspectRatio 或 size。仅压缩选 compress 加 maxBytes。两者单图本地完成，不传 quality，不改画面内容。",
+      "size": {
+        "description": "兼容旧版最终尺寸写法，如 1440x1440，每边 1–4096。优先使用 width 和 height，重复提供必须一致。",
         "type": "string",
-        "enum": ["edit", "resize", "compress"]
+        "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
       },
-      "maxBytes": {
-        "description": "仅本地压缩的字节上限。100KB 用 100000。保留像素尺寸，可能转换为 JPEG。",
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 25165824
+      "quality": {
+        "description": "兼容旧版清晰度，preview 对应 1K，high 对应需要费用授权的 2K。优先设置 resolution，不得冲突。",
+        "type": "string",
+        "enum": ["preview", "high"]
+      },
+      "fit": {
+        "description": "精确尺寸或本地调整时默认 contain 等比缩放补透明边。明确允许中心裁切才用 cover。",
+        "type": "string",
+        "enum": ["contain", "cover"]
+      },
+      "replace": {
+        "description": "仅替换已有文章中的一张图时填写，另存新文章。",
+        "type": "object",
+        "properties": {
+          "articleId": {
+            "description": "当前实例 article_compose 返回的文章 ID。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "slot": {
+            "description": "只替换此文章插槽，例如 cover。",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "alt": {
+            "description": "可选替代文本，省略则保留原说明。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": ["articleId", "slot"],
+        "additionalProperties": false
       },
       "images": {
-        "description": "按顺序，第一张是编辑底图，其余为已获授权的参考图，在 prompt 中注明用途",
+        "description": "编辑原图或有序创作参考图。第一张是底图，之后按顺序提供参考。优先使用之前结果的 assetId。最多四张，合计不超过 24 MiB。",
         "minItems": 1,
         "maxItems": 4,
         "type": "array",
         "items": {
+          "description": "每项只能指定一种来源，优先 assetId。",
           "anyOf": [
             {
               "type": "object",
               "properties": {
                 "assetId": {
-                  "description": "当前实例明确指定的素材编号，优先使用",
+                  "description": "优先使用本次进程中已明确选择的图片素材 ID。",
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
@@ -196,7 +270,7 @@
               "type": "object",
               "properties": {
                 "localPath": {
-                  "description": "用户授权放入输出根目录 imports 下的 PNG/JPEG 文件名，不接受任意路径或 URL",
+                  "description": "用户授权放入输出根目录 imports 下的单层 PNG 或 JPEG 文件名，例如 人物.png，禁止绝对路径或目录。",
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 160
@@ -204,9 +278,33 @@
               },
               "required": ["localPath"],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "description": "仅限用户明确授权下载与编辑的公网 HTTPS 图片直链。禁止内网、重定向、凭证和非默认端口。",
+                  "type": "string",
+                  "maxLength": 4096,
+                  "pattern": "^https:\\/\\/"
+                }
+              },
+              "required": ["url"],
+              "additionalProperties": false
             }
           ]
         }
+      },
+      "mode": {
+        "description": "默认 edit 上传参考图并可能收费。单图本地处理请选择 resize 调尺寸或 compress 压缩，只接受本地素材，不要指定清晰度。",
+        "type": "string",
+        "enum": ["edit", "resize", "compress"]
+      },
+      "maxBytes": {
+        "description": "仅本地压缩的目标字节上限，100KB 用 100000。保持像素尺寸，不透明图片可能转为 JPEG。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 25165824
       }
     },
     "required": ["prompt", "images"],
@@ -217,12 +315,13 @@
     "type": "object",
     "properties": {
       "image": {
+        "description": "选择一个本地来源，assetId 或 localPath 二选一。不下载网络图片。",
         "anyOf": [
           {
             "type": "object",
             "properties": {
               "assetId": {
-                "description": "当前实例明确指定的素材编号，优先使用",
+                "description": "优先使用本次进程中已明确选择的图片素材 ID。",
                 "type": "string",
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
@@ -235,7 +334,7 @@
             "type": "object",
             "properties": {
               "localPath": {
-                "description": "用户授权放入输出根目录 imports 下的 PNG/JPEG 文件名，不接受任意路径或 URL",
+                "description": "用户授权放入输出根目录 imports 下的单层 PNG 或 JPEG 文件名，例如 人物.png，禁止绝对路径或目录。",
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 160

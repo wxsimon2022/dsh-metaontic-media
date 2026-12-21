@@ -33,6 +33,7 @@ export const sizePattern =
 type Dimensions = { width: number; height: number }
 type ModelRatio = keyof typeof imageSizes
 function units(ratio: ImageRatio) {
+  if (ratio === '21:9') return [7, 3]
   if (ratio === '2.35:1') return [47, 20]
   return ratio.split(':').map(Number)
 }
@@ -45,12 +46,64 @@ function nearest(value: number) {
     distance(a) < distance(b) ? a : b,
   )
 }
+// 在业务边界消解 auto 和兼容字段。不得把 auto 或最终文件宽高直接交给渠道。
+export function normalizeInput<T extends ImageGenerateInput>(input: T) {
+  const { width, height, resolution = 'auto', aspectRatio, quality } = input
+  if (
+    !input.prompt?.trim() ||
+    input.prompt.trim().length > 12000 ||
+    (input.count !== undefined && input.count !== 1)
+  )
+    throw new MediaError('INVALID_ARGUMENT')
+  if (
+    !['auto', '1K', '2K'].includes(resolution) ||
+    (quality !== undefined && !['preview', 'high'].includes(quality))
+  )
+    throw new MediaError('INVALID_ARGUMENT')
+  if (
+    aspectRatio !== undefined &&
+    !['auto', '21:9', '2.35:1', ...Object.keys(imageSizes)].includes(
+      aspectRatio,
+    )
+  )
+    throw new MediaError('INVALID_ARGUMENT')
+  const tier =
+    resolution === 'auto' ? quality : resolution === '2K' ? 'high' : 'preview'
+  if (quality && quality !== tier) throw new MediaError('INVALID_ARGUMENT')
+  const ratio = aspectRatio === 'auto' ? undefined : aspectRatio
+  let size = input.size
+  if (width !== undefined || height !== undefined) {
+    if (
+      !width ||
+      !height ||
+      ![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 4096)
+    )
+      throw new MediaError('INVALID_ARGUMENT')
+    if (size !== undefined) {
+      const legacy = explicitSize({ prompt: input.prompt, size })
+      if (legacy?.width !== width || legacy.height !== height)
+        throw new MediaError('INVALID_ARGUMENT')
+    }
+    if (ratio) {
+      const [x, y] = units(ratio)
+      if (width * y !== height * x) throw new MediaError('INVALID_ARGUMENT')
+    }
+    size = width + 'x' + height
+  }
+  return {
+    ...input,
+    prompt: input.prompt.trim(),
+    size,
+    aspectRatio: ratio,
+    quality: tier,
+  }
+}
 export function explicitSize(input: ImageGenerateInput) {
   if (!input.size) return
   if (!sizePattern.test(input.size)) throw new MediaError('INVALID_ARGUMENT')
   const [width, height] = input.size.match(/\d+/g)!.map(Number)
   if (width > 4096 || height > 4096) throw new MediaError('IMAGE_SIZE_LIMIT')
-  if (input.aspectRatio) {
+  if (input.aspectRatio && input.aspectRatio !== 'auto') {
     const [x, y] = units(input.aspectRatio)
     if (width * y !== height * x) throw new MediaError('IMAGE_SIZE_CONFLICT')
   }
@@ -59,20 +112,26 @@ export function explicitSize(input: ImageGenerateInput) {
 
 // 本轮明确参数与明确沿用的历史参数由调用方按优先级合并。仅在两者缺失时继承底图。
 export function resolveParameters(
-  input: ImageGenerateInput,
+  raw: ImageGenerateInput,
   source?: Dimensions,
 ) {
+  const input = normalizeInput(raw)
   const target = explicitSize(input)
   const basis = target ?? source
   const purpose = input.purpose ?? 'general'
   const aspectRatio =
     input.aspectRatio ??
     (basis ? nearest(basis.width / basis.height) : sceneRatios[purpose])
-  const native = aspectRatio === '2.35:1' ? '16:9' : aspectRatio
+  const native =
+    aspectRatio === '2.35:1' || aspectRatio === '21:9' ? '16:9' : aspectRatio
   const modelSize = imageSizes[native][input.quality === 'high' ? 1 : 0]
   const output =
     target ??
-    (aspectRatio === '2.35:1' ? { width: 2350, height: 1000 } : undefined)
+    (aspectRatio === '2.35:1'
+      ? { width: 2350, height: 1000 }
+      : aspectRatio === '21:9'
+        ? { width: 2520, height: 1080 }
+        : undefined)
   if (input.fit && !output) throw new MediaError('INVALID_ARGUMENT')
   return { purpose, aspectRatio, modelSize, output }
 }
@@ -80,7 +139,8 @@ export function resolveParameters(
 export function resizeTarget(input: ImageGenerateInput, source: ImageAsset) {
   const target = explicitSize(input)
   if (target) return target
-  if (!input.aspectRatio) throw new MediaError('INVALID_ARGUMENT')
+  if (!input.aspectRatio || input.aspectRatio === 'auto')
+    throw new MediaError('INVALID_ARGUMENT')
   const [w, h] = units(input.aspectRatio)
   const factor =
     input.fit === 'cover'

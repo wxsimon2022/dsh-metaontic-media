@@ -50,6 +50,7 @@ function check(result) {
           'images',
           image.assetId + '.png',
         ),
+        fileSize: png.length,
         bytes: png.length,
         width: 512,
         height: 512,
@@ -61,6 +62,8 @@ function check(result) {
     modelSize: '512x512',
     outputSize: '512x512',
     aspectRatio: '3:4',
+    requestedCount: 1,
+    generatedCount: 1,
     count: 1,
     purpose: 'illustration',
   })
@@ -198,6 +201,76 @@ try {
     arguments: { ...args, size: '1440×1440', aspectRatio: '16:9' },
   })
   assert.equal(conflict.structuredContent.error.code, 'IMAGE_SIZE_CONFLICT')
+  for (const extra of [
+    { width: 1 },
+    { height: 40 },
+    { width: 1440, height: 1440, aspectRatio: '16:9' },
+    { width: 100, height: 100, size: '90x90' },
+    { width: 0, height: 1 },
+    { width: 4097, height: 1 },
+    { resolution: '2K', quality: 'preview' },
+    { aspectRatio: '5:4' },
+    { resolution: '4K' },
+    ...[0, -1, 1.5, 2, 5].map((count) => ({ count })),
+  ]) {
+    const rejected = await client.callTool({
+      name,
+      arguments: { prompt: '拒绝', ...extra },
+    })
+    assert.equal(
+      rejected.structuredContent.error.code,
+      'INVALID_ARGUMENT',
+      JSON.stringify(extra),
+    )
+  }
+  for (const images of [
+    undefined,
+    [],
+    [{}],
+    [{ ...image, localPath: 'a.png' }],
+    [{ ...image, url: 'https://example.org/p.png' }],
+  ]) {
+    const rejected = await client.callTool({
+      name: 'image_edit',
+      arguments: { prompt: '拒绝', images },
+    })
+    assert.equal(rejected.structuredContent.error.code, 'INVALID_ARGUMENT')
+  }
+  for (const options of [
+    {},
+    { aspectRatio: '16:9' },
+    { aspectRatio: '9:16', resolution: '1K' },
+    { aspectRatio: '16:9', resolution: '2K' },
+    { width: 1440, height: 1440, resolution: 'auto', aspectRatio: 'auto' },
+  ]) {
+    const reply = await client.callTool({
+      name,
+      arguments: { prompt: '测试', ...options },
+    })
+    assert.equal(reply.isError, false)
+    const { images, requestedCount, generatedCount } =
+      reply.structuredContent.data
+    assert.equal(requestedCount, 1)
+    assert.equal(generatedCount, images.length)
+    const bytes = readFileSync(images[0].localPath)
+    assert.equal(bytes.length, images[0].fileSize)
+    assert.equal(bytes.readUInt32BE(16), options.width ?? 512)
+    assert.equal(bytes.readUInt32BE(20), options.height ?? 512)
+  }
+  const previous = edited.structuredContent.data.images[0]
+  const continued = await client.callTool({
+    name: 'image_edit',
+    arguments: {
+      prompt: '保留主体',
+      images: [{ assetId: previous.assetId }],
+      aspectRatio: 'auto',
+    },
+  })
+  assert.equal(
+    continued.structuredContent.data.images[0].parentId,
+    previous.assetId,
+  )
+  assert.equal(continued.structuredContent.data.images[0].ratio, previous.ratio)
   assert.equal(reply.content.filter((item) => item.type === 'image').length, 1)
   assert.deepEqual(
     Buffer.from(

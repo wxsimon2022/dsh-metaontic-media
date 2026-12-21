@@ -32,7 +32,7 @@ globalThis.fetch = async (url, options) => {
     assert.deepEqual(JSON.parse(options.body), {
       model: 'doubao-seedream-5-0-pro-260628',
       prompt: JSON.parse(options.body).prompt,
-      ...(submitted === 2
+      ...([2, 8].includes(submitted)
         ? {
             image: [
               'data:image/png;base64,' +
@@ -45,7 +45,16 @@ globalThis.fetch = async (url, options) => {
             ],
           }
         : {}),
-      size: '864x1152',
+      size: [
+        '864x1152',
+        '864x1152',
+        '1024x1024',
+        '1424x800',
+        '800x1424',
+        '2816x1584',
+        '1024x1024',
+        '1024x1024',
+      ][submitted - 1],
       n: 1,
       response_format: 'url',
       watermark: false,

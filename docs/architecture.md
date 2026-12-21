@@ -82,7 +82,7 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 ## 公共图片生成
 
-平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循公共 Schema。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize、compress 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
+平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循 packages/tools/src/image/schema.ts 的唯一公共 Zod Schema。Core 解析 auto、resolution 和成对宽高，SDK 只向渠道提交明确允许的字段。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize、compress 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
 
 [服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。默认模型 doubao-seedream-5-0-pro-260628，DSH 也可选择 doubao-seedream-5-5-261028。未进行付费渠道实测。
 
@@ -107,7 +107,7 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 | doubao-seedream-5-0-pro-260628 | 默认     | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
 | doubao-seedream-5-5-261028     | DSH 可选 | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
 
-以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/shared/src/constants/api.ts 维护。quality 只选择 size，不向渠道发送同名字段。2.35:1 属于本地输出，使用 16:9 模型档。
+以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/shared/src/constants/api.ts 维护。quality 只选择 size，不向渠道发送同名字段。21:9 和 2.35:1 属于本地输出，使用 16:9 模型档。
 
 每个 ToolRegistry 维护独立素材索引、文章模板和请求去重状态。每次读图按指定 UUID 解析，编辑前核对摘要。文件与 ID 不覆盖；版本按同一根图的实际保存顺序递增，parentId 标记分支。文章只替换指定 slot 后另存。宿主没有稳定会话标识时只接受明确引用，不按时间猜目标。进程结束后索引失效。独立用户和项目使用独立实例和目录。
 

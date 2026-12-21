@@ -83,6 +83,33 @@ export function createImageClient(
   settings: () => Promise<{ config: ConfigProvider; model?: string }>,
 ): ImageClient {
   return {
+    async downloadReference(value, remaining) {
+      if (!URL.canParse(value) || value.length > 4096 || remaining <= 0)
+        throw new MediaError('INVALID_ARGUMENT')
+      const url = new URL(value)
+      if (
+        url.protocol !== 'https:' ||
+        url.username ||
+        url.password ||
+        url.port ||
+        url.hash ||
+        !url.hostname.includes('.') ||
+        /^[\d.]+$|\.(?:internal|local|localhost|lan|home)\.?$/i.test(
+          url.hostname,
+        )
+      )
+        throw new MediaError('INVALID_ARGUMENT')
+      // 参考图一律通过固定公网地址的下载器，不带模型凭证，不走模型取件的同源快捷路径。
+      try {
+        return await downloadArtifact(
+          url,
+          AbortSignal.timeout(45000),
+          Math.min(limit, remaining),
+        )
+      } catch {
+        throw new MediaError('IMAGE_REFERENCE_FAILED')
+      }
+    },
     async generate({ prompt, size, count, references }) {
       const { config, model = mediaModels.imageModel[0] } = await settings()
       const key = config.read().apiKey
