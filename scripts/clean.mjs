@@ -1,4 +1,4 @@
-import { existsSync, globSync, rmSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 const targets = {
@@ -11,9 +11,16 @@ if (target && target !== 'all' && !Object.hasOwn(targets, target))
   throw new Error('未知清理目标：' + target)
 
 const selected = target && target !== 'all' ? [target] : Object.keys(targets)
-for (const product of selected)
-  for (const path of targets[product])
-    if (existsSync(path)) rmSync(path, { recursive: true, force: true })
+for (const product of selected) {
+  for (const [index, path] of targets[product].entries()) {
+    if (!existsSync(path)) continue
+    if (index === 0 && (product === 'dsh' || product === 'workbuddy')) {
+      for (const entry of readdirSync(path))
+        if (entry !== '.gitkeep')
+          rmSync(join(path, entry), { recursive: true, force: true })
+    } else rmSync(path, { recursive: true, force: true })
+  }
+}
 
 if (!target || target === 'all')
   for (const path of globSync('packages/*/dist'))

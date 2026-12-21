@@ -23,7 +23,8 @@ assert.deepEqual(config.mcpServers['metaontic-ai'], {
   env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
 })
 const archive = resolve(
-  process.argv[3] ?? 'releases/mcp/metaontic-media-mcp-' + version + '.tgz',
+  process.argv[3] ??
+    'releases/' + version + '/mcp/metaontic-media-mcp-' + version + '.tgz',
 )
 const test = execFileSync(
   process.execPath,

@@ -30,7 +30,7 @@ writeFileSync(
   output,
   template.replace('__TOKEN_SCHEMA__', () => data),
 )
-const built = resolve('.preview/workbuddy/dist/connector')
+const built = resolve('dist/workbuddy/connector')
 console.log('项目', process.cwd())
 console.log('模拟预览（浏览器打开）', pathToFileURL(output).href)
 console.log(

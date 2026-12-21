@@ -6,42 +6,12 @@ import { version } from '../../package.json'
 import { copywriterBrand } from '../../packages/prompts/src/copywriter-brand'
 
 const { load } = createRequire(import.meta.url)('js-yaml')
-const zip = 'releases/workbuddy/metaontic-media-skill-' + version + '.zip'
-const tgz = 'releases/dsh/dsh-metaontic-media-' + version + '.tgz'
+const zip = 'releases/' + version + '/workbuddy/expert/metaontic-creator-' + version + '.zip'
+const tgz = 'releases/' + version + '/dsh/dsh-metaontic-media-' + version + '.tgz'
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { encoding: 'utf8' })
 const unpack = (name: string) => run('tar', '-xOzf', tgz, 'package/' + name)
-const skill = run('unzip', '-p', zip, 'SKILL.md')
-const [, header, fullBody] = skill.split(/^---$/m)
-
-const instructions = readFileSync(
-  'apps/workbuddy/skills/image-cli.md',
-  'utf8',
-).trim()
-const body = fullBody.slice(
-  fullBody.indexOf('## 软文写作'),
-  fullBody.indexOf('## 本机健康检查'),
-)
-test('写作技能含可选生图脚本，公共正文保持独立', () => {
-  expect(run('unzip', '-Z1', zip).trim().split('\n').sort()).toEqual([
-    'SKILL.md',
-    'assets/icon.svg',
-    'references/status.md',
-    'scripts/image-generate.mjs',
-    'scripts/index.mjs',
-  ])
-  expect(skill).toBe(readFileSync('dist/workbuddy/skill/SKILL.md', 'utf8'))
-  expect(load(header)).toMatchObject({
-    name: 'metaontic-media',
-    version,
-    display_name: 'MetaOntic媒体创作助手',
-  })
-  expect(fullBody.endsWith(instructions + '\n')).toBe(true)
-  expect(skill).not.toMatch(/\{\{|\$\{|<%/)
-  expect(body).not.toMatch(
-    /\{\{|\$\{|<%|https?:|API_KEY|\b(?:MCP|node|connector)\b/i,
-  )
-})
+const body = run('unzip', '-p', zip, 'skills/article-writing/SKILL.md')
 test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作预设并释放', () => {
   const pkg = JSON.parse(unpack('package.json'))
   expect(pkg.exports['./copywriter']).toBe('./copywriter.js')
@@ -197,8 +167,7 @@ test('图像规则涵盖要素、跨图连续性、无工具回退和可用地�
 })
 
 test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Skill CLI', () => {
-  const expert =
-    'releases/workbuddy/experts/metaontic-media-' + version + '.zip'
+  const expert = zip
   const entries = run('unzip', '-Z1', expert).trim().split('\n')
   const manifest = JSON.parse(
     run('unzip', '-p', expert, '.codebuddy-plugin/plugin.json'),

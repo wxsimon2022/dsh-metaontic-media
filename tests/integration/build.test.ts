@@ -53,27 +53,14 @@ test('提示词构建内容与源文件一致', () => {
   )
 })
 
-test('WorkBuddy 保留一个独立合并技能，SkillHub 正文一致', () => {
+test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部', () => {
   const { scripts, version } = JSON.parse(readFileSync('package.json', 'utf8'))
-  for (const action of ['build', 'pack', 'verify']) {
-    expect(scripts[action + ':workbuddy']).not.toContain(':connector')
-  }
-  const bodies = []
-  for (const prefix of [
-    'workbuddy/metaontic-media-skill',
-    'skillhub/metaontic-media',
-  ]) {
-    const skill = execFileSync(
-      'unzip',
-      ['-p', 'releases/' + prefix + '-' + version + '.zip', 'SKILL.md'],
-      { encoding: 'utf8' },
-    )
-    bodies.push(skill.split(/^---$/m)[2])
-    expect(skill).toContain('## 软文写作')
-    expect(skill).toContain('node scripts/index.mjs')
-    expect(skill).toContain('node scripts/image-generate.mjs')
-    expect(skill).not.toMatch(/连接器|connector|\bMCP\b/i)
-  }
-
-  expect(bodies[0]).toBe(bodies[1])
+  expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:connector')
+  expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:expert')
+  expect(Object.keys(scripts).some((key) => /skillhub|workbuddy:skill/.test(key))).toBe(false)
+  const expert = `releases/${version}/workbuddy/expert/metaontic-creator-${version}.zip`
+  const entries = execFileSync('unzip', ['-Z1', expert], { encoding: 'utf8' })
+  for (const skill of ['article-writing', 'image-creation', 'article-illustration'])
+    expect(entries).toContain(`skills/${skill}/SKILL.md`)
+  expect(execFileSync('unzip', ['-Z1', `releases/${version}/workbuddy/connector/metaontic-ai-${version}.zip`], { encoding: 'utf8' })).toContain('connector-meta.json')
 })

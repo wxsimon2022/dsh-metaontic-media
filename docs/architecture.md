@@ -60,7 +60,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 平台交付边界
 
-两个应用分别从源码和所需公共模块生成完整运行目录，再从各自目录生成独立安装包。公共模块由构建过程自动处理，运行时不得引用工作区源码。根目录 dist 与 releases 按平台隔离，现有模块内 dist 不代表完整平台交付物。详见[双端构建规范](build.md)。
+DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四个正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。正式归档统一放在 `releases/{version}`，详见[构建规范](build.md)与[发布手册](release.md)。
 
 ## 当前运行时
 
@@ -72,11 +72,11 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 发布单元
 
-私有根工作区 metaontic-media-workspace 负责工程编排与统一版本。公共 packages 保持私有。DSH 源目录保留防误发标志，构建后生成可独立分发的 dsh-metaontic-media 清单；apps/mcp 构建独立 npm 包 metaontic-media-mcp，内联公共运行时代码。WorkBuddy 清单保持 private，交付技能、专家和仅含元数据/Token 表单/npx 配置的 Connector ZIP。全部产物共享根版本，详见[版本管理](version.md)。
+私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。四个归档共享根版本，版本发布状态由 `release-manifest.json` 记录，详见[版本管理](version.md)。
 
 ## 媒体创作助手
 
-packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排版规则。DSH 通过独立 Cordis 子入口注册原生预设，使用宿主 dsh-persona 的 prefix，卸载时注销。WorkBuddy 与 SkillHub 将同一正文、健康检查和生图入口打入同一个媒体创作技能。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。
+packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排版规则。DSH 通过独立 Cordis 子入口注册原生预设，WorkBuddy Expert 由一个 Agent 和三个内部 Skill 组成。Skill 不是独立发布单元。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。
 
 配图规划和提示词由同一宿主模型生成。仅用户要求实际出图时使用宿主已暴露且获授权的生图能力，使用公共工具 image_generate。随后由公共 article_compose 根据运行期 assetId 解析文章标记，复制图片到文章独立目录并保存 Markdown 和离线 HTML。WorkBuddy MCP Adapter 将图片内容作为 MCP image block 返回；Markdown 相对路径和对话附件由不同通道处理。没有实际工具时交付方案和提示词并注明未生成。
 
@@ -102,6 +102,6 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 ## WorkBuddy 图文创作专家
 
-依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 metaontic-creator（MetaOntic自媒体助手，MetaOntic AI）采用一个 copywriter Agent 和 article-writing、image-creation、article-illustration 三个 Skill。统一品牌元数据由 packages/prompts 管理，DSH Agent 与 WorkBuddy Expert 构建时复用；技能公共正文仍与独立 WorkBuddy Skill 共用创作规则。技能与专家均独立打包。
+依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 `metaontic-creator`（MetaOntic自媒体助手，MetaOntic AI）采用一个 copywriter Agent 和 article-writing、image-creation、article-illustration 三个内部 Skill。统一品牌元数据由 packages/prompts 管理，DSH Agent 与 WorkBuddy Expert 构建时复用；三个 Skill 随 Expert 一起打包。
 
 Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值与 `connector-meta.json` 的 source 及 `mcp.json` 的 MCP Server 标识由构建校验。WorkBuddy 在召唤专家前引导连接，当前官方机制没有可选依赖字段。纯文章写作不调用模型连接测试；实际生图时仅调用当前会话中确认属于 MetaOntic AI Connector 的图片工具，无法用其他模型替代。Connector 的 stdio 配置由 WorkBuddy 注入 `METAONTIC_API_KEY`，并以 npx 启动 `metaontic-media-mcp`；服务只在工具执行时访问模型 API。
