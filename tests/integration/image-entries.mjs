@@ -34,9 +34,16 @@ function check(result) {
   )
   assert(!JSON.stringify(result).includes(key))
   assert(!JSON.stringify(result).includes(root))
+  const selection = {
+    model: 'doubao-seedream-5-0-pro-260628',
+    modelName: 'Seedream 5.0 Pro',
+    modelSource: 'system',
+  }
   assert.deepEqual(result.data, {
+    ...selection,
     images: [
       {
+        ...selection,
         assetId: image.assetId,
         mediaType: 'image',
         id: image.versionId,
@@ -114,6 +121,9 @@ for (const id of [
   'asset_history',
   'asset_get',
   'asset_restore',
+  'media_model_list',
+  'media_preferences_get',
+  'media_preferences_set',
 ])
   assert(tools.has(id))
 const target = { assetId: generated.data.images[0].assetId }
@@ -193,6 +203,9 @@ try {
     'asset_history',
     'asset_get',
     'asset_restore',
+    'media_model_list',
+    'media_preferences_get',
+    'media_preferences_set',
   ])
     assert.deepEqual(
       (await client.listTools()).tools.find((t) => t.name === id).inputSchema,

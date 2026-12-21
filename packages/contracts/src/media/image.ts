@@ -1,15 +1,14 @@
-import type {ModelSelection} from './models.js'
+import type { ModelSelection } from './models.js'
 import type { MediaGenerateInput, MediaReference } from './media-types.js'
 import type { ImageAsset } from './media-asset.js'
 export type { ImageAsset, GeneratedImage } from './media-asset.js'
-export type ImageResolution = '1K' | '2K'
-export type ImageRatio =
-  '1:1' | '4:3' | '3:2' | '16:9' | '3:4' | '2:3' | '9:16' | '2.35:1' | '21:9'
+import type { ImageRatio, ImageResolution } from './models.js'
+export type { ImageRatio, ImageResolution } from './models.js'
 export interface ImageGenerateInput extends MediaGenerateInput<
   ImageRatio,
   ImageResolution
 > {
-  model?:string
+  model?: string
   width?: number
   height?: number
   replace?: { articleId: string; slot: string; alt?: string }
@@ -94,7 +93,7 @@ export interface ImageGenerateResult extends Partial<ModelSelection> {
 export interface ImageClient {
   downloadReference?(url: string, limit: number): Promise<Uint8Array>
   generate(request: {
- model?:string
+    model?: string
     prompt: string
     size: string
     references?: Array<{ data: Uint8Array; mimeType: string }>

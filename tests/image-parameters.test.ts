@@ -179,6 +179,7 @@ test('21:9 使用 16:9 高档映射和实际本地宽幅输出', async () => {
   })
   expect(generate.mock.calls[0][0]).toEqual({
     prompt: '宽幅',
+    model: 'doubao-seedream-5-0-pro-260628',
     size: '2816x1584',
     count: 1,
   })

@@ -1,4 +1,8 @@
-import {resolveImageModel,checkImageOperation,checkImageSize} from './models.js'
+import {
+  resolveImageModel,
+  checkImageOperation,
+  checkImageSize,
+} from './models.js'
 import type {
   ImageAsset,
   ImageReference,
@@ -6,7 +10,8 @@ import type {
   ImageClient,
   ImageGenerateInput,
   ImageGenerateResult,
-  StorageProvider,PreferencesProvider,
+  StorageProvider,
+  PreferencesProvider,
 } from '@metaontic/media-contracts'
 import { MediaError, imageProfile, imageLimits } from '@metaontic/media-shared'
 
@@ -34,7 +39,8 @@ export class ImageService {
   constructor(
     private readonly client: ImageClient | undefined,
     private readonly storage: StorageProvider,
-    assets = new Map<string, ImageAsset>(),private readonly preferences?:PreferencesProvider,
+    assets = new Map<string, ImageAsset>(),
+    private readonly preferences?: PreferencesProvider,
   ) {
     this.versions = new ImageVersions(storage, assets)
   }
@@ -64,7 +70,8 @@ export class ImageService {
       return this.create(normalized, images)
     }
     if (
-      input.model!==undefined||images.some((r) => 'url' in r) ||
+      input.model !== undefined ||
+      images.some((r) => 'url' in r) ||
       quality ||
       images.length !== 1 ||
       (mode === 'compress'
@@ -249,7 +256,10 @@ export class ImageService {
       parentId: parent?.id ?? sourceId ?? null,
       ...(parameters
         ? {
-            model:parameters.model,modelName:parameters.modelName,modelSource:parameters.modelSource,parameters: {
+            model: parameters.model,
+            modelName: parameters.modelName,
+            modelSource: parameters.modelSource,
+            parameters: {
               ...parameters,
               outputSize: meta.width + 'x' + meta.height,
             },
@@ -274,8 +284,11 @@ export class ImageService {
   ): Promise<ImageGenerateResult> {
     const { prompt, fit = 'contain' } = input
     explicitSize(input)
-    const {entry,selected}=await resolveImageModel(this.preferences,input.model)
-    checkImageOperation(entry,refs.length)
+    const { entry, selected } = await resolveImageModel(
+      this.preferences,
+      input.model,
+    )
+    checkImageOperation(entry, refs.length)
     if (!this.client) throw new MediaError('CONFIG_MISSING')
     let parent: ImageAsset | undefined,
       total = 0
@@ -295,11 +308,13 @@ export class ImageService {
     const {
       purpose,
       aspectRatio,
-      modelSize: size,native,
+      modelSize: size,
+      native,
       output: target,
     } = resolveParameters(input, parent)
-    checkImageSize(entry,native,input.quality==='high'?'2K':'1K',size)
-    const bytes = await this.client.generate({model:selected.model,
+    checkImageSize(entry, native, input.quality === 'high' ? '2K' : '1K', size)
+    const bytes = await this.client.generate({
+      model: selected.model,
       prompt,
       size,
       count: 1,
@@ -308,7 +323,8 @@ export class ImageService {
     const meta = imageMetadata(bytes)
     if (meta.extension !== 'webp') await validatePixels(bytes)
     const original = meta
-    const parameters = {...selected,
+    const parameters = {
+      ...selected,
       requestedSize: input.size,
       requestedRatio: input.aspectRatio,
       requestedResolution: input.resolution,
@@ -316,7 +332,8 @@ export class ImageService {
       modelSize: meta.width + 'x' + meta.height,
       outputSize: meta.width + 'x' + meta.height,
     }
-    const result = {...selected,
+    const result = {
+      ...selected,
       purpose,
       aspectRatio,
       requestedCount: 1,

@@ -1,6 +1,6 @@
 # MCP 工具
 
-当前开发版仅包含下表九项工具。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
+当前开发版仅包含下表十二项工具。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
 
 以下工具由公共 `packages/tools` 注册，MCP Adapter 转换成标准 MCP `tools/list` 与 `tools/call`。全部工具参数均不接受 API Key。
 
@@ -10,8 +10,11 @@
 | ----------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | `media_health_check`    | `{}`                                                                           | 检查 MCP 平台、版本、Runtime 和本地密钥配置状态。不会访问网络，不验证密钥或账户余额。返回 platform、version、runtimeStatus、configured。                                                                    | 无                         |
 | `media_connection_test` | `{}`                                                                           | 仅在用户要求测试或排障时对 `/models` 发鉴权 GET；验证模型列表接口连通，不验证图片生成权限。返回结构化 success/code/message/httpStatus/models。                                                              | 不调用生图，不产生生图费用 |
-| `image_generate`        | `prompt` 必填；`aspectRatio`、`count`、`purpose` 可选                          | 仅在用户明确要求实际生成图片时调用。根据提示词生成并保存图片；`count` 仅支持 1，`purpose` 兼容 cover/illustration/general 及具体创作场景，返回素材引用和元数据；MCP 客户端同时尽可能收到标准 image 内容块。 | 可能产生费用               |
-| `image_edit`            | prompt、images 必填，其他见 Schema                                             | 按顺序参考、编辑或仅本地调整尺寸                                                                                                                                                                            | 模型编辑可能收费           |
+| `media_model_list`      | 可选 type、operation                                                           | 本地注册表，不验证账户权限                                                                                                                                                                                  | 免费                       |
+| `media_preferences_get` | {}                                                                             | 返回系统、用户、生效型号及来源                                                                                                                                                                              | 免费                       |
+| `media_preferences_set` | imageModel 必填                                                                | 展示名、别名或完整 ID，null 重置                                                                                                                                                                            | 免费                       |
+| `image_generate`        | `prompt` 必填；`aspectRatio`、`count`、`purpose`、`model` 可选                 | 仅在用户明确要求实际生成图片时调用。根据提示词生成并保存图片；`count` 仅支持 1，`purpose` 兼容 cover/illustration/general 及具体创作场景，返回素材引用和元数据；MCP 客户端同时尽可能收到标准 image 内容块。 | 可能产生费用               |
+| `image_edit`            | prompt、images 必填，model 可选，其他见 Schema                                 | 按顺序参考、编辑或仅本地调整尺寸                                                                                                                                                                            | 模型编辑可能收费           |
 | `image_inspect`         | image 必填                                                                     | 导入、元数据和版本历史，无视觉理解                                                                                                                                                                          | 免费                       |
 | `asset_history`         | assetId                                                                        | 查询当前版本、版本列表及父子关系                                                                                                                                                                            | 免费                       |
 | `asset_get`             | assetId、可选 versionId                                                        | 读取指定或当前图片                                                                                                                                                                                          | 免费                       |
@@ -100,3 +103,18 @@
 ## 图片位置和预览
 
 图片返回的 localPath 为输出根目录下的相对位置（images/文件名）。旧客户端若直接读取绝对路径，需先拼接配置的输出根目录。继续编辑请传 assetId，固定历史版本时加 versionId。输入 localPath 仍只用于授权的 imports 目录。每次最多预览前四项，原始字节合计不超过 8 MiB。预览缺失时查看 warning，已保存的素材可通过 asset_get 取回元数据。
+
+## 模型选择示例
+
+以下每行是独立的 tools/call 参数。最后两行涉及模型费用，须有创作授权。
+
+```jsonl
+{"name":"media_model_list","arguments":{"type":"image","operation":"edit"}}
+{"name":"media_preferences_get","arguments":{}}
+{"name":"media_preferences_set","arguments":{"imageModel":"Seedream 5.5"}}
+{"name":"media_preferences_set","arguments":{"imageModel":null}}
+{"name":"image_generate","arguments":{"prompt":"沙漠日出","model":"5.5"}}
+{"name":"image_edit","arguments":{"prompt":"只改背景","images":[{"assetId":"已有素材ID"}],"model":"Seedream 5.0 Pro"}}
+```
+
+model 仅本次有效。模型生成与模型编辑返回 model、modelName 和 modelSource（explicit、user、system），并随素材版本保存。免费本地操作不接收 model。名称不明、含混、停用或能力冲突时不提交。列表中 accountVisibility 为 unverified，不调用 GET /models。type 为 video 或 text 时当前返回空列表。偏好写入使用独立用户文件，凭证和服务地址无法通过此工具修改。

@@ -8,11 +8,17 @@ import {
 } from '@metaontic/media-tools'
 import { createConfig, errorCodes } from '@metaontic/media-shared'
 import { memoryStorage } from '../../apps/dsh/src/adapters/storage-adapter'
-test('九项公开工具的描述、输入契约和错误码与整改前一致', async () => {
+test('十二项公开工具描述、输入契约、返回字段和错误码', async () => {
   const baseline = JSON.parse(
     readFileSync('docs/mcp/tool-contract.json', 'utf8'),
   )
   const app = await createMediaApp({
+    preferences: {
+      async readImageModel() {
+        return null
+      },
+      async setImageModel() {},
+    },
     config: createConfig({}),
     storage: memoryStorage(),
     imageClient: {
@@ -36,6 +42,9 @@ test('九项公开工具的描述、输入契约和错误码与整改前一致',
       )
       return output.data
     }
+    await check('media_model_list')
+    await check('media_preferences_get')
+    await check('media_preferences_set', { imageModel: null })
     await check('media_health_check')
     expect(baseline.connectionStatuses).toContain(
       ((await check('media_connection_test')) as { code: string }).code,

@@ -8,6 +8,12 @@
     "description": "从零生成一张图片。仅 prompt 必填，用户未指定其他参数时自动选择。",
     "type": "object",
     "properties": {
+      "model": {
+        "description": "仅本次生成或模型编辑使用的图片模型名称、别名或完整 ID。通过 media_model_list 查询。不传则采用用户偏好或系统默认。不会保存，不用于本地缩放压缩。",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
       "prompt": {
         "description": "需要生成的图片画面描述，建议说明主体、场景、构图、视觉风格、光线、细节和必须显示的原文。Describe subject, setting, action, composition, style and lighting.",
         "type": "string",
@@ -133,6 +139,12 @@
     "description": "基于明确的图片编辑或参考创作。必须提供 prompt 和 images，绝不能降级为纯文生图。",
     "type": "object",
     "properties": {
+      "model": {
+        "description": "仅本次生成或模型编辑使用的图片模型名称、别名或完整 ID。通过 media_model_list 查询。不传则采用用户偏好或系统默认。不会保存，不用于本地缩放压缩。",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
       "prompt": {
         "description": "需要修改的区域、内容和目标效果。写明保持不变的人物、物体、服装、构图、背景与风格，多图时按序说明每张用途。",
         "type": "string",

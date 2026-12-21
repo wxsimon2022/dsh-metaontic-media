@@ -10,6 +10,9 @@
 | ----------------------- | -------------------------------------------------------------------------------- | -------------------- |
 | `media_health_check`    | 读取本地运行状态和密钥是否已配置；不访问网络                                     | 免费                 |
 | `media_connection_test` | 请求 `GET https://ai.bileego.com/v1/models` 检查鉴权与服务连通性；不验证生图权限 | 不发起图片生成       |
+| `media_model_list`      | 查询本地支持的图片模型及能力                                                     | 免费                 |
+| `media_preferences_get` | 查询当前默认图片模型及来源                                                       | 免费                 |
+| `media_preferences_set` | 设置或重置默认图片模型                                                           | 免费                 |
 | `image_generate`        | 生成一张图片并保存到本机，返回素材信息及 MCP image 内容块                        | 可能产生模型服务费用 |
 | `image_edit`            | 根据底图和有序参考图创作，保存新版本                                             | 可能产生模型服务费用 |
 | `image_inspect`         | 本地读取元数据、导入和查询历史，不理解画面                                       | 免费                 |
@@ -134,3 +137,9 @@ The project currently declares `UNLICENSED`; no open-source license is implied b
 ## 图片位置和预览
 
 图片返回的 localPath 为输出根目录下的相对位置（images/文件名）。旧客户端若直接读取绝对路径，需先拼接配置的输出根目录。继续编辑请传 assetId，固定历史版本时加 versionId。输入 localPath 仍只用于授权的 imports 目录。每次最多预览前四项，原始字节合计不超过 8 MiB。预览缺失时查看 warning，已保存的素材可通过 asset_get 取回元数据。
+
+## 选择图片模型
+
+默认使用 Seedream 5.0 Pro，也可选 Seedream 5.5。DSH 在插件设置中选择，WorkBuddy Connector 仍只填写 API Key。可以直接对助手说“支持哪些图片模型？”“现在用的是什么模型？”“以后默认使用 Seedream 5.5”“这次用 Seedream 5.0 Pro 画一张沙漠照片”或“恢复默认图片模型”。
+
+模型列表来自本地注册表，账户权限未验证。查询和保存不提交图片请求。独立 MCP 和同一系统用户下由 Connector 启动的 MCP 共用用户主目录下的 `.metaontic-media/preferences.json`，只保存偏好格式版本和模型 ID。DSH 单独使用宿主配置。请先检查客户端的 tools/list 是否有偏好工具，本地开发版与 npm 已发布版可能不同。

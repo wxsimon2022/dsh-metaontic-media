@@ -33,6 +33,8 @@ async function run(apiKey, configured) {
     cwd,
     env: {
       ...process.env,
+      HOME: cwd,
+      USERPROFILE: cwd,
       METAONTIC_API_KEY: apiKey,
       npm_config_cache: join(cwd, '.npm-cache'),
       NPM_CONFIG_CACHE: join(cwd, '.npm-cache'),
@@ -58,7 +60,7 @@ async function run(apiKey, configured) {
       tools.tools.map((tool) => tool.name).sort(),
       JSON.parse(
         process.env.MCP_EXPECTED_TOOLS ??
-          '["article_compose","asset_get","asset_history","asset_restore","image_edit","image_generate","image_inspect","media_connection_test","media_health_check"]',
+          '["article_compose","asset_get","asset_history","asset_restore","image_edit","image_generate","image_inspect","media_connection_test","media_health_check","media_model_list","media_preferences_get","media_preferences_set"]',
       ),
     )
     const readme = execFileSync('tar', ['-xOf', archive, 'package/README.md'], {
@@ -177,6 +179,26 @@ async function run(apiKey, configured) {
         /removes those markers/,
       )
     }
+    const preferences = async (name, args = {}) => {
+      const reply = await client.callTool({ name, arguments: args })
+      assert.equal(reply.isError, false)
+      return reply.structuredContent.data
+    }
+    assert.equal(
+      (await preferences('media_model_list', { type: 'image' })).models.length,
+      2,
+    )
+    assert.equal(
+      (await preferences('media_preferences_get')).modelSource,
+      configured ? 'user' : 'system',
+    )
+    const updated = await preferences('media_preferences_set', {
+      imageModel: configured ? null : 'Seedream 5.5',
+    })
+    assert.equal(
+      updated.modelName,
+      configured ? 'Seedream 5.0 Pro' : 'Seedream 5.5',
+    )
     const health = await client.callTool({
       name: 'media_health_check',
       arguments: {},

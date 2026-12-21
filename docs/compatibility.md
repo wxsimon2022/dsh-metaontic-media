@@ -49,3 +49,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 ## 架构整改回归
 
 基线 1f7d216 的 typecheck、lint、check:boundaries、test、verify 通过。回归覆盖 tests/settings.test.mjs 的凭证切换和旧配置，tests/presentation.test.ts 的多附件、读取失败和预算，tests/image-edit.test.ts 的版本重放及失败插槽，tests/contracts/architecture.test.ts 和 tests/integration/mcp-npx.mjs 的九工具契约。图片 localPath 现在相对于输出根目录，外部文件读取方须显式解析。DSH 附件与 WorkBuddy 客户端显示仍需在真实宿主验证，Mock 不代表渠道能力或账户权限。
+
+## 图片模型选择
+
+契约 v2 保留原九项工具，image_generate 和 image_edit 增加可选 model，新增 media_model_list、media_preferences_get 和 media_preferences_set。tests/model-preferences.test.ts 覆盖优先级、配置联动、并发、失败与 Mock 报文。npx 子进程以临时主目录验证重启读取和重置。解包检查 DSH、Expert 及内部图片技能。真实账户权限和宿主自然语言调用仍需单独验证。

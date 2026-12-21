@@ -1,3 +1,7 @@
+import { filePreferences } from '@metaontic/media-shared'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import * as fs from 'node:fs/promises'
 import { credentialsFrom } from '@metaontic/media-shared'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -24,6 +28,7 @@ import { storageAdapter } from './adapters/storage.js'
 export interface McpOptions {
   version: string
   env?: Readonly<Record<string, string | undefined>>
+  preferences?: import('@metaontic/media-contracts').PreferencesProvider
   storage?: StorageProvider
   logger?: Logger
 }
@@ -35,6 +40,7 @@ export async function createMcpServer(options: McpOptions) {
     storageAdapter((options.env ?? process.env).METAONTIC_OUTPUT_DIR)
   const credentials = credentialsFrom(config)
   const app = await createMediaApp({
+    preferences: options.preferences ?? filePreferences(homedir(), join, fs),
     credentials,
     client: { testConnection },
     imageClient: createImageClient(async () => ({ config, credentials })),

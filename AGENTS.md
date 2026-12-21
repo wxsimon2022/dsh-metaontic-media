@@ -33,5 +33,5 @@
 
 - 凭证通过 CredentialProvider 在请求时解析，独立账户缺失时禁止回退。配置按 schemaVersion 迁移，禁止把凭证、绝对存储路径或内部记录发给模型。
 - 公开工具共用 tools 的注册表、Schema 与结果转换，变更前后对照 docs/mcp/tool-contract.json。预览须限制数量和总字节，单项失败保留其他素材与警告。
-- 模型规格只在 contracts/src/media/models.ts 维护，core 不直接引用 SDK、宿主或 prompts。渠道请求尺寸和实际文件尺寸分别验证。
+- 模型规格只在 shared/src/constants/models.ts 维护，core 不直接引用 SDK、宿主或 prompts。渠道请求尺寸和实际文件尺寸分别验证。
 - 产品、设置、工具契约、图片、文章版本分别管理。配图引用固定到 slot、assetId 和 versionId，失败只补目标插槽。异步视频设计见 docs/architecture.md，未经实现验收不得注册。

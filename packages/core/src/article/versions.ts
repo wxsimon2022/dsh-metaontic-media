@@ -107,7 +107,12 @@ export async function createIllustration(
   const slot = template?.images.find((item) => item.slot === replace?.slot)
   const retry = replace && template?.failedSlots?.includes(replace.slot)
   if (replace && !slot && !retry) throw new MediaError('INVALID_ARGUMENT')
-  const service = new ImageService(ctx.imageClient, ctx.storage, ctx.assets,ctx.preferences)
+  const service = new ImageService(
+    ctx.imageClient,
+    ctx.storage,
+    ctx.assets,
+    ctx.preferences,
+  )
   const result =
     'images' in input
       ? await service.edit(input)

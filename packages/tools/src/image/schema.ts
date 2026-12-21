@@ -10,9 +10,13 @@ import {
 const dimensions = { dependencies: { width: ['height'], height: ['width'] } }
 const ratioHelp =
   '图片宽高比，默认 auto。横屏视频、风景通常 16:9，竖屏视频 9:16，头像 1:1，小红书 3:4。21:9、2.35:1 通过本地处理。明确像素时不要附加推断比例。'
-export const modelName=z.string().trim().min(1).max(128)
+export const modelName = z.string().trim().min(1).max(128)
 const base = z.strictObject({
- model:modelName.optional().describe('仅本次生成或模型编辑使用的图片模型名称、别名或完整 ID。通过 media_model_list 查询。不传则采用用户偏好或系统默认。不会保存，不用于本地缩放压缩。'),
+  model: modelName
+    .optional()
+    .describe(
+      '仅本次生成或模型编辑使用的图片模型名称、别名或完整 ID。通过 media_model_list 查询。不传则采用用户偏好或系统默认。不会保存，不用于本地缩放压缩。',
+    ),
   prompt: z
     .string()
     .trim()

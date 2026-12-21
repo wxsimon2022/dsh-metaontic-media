@@ -222,7 +222,13 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     skills: ['article-writing', 'image-creation', 'article-illustration'],
   })
   expect(agent).not.toContain(body.trim())
-  for (const tool of ['image_edit', 'image_inspect']) {
+  for (const tool of [
+    'image_edit',
+    'image_inspect',
+    'media_model_list',
+    'media_preferences_get',
+    'media_preferences_set',
+  ]) {
     expect(agent).toContain(tool)
     expect(body).toContain(tool)
     expect(

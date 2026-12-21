@@ -113,6 +113,9 @@ test('注册、异步执行、查询与注销', async () => {
     'asset_history',
     'asset_get',
     'asset_restore',
+    'media_model_list',
+    'media_preferences_get',
+    'media_preferences_set',
     'echo',
   ])
   expect(() => tools.register(tool)).toThrow(

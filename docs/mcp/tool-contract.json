@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tools": [
     {
       "name": "media_health_check",
@@ -33,6 +33,12 @@
         "description": "从零生成一张图片。仅 prompt 必填，用户未指定其他参数时自动选择。",
         "type": "object",
         "properties": {
+          "model": {
+            "description": "仅本次生成或模型编辑使用的图片模型名称、别名或完整 ID。通过 media_model_list 查询。不传则采用用户偏好或系统默认。不会保存，不用于本地缩放压缩。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
           "prompt": {
             "description": "需要生成的图片画面描述，建议说明主体、场景、构图、视觉风格、光线、细节和必须显示的原文。Describe subject, setting, action, composition, style and lighting.",
             "type": "string",
@@ -162,6 +168,12 @@
         "description": "基于明确的图片编辑或参考创作。必须提供 prompt 和 images，绝不能降级为纯文生图。",
         "type": "object",
         "properties": {
+          "model": {
+            "description": "仅本次生成或模型编辑使用的图片模型名称、别名或完整 ID。通过 media_model_list 查询。不传则采用用户偏好或系统默认。不会保存，不用于本地缩放压缩。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
           "prompt": {
             "description": "需要修改的区域、内容和目标效果。写明保持不变的人物、物体、服装、构图、背景与风格，多图时按序说明每张用途。",
             "type": "string",
@@ -522,6 +534,62 @@
         "required": ["versionId", "assetId"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "media_model_list",
+      "description": "免费查询本地支持的模型、操作、适配能力和默认模型。不联网，账户可见性未验证，不代表账户权限。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "按模型类型筛选，当前只有图片模型。",
+            "type": "string",
+            "enum": ["image", "video", "text"]
+          },
+          "operation": {
+            "description": "按图片生成 generate 或编辑 edit 筛选。",
+            "type": "string",
+            "enum": ["generate", "edit"]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_preferences_get",
+      "description": "免费读取当前图片模型展示名、系统默认、用户默认、生效型号和配置来源。不调用模型。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_preferences_set",
+      "description": "仅在用户明确要求长期设置或重置时保存默认图片模型。只影响未来调用，不生图、不修改凭证。仅本次使用请传图片工具 model。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "imageModel": {
+            "description": "明确要求长期使用的图片模型展示名、别名或完整 ID。传 null 恢复系统默认。",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["imageModel"],
+        "additionalProperties": false
+      }
     }
   ],
   "requiredResults": {
@@ -533,9 +601,16 @@
     "asset_history": "assetId currentVersionId versions",
     "asset_get": "images",
     "asset_restore": "images",
-    "article_compose": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath images failedSlots"
+    "article_compose": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath images failedSlots",
+    "media_model_list": "models systemDefault userDefault",
+    "media_preferences_get": "imageModel modelName modelSource effectiveModel userDefault systemDefault",
+    "media_preferences_set": "imageModel modelName modelSource effectiveModel userDefault systemDefault"
   },
   "errorCodes": [
+    "MODEL_UNKNOWN",
+    "MODEL_AMBIGUOUS",
+    "PREFERENCES_READ_FAILED",
+    "PREFERENCES_WRITE_FAILED",
     "IMAGE_REFERENCE_FAILED",
     "IMAGE_SIZE_CONFLICT",
     "IMAGE_SIZE_LIMIT",

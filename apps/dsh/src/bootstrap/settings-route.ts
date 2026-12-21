@@ -4,7 +4,7 @@ import {
 } from '../adapters/preferences.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { settingsAction, type Credentials } from '../adapters/credentials.js'
-import { settingsPath,defaults,migratePreferences } from '../settings.js'
+import { settingsPath, defaults, migratePreferences } from '../settings.js'
 
 interface Route {
   kind: 'exact'
@@ -98,20 +98,33 @@ export function apply(ctx: Host) {
       },
     }),
   )
-  async function saveImageModel(model:string|null){
- if(writing||!ctx.storage)throw Error('设置不可写')
- writing=true
- try{
- const db=await(unit??=openPreferences(ctx.storage))
- const previous=(await db.loadAll()).global
- const {value,message}=migratePreferences(previous)
- if(message)throw Error('配置无效')
- await db.setGlobal({...value,...previous,imageModel:model??defaults.imageModel,imageModelExplicit:model!==null})
- }finally{writing=false}
- }
- return {saveImageModel,preferences:async () => {
-    if (!ctx.storage) return
-    const db = await (unit ??= openPreferences(ctx.storage))
-    return (await db.loadAll()).global
-  }}
+  async function saveImageModel(model: string | null) {
+    if (writing || !ctx.storage) throw Error('设置不可写')
+    writing = true
+    try {
+      const db = await (unit ??= openPreferences(ctx.storage))
+      const previous = (await db.loadAll()).global
+      const { value, message } = migratePreferences(
+        previous ? { ...previous, imageModel: defaults.imageModel } : previous,
+      )
+      if (message) throw Error('配置无效')
+      await db.setGlobal({
+        ...value,
+        ...previous,
+        schemaVersion: defaults.schemaVersion,
+        imageModel: model ?? defaults.imageModel,
+        imageModelExplicit: model !== null,
+      })
+    } finally {
+      writing = false
+    }
+  }
+  return {
+    saveImageModel,
+    preferences: async () => {
+      if (!ctx.storage) return
+      const db = await (unit ??= openPreferences(ctx.storage))
+      return (await db.loadAll()).global
+    },
+  }
 }

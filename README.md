@@ -120,3 +120,9 @@ AI 生成内容可能存在错误。发布文章、宣传文案或图片前，�
 ## 图片位置和预览
 
 图片返回的 localPath 为输出根目录下的相对位置（images/文件名）。旧客户端若直接读取绝对路径，需先拼接配置的输出根目录。继续编辑请传 assetId，固定历史版本时加 versionId。输入 localPath 仍只用于授权的 imports 目录。每次最多预览前四项，原始字节合计不超过 8 MiB。预览缺失时查看 warning，已保存的素材可通过 asset_get 取回元数据。
+
+## 选择图片模型
+
+默认使用 Seedream 5.0 Pro，也可选 Seedream 5.5。DSH 在插件设置中选择，WorkBuddy Connector 仍只填写 API Key。可以直接对助手说“支持哪些图片模型？”“现在用的是什么模型？”“以后默认使用 Seedream 5.5”“这次用 Seedream 5.0 Pro 画一张沙漠照片”或“恢复默认图片模型”。
+
+模型列表来自本地注册表，账户权限未验证。查询和保存不提交图片请求。独立 MCP 和同一系统用户下由 Connector 启动的 MCP 共用用户主目录下的 `.metaontic-media/preferences.json`，只保存偏好格式版本和模型 ID。DSH 单独使用宿主配置。请先检查客户端的 tools/list 是否有偏好工具，本地开发版与 npm 已发布版可能不同。

@@ -1,12 +1,27 @@
-import type {MediaModelCapabilities,ImageRatio,ImageResolution,ImageModelDefinition} from '@metaontic/media-contracts'
-const definitions=[
-{id:'doubao-seedream-5-0-pro-260628',displayName:'Seedream 5.0 Pro',aliases:['5.0 Pro','5.0','Seedream 5.0','豆包 5.0 Pro','Seedream'],enabled:true},
-{id:'doubao-seedream-5-5-261028',displayName:'Seedream 5.5',aliases:['5.5','豆包 5.5','Seedream'],enabled:true}
+import type {
+  MediaModelCapabilities,
+  ImageRatio,
+  ImageResolution,
+  ImageModelDefinition,
+} from '@metaontic/media-contracts'
+const definitions = [
+  {
+    id: 'doubao-seedream-5-0-pro-260628',
+    displayName: 'Seedream 5.0 Pro',
+    aliases: ['5.0 Pro', '5.0', 'Seedream 5.0', '豆包 5.0 Pro', 'Seedream'],
+    enabled: true,
+  },
+  {
+    id: 'doubao-seedream-5-5-261028',
+    displayName: 'Seedream 5.5',
+    aliases: ['5.5', '豆包 5.5', 'Seedream'],
+    enabled: true,
+  },
 ] as const
 // 固定候选用于离线展示，模型是否可用仍由服务端决定。
 export const mediaModels = {
   model: ['doubao-seedance-2-0-mini-260615', 'doubao-seedance-2-0-fast-260128'],
-  imageModel: definitions.map(d=>d.id),
+  imageModel: definitions.map((d) => d.id),
   textModel: [
     'deepseek v4.1 flash',
     'deepseekv4pro',
@@ -85,4 +100,11 @@ export const imageCapabilities = Object.fromEntries(
   ]),
 )
 
-export const imageRegistry:readonly ImageModelDefinition[]=definitions.map(d=>({...d,type:'image',operations:imageCapabilities[d.id].operations,capabilities:imageCapabilities[d.id]}))
+export const imageRegistry: readonly ImageModelDefinition[] = definitions.map(
+  (d) => ({
+    ...d,
+    type: 'image',
+    operations: imageCapabilities[d.id].operations,
+    capabilities: imageCapabilities[d.id],
+  }),
+)

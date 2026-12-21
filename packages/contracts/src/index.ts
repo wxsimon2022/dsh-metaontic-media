@@ -72,7 +72,7 @@ export interface Platform {
   version: string
 }
 export interface RuntimeContext {
- preferences?:import('./media/models.js').PreferencesProvider
+  preferences?: import('./media/models.js').PreferencesProvider
   credentials?: CredentialProvider
   imageClient?: ImageClient
   client?: ConnectionClient
