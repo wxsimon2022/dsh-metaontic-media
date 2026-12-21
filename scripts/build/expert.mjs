@@ -42,6 +42,24 @@ export const expertFiles = [
   ...skillSpecs.map((skill) => 'skills/' + skill.name + '/SKILL.md'),
 ].sort()
 
+export function readConnectorIdentity() {
+  const meta = JSON.parse(
+    readFileSync(
+      join(root, 'apps/workbuddy/connector/connector-meta.json'),
+      'utf8',
+    ),
+  )
+  const connection = JSON.parse(
+    readFileSync(join(root, 'apps/workbuddy/connector/mcp.json'), 'utf8'),
+  )
+  assert.equal(typeof meta.source, 'string', 'Connector source 缺失')
+  assert(
+    Object.hasOwn(connection.mcpServers, meta.source),
+    'MCP Server 标识与 Connector source 不一致',
+  )
+  return { source: meta.source, mcpServer: meta.source }
+}
+
 function renderSkill(template, prompt, version) {
   assert(template.split('{{PROMPT}}').length === 2, '技能提示词插槽必须唯一')
   assert(!template.includes('{{VERSION}}') || version, '技能缺少版本')
@@ -63,6 +81,8 @@ export async function buildExpert(output = expertDist) {
   const plugin = JSON.parse(readFileSync(join(source, pluginFile), 'utf8'))
   plugin.version = metadata('workbuddy').version
   assert.deepEqual(plugin.skills, skillPaths, 'Expert 技能目录声明不一致')
+  const connector = readConnectorIdentity()
+  assert.deepEqual(plugin.dependencies, { connectors: [connector.source] })
   const agent = readFileSync(join(source, agentFile), 'utf8')
   const agentMatch = /^---\r?\n([\s\S]+?)\r?\n---\r?\n/.exec(agent)
   assert(agentMatch, 'Agent frontmatter 缺失')
