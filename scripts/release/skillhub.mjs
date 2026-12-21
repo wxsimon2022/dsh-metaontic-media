@@ -14,13 +14,17 @@ import { join } from 'node:path'
 import { dump, load } from 'js-yaml'
 import { skillDist, skillFiles, validateSkill } from '../build/skill.mjs'
 
-// 两个渠道只转换上传元数据，正文和可执行脚本共用已验证的构建结果。
+// SkillHub 使用独立的 slug/displayName frontmatter；正文和脚本仍复用已验证构建结果。
 const text = readFileSync(join(skillDist, 'SKILL.md'), 'utf8')
 const { name, description, ...metadata } = validateSkill(text)
 const body = text.slice(text.indexOf('\n---\n') + 5)
+const slug = name
+const displayName = `${metadata.display_name} / ${metadata.display_name_en}`
+const summary = `${metadata.description_zh} ${metadata.description_en}`
+const skillhubMetadata = { slug, displayName, version: metadata.version, summary }
 const doc =
   '---\n' +
-  dump({ name, description, metadata }, { lineWidth: -1 }) +
+  dump(skillhubMetadata, { lineWidth: -1 }) +
   '---\n' +
   body
 const temp = mkdtempSync(join(tmpdir(), 'media-skillhub-'))
@@ -46,11 +50,7 @@ try {
       execFileSync('unzip', ['-p', archive, file]),
       readFileSync(join(temp, file)),
     )
-  assert.deepEqual(load(doc.split(/^---$/m)[1]), {
-    name,
-    description,
-    metadata,
-  })
+  assert.deepEqual(load(doc.split(/^---$/m)[1]), skillhubMetadata)
   mkdirSync('releases/skillhub', { recursive: true })
   for (const entry of readdirSync('releases/skillhub', { withFileTypes: true }))
     if (entry.isFile() && /^metaontic-media-.*\.zip$/.test(entry.name))

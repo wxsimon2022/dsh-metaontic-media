@@ -67,7 +67,7 @@ DSH 从平台清单构建 npm 包。MCP 应用从 apps/mcp 构建为独立 ESM n
 
 ## 合并技能
 
-DSH 保留 copywriter 预设标识。WorkBuddy 通过 `pnpm build:workbuddy`、`pnpm pack:workbuddy` 和 `pnpm verify:workbuddy` 交付一个媒体创作助手，原 copywriter 命令作为兼容别名。随后使用 `pnpm pack:skillhub` 生成 releases/skillhub/metaontic-media-{version}.zip，仅转换渠道元数据。正文和脚本一致，纯写作无需 Node.js。
+DSH 保留 copywriter 预设标识。WorkBuddy 通过 `pnpm build:workbuddy`、`pnpm pack:workbuddy` 和 `pnpm verify:workbuddy` 交付一个媒体创作助手，原 copywriter 命令作为兼容别名。随后使用 `pnpm pack:skillhub` 生成 `releases/skillhub/metaontic-media-{version}.zip`，将元数据转换为 SkillHub frontmatter 的 `slug`、`displayName`、`version` 和 `summary`，正文和脚本与 WorkBuddy Skill 一致。SkillHub 页面只有一个显示名称字段，打包名称合并中英文；图标/头像须在发布页选择或上传，ZIP/CLI 不会自动设置头像。纯写作无需 Node.js。
 
 ## WorkBuddy 分目标操作
 
