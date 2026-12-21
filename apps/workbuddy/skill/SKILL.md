@@ -21,6 +21,6 @@ description: MetaOntic媒体创作助手。用于软文写作、产品推广、�
 
 1. 在技能根目录运行 `node scripts/index.mjs`，需要 Node.js 22。脚本直接调用 `media_health_check`。
 2. 读取 JSON 结果，报告平台、版本、运行状态和凭证配置情况。状态含义见[状态说明](references/status.md)。
-3. 若显示 `unconfigured`，说明尚未配置凭证。请通过 WorkBuddy 中 MetaOntic AI Connector 的官方连接流程配置凭证，不要引导用户手动设置环境变量，也不要在聊天中索取或显示密钥。
+3. 若显示 `unconfigured`，说明尚未配置凭证。报告当前状态并停止依赖凭证的操作，不在对话中索取、显示或引导手动配置密钥。
 
 脚本无法启动时检查 Node.js 版本和脚本路径。调用失败时只报告安全错误码和简短说明，不输出环境变量或原始日志，不推测远端服务、额度或模型可用性。
