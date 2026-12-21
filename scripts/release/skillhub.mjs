@@ -16,17 +16,18 @@ import { skillDist, skillFiles, validateSkill } from '../build/skill.mjs'
 
 // SkillHub 使用独立的 slug/displayName frontmatter；正文和脚本仍复用已验证构建结果。
 const text = readFileSync(join(skillDist, 'SKILL.md'), 'utf8')
-const { name, description, ...metadata } = validateSkill(text)
+const { name, ...metadata } = validateSkill(text)
 const body = text.slice(text.indexOf('\n---\n') + 5)
 const slug = name
 const displayName = `${metadata.display_name} / ${metadata.display_name_en}`
 const summary = `${metadata.description_zh} ${metadata.description_en}`
-const skillhubMetadata = { slug, displayName, version: metadata.version, summary }
-const doc =
-  '---\n' +
-  dump(skillhubMetadata, { lineWidth: -1 }) +
-  '---\n' +
-  body
+const skillhubMetadata = {
+  slug,
+  displayName,
+  version: metadata.version,
+  summary,
+}
+const doc = '---\n' + dump(skillhubMetadata, { lineWidth: -1 }) + '---\n' + body
 const temp = mkdtempSync(join(tmpdir(), 'media-skillhub-'))
 try {
   for (const file of skillFiles) {
