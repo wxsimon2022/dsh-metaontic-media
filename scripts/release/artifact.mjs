@@ -20,7 +20,7 @@ assert(['pack', 'verify', 'publish'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
 const dist = resolve(dsh ? 'dist/dsh' : '.preview/workbuddy/dist/connector')
-const out = resolve(dsh ? 'releases/dsh' : '.preview/workbuddy/test-packages')
+const out = resolve(dsh ? 'releases/dsh' : 'releases/workbuddy/connectors')
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
   : 'metaontic-media-connector-' + pkg.version + '.zip'
@@ -84,10 +84,20 @@ function checkDist() {
         meta.auth_mode === 'token' &&
         meta.source === 'metaontic-ai',
     )
-    assert(read('icon.svg').includes('<svg'))
-    const { fields } = JSON.parse(read('token-schema.json'))
+    const icon = readFileSync(join(dist, 'icon.png'))
     assert(
-      fields.length === 1 &&
+      icon.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+        icon.readUInt32BE(16) === 512 &&
+        icon.readUInt32BE(20) === 512 &&
+        icon.length < 500000,
+      'Connector PNG 图标无效',
+    )
+    const tokenSchema = JSON.parse(read('token-schema.json'))
+    const { fields } = tokenSchema
+    assert(
+      tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=VzYr' &&
+        tokenSchema.docLabel === 'MetaOntic AI 官网及获取 API Key' &&
+        fields.length === 1 &&
         fields[0].type === 'password' &&
         fields[0].key === 'METAONTIC_API_KEY' &&
         fields[0].required === true &&

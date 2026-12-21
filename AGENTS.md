@@ -19,5 +19,6 @@
 6. 功能变更补测试。代码修改后执行相关检查、构建和测试，报告失败与未验证项。不得降低检查标准，不得把检查、分析或设计当成功能交付，不得把模拟测试当成真实环境验证。
 7. 项目说明用中文，注释重点解释设计原因与复杂逻辑。未经明确要求禁止提交、推送或发布。
 8. 构建、打包和清理遵守[双端构建规范](docs/build.md)。单端操作不得影响另一端。禁止手改产物或提交生成内容，仅保留指定 .gitkeep。规划命令不得当作已实现功能。
-9. 根工作区 metaontic-media-workspace、公共包和 WorkBuddy 保持私有。DSH 仅从 dist/dsh 打包，禁止从根目录或应用源码目录直接发布。真实发布须另获授权，核对唯一已验证 tgz、SHA-512 及 Git 提交，并按 DSH 技能执行镜像同步与核验。
-10. 按[版本规范](docs/version.md)仅从根 package.json 读取统一版本。禁止手工分别维护模块版本，使用 pnpm version:sync 同步，构建和打包前必须执行 pnpm version:check。不发版不递增版本号，日常打包沿用当前版本。仅在用户明确要求正式发版时，于构建发布包前执行一次 pnpm version:bump，同次发版的双端打包、重打包和重试不再递增。禁止普通 npm version patch、隐式升级、自动提交或打标签。
+9. 每次构建或打包前，先执行 `nvm use 22`，并确认 `node -v` 为 22.x、`pnpm -v` 为 10.20.0。非交互终端先加载 nvm；版本不符时停止，禁止在其他 Node 主版本下继续生成产物。
+10. 根工作区 metaontic-media-workspace、公共包和 WorkBuddy 保持私有。DSH 仅从 dist/dsh 打包，禁止从根目录或应用源码目录直接发布。真实发布须另获授权，核对唯一已验证 tgz、SHA-512 及 Git 提交，并按 DSH 技能执行镜像同步与核验。
+11. 按[版本规范](docs/version.md)仅从根 package.json 读取统一版本。禁止手工分别维护模块版本，使用 pnpm version:sync 同步，构建和打包前必须执行 pnpm version:check。不发版不递增版本号，日常打包沿用当前版本。仅在用户明确要求正式发版时，于构建发布包前执行一次 pnpm version:bump，同次发版的双端打包、重打包和重试不再递增。禁止普通 npm version patch、隐式升级、自动提交或打标签。

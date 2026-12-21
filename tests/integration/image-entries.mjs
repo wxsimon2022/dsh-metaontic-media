@@ -69,7 +69,7 @@ for (const prefix of [
   execFileSync('unzip', [
     '-q',
     (prefix.endsWith('connector')
-      ? '.preview/workbuddy/test-packages/'
+      ? 'releases/workbuddy/connectors/'
       : prefix === 'metaontic-media'
         ? 'releases/skillhub/'
         : prefix === 'metaontic-creator'

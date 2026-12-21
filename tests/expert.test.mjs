@@ -34,6 +34,12 @@ function check(changes = {}) {
   )
 }
 test('专家无需连接器即可加载公共规则和媒体技能', () => check())
+test('专家实际生图仅允许使用 MetaOntic AI Connector 工具', () => {
+  expect(agent).toContain(
+    '必须调用 WorkBuddy Connector `metaontic-ai` 提供的 `image_generate` 工具',
+  )
+  expect(agent).toContain('禁止调用随附 Skill 的本地脚本')
+})
 test.each([
   { author: {} },
   { displayDescription: { zh: '过短', en: 'Too short' } },

@@ -164,7 +164,7 @@ if (buddy && target === 'connector') {
     ) + '\n',
   )
   copyFileSync('connector/token-schema.json', join(output, 'token-schema.json'))
-  copyFileSync('assets/icon.svg', join(output, 'icon.svg'))
+  copyFileSync('connector/icon.png', join(output, 'icon.png'))
   const { build } = await import('esbuild')
   await build({
     entryPoints: ['src/mcp/index.ts'],

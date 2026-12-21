@@ -6,6 +6,8 @@
 
 依据[开放平台 Connector 规范](https://open.workbuddy.cn/docs/connector)、[客户端连接器指南](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector)和[技能管理指南](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)核对。
 
+Connector `connector-meta.json` 的官方字段没有开发者名称或官网链接字段；官网入口通过官方支持的 `token-schema.json` `docUrl` 展示在凭证表单中，当前链接至 MetaOntic AI 注册页，标签为“MetaOntic AI 官网及获取 API Key”。
+
 | 问题         | 核对结果                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------- |
 | 本地安装     | 客户端支持自定义 MCP，开放平台支持 stdio。未查到直接安装完整本地 Connector 目录的公开步骤。 |

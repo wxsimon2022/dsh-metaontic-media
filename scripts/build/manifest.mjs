@@ -77,7 +77,7 @@ export function manifest(platform) {
             'index.js',
             'connector-meta.json',
             'token-schema.json',
-            'icon.svg',
+            'icon.png',
             'mcp.json',
             'mcp.mjs',
           ],
