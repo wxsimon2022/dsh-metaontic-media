@@ -84,7 +84,7 @@ for (const manifest of globSync([
         return
       }
       if (
-        dir === 'apps/workbuddy' &&
+        dir.startsWith('apps/') &&
         path.startsWith('@modelcontextprotocol/sdk/') &&
         pkg.dependencies?.['@modelcontextprotocol/sdk']
       )

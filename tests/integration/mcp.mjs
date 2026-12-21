@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { version } from '../../package.json' with { type: 'json' }
+import project from '../../package.json' with { type: 'json' }
+
+const { version } = project
 
 const connectorDir = resolve(process.argv[2])
 assert(connectorDir)
