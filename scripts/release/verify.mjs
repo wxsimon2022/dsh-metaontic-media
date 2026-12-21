@@ -7,7 +7,10 @@ import { readReleaseManifest } from './manifest.mjs'
 const manifest = readReleaseManifest()
 assert(manifest, '当前版本没有发布清单')
 assert.equal(manifest.version, projectVersion)
+const stateFile = join(releaseDir, 'release-status.json')
+const targets = existsSync(stateFile) ? read(stateFile).targets : undefined
 for (const [key, path] of Object.entries(artifactPaths)) {
+  if (targets && !targets.includes(key)) continue
   assert(existsSync(path), `缺少产物 ${path}`)
   const digest = createHash('sha512').update(readFileSync(path)).digest()
   const record = manifest.artifacts[key]
@@ -27,6 +30,7 @@ if (remoteChecks) {
     ['mcp', 'metaontic-media-mcp'],
     ['dsh', 'dsh-metaontic-media'],
   ]) {
+    if (targets && !targets.includes(key)) continue
     const response = await fetch(
       `https://registry.npmjs.org/${encodeURIComponent(name)}/${projectVersion}`,
     )
@@ -41,7 +45,7 @@ if (remoteChecks) {
   }
 }
 console.log(
-  '发布清单及本地四个归档验证通过' +
+  '发布清单及本次目标归档验证通过' +
     (remoteChecks ? '；包含 npm 远程只读检查' : ''),
 )
 

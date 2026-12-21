@@ -47,13 +47,11 @@ export function seal(dir, state) {
   const file = join(dir, 'manifest.json')
   const legacy = read(join(dir, 'release-manifest.json'))
   assert.equal(legacy.version, state.targetVersion)
-  assert.equal(legacy.mcpDependencyVersion, state.targetVersion)
-  assert.deepEqual(Object.keys(legacy.artifacts).sort(), [
-    'connector',
-    'dsh',
-    'expert',
-    'mcp',
-  ])
+  assert.equal(legacy.mcpDependencyVersion, 'latest')
+  assert.deepEqual(
+    Object.keys(legacy.artifacts).sort(),
+    state.targets?.slice().sort() ?? ['connector', 'dsh', 'expert', 'mcp'],
+  )
   const manifest = {
     ...legacy,
     gitTag: 'v' + legacy.version,
@@ -89,7 +87,10 @@ export function validate(dir, state) {
   const manifest = read(join(dir, 'manifest.json'))
   const legacy = read(join(dir, 'release-manifest.json'))
   assert.equal(manifest.version, state.targetVersion)
-  assert.equal(manifest.mcpDependencyVersion, state.targetVersion)
+  assert.equal(
+    manifest.mcpDependencyVersion,
+    state.connectorChannel ?? state.targetVersion,
+  )
   assert.equal(manifest.gitTag, 'v' + state.targetVersion)
   assert.equal(manifest.gitCommit, state.commit ?? state.base)
   assert.equal(sha(join(dir, 'checksums.sha256')), state.checksum)
@@ -98,7 +99,12 @@ export function validate(dir, state) {
     sums(manifest),
   )
   assert.equal(sha(join(dir, 'CHANGELOG.md')), state.changelog)
-  for (const k of ['mcp', 'dsh', 'connector', 'expert']) {
+  const targets = state.targets ?? ['mcp', 'dsh', 'connector', 'expert']
+  assert.deepEqual(
+    Object.keys(manifest.artifacts).sort(),
+    targets.slice().sort(),
+  )
+  for (const k of targets) {
     const r = manifest.artifacts[k]
     const file = join(dir, r.relativePath)
     assert(lstatSync(file).isFile())

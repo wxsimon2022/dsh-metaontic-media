@@ -350,7 +350,7 @@ try {
               '--package=' + mcpPackage,
               'metaontic-media-mcp',
             ],
-            cwd: dir,
+            cwd: root,
             env,
           }),
         ),

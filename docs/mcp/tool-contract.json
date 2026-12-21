@@ -593,7 +593,7 @@
     }
   ],
   "requiredResults": {
-    "media_health_check": "platform version configured status runtimeStatus",
+    "media_health_check": "platform version configured status runtimeStatus toolCount toolContractVersion storageAvailable",
     "media_connection_test": "success code message",
     "image_generate": "purpose aspectRatio images count outputSize requestedCount generatedCount",
     "image_edit": "purpose aspectRatio images count outputSize requestedCount generatedCount",

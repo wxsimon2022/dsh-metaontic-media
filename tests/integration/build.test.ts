@@ -31,6 +31,9 @@ for (const platform of ['dsh']) {
             configured: true,
             status: 'ready',
             runtimeStatus: 'ready',
+            toolCount: 12,
+            toolContractVersion: 2,
+            storageAvailable: true,
           },
         },
       })

@@ -124,7 +124,10 @@ export async function executeSteps(state, handlers, persist) {
     }
     if (step === state.goal) break
   }
-  if (state.goal === 'handoff') {
+  if (
+    state.goal === 'handoff' ||
+    (state.targets && state.goal.endsWith('Verify'))
+  ) {
     state.complete = true
     persist(state)
   }

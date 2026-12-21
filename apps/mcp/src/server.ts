@@ -37,7 +37,10 @@ export async function createMcpServer(options: McpOptions) {
   const config: ConfigProvider = configAdapter(options.env)
   const storage =
     options.storage ??
-    storageAdapter((options.env ?? process.env).METAONTIC_OUTPUT_DIR)
+    storageAdapter(
+      (options.env ?? process.env).METAONTIC_OUTPUT_DIR,
+      (options.env ?? process.env).METAONTIC_LEGACY_WORKSPACE,
+    )
   const credentials = credentialsFrom(config)
   const app = await createMediaApp({
     preferences: options.preferences ?? filePreferences(homedir(), join, fs),

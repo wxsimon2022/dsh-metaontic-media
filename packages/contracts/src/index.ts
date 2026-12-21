@@ -94,6 +94,7 @@ export interface ToolContext extends Pick<
     assetId: string,
   ): import('./media/image.js').GeneratedImage | undefined
   testConnection?: () => Promise<ConnectionTestResult>
+  toolCount?: number
   status: 'ready' | 'unconfigured'
   config: ReturnType<ConfigProvider['summary']>
 }

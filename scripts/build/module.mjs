@@ -10,6 +10,10 @@ const dir = process.cwd()
 const app = basename(dirname(dir)) === 'apps'
 if (!app && basename(dirname(dir)) !== 'packages')
   throw Error('请从工作区模块运行构建')
+const buddy = app && basename(dir) === 'workbuddy'
+const target = buddy ? (process.argv[2] ?? 'all') : 'all'
+if (!['all', 'connector', 'expert'].includes(target))
+  throw Error('未知构建目标')
 let tsup
 try {
   tsup = require.resolve('tsup')
@@ -17,48 +21,45 @@ try {
   if (error.code !== 'MODULE_NOT_FOUND') throw error
 }
 
-if (tsup) {
-  const { build } = await import('tsup')
-  await build({ config: 'tsup.config.ts' })
-} else {
-  console.warn('未安装 tsup，使用项目本地 esbuild 和 tsc 构建')
-  const { build } = await import('esbuild')
-  rmSync('dist', { recursive: true, force: true })
-  await build({
-    entryPoints: ['src/index.ts'],
-    outfile: 'dist/index.js',
-    platform: 'node',
-    target: 'node22',
-    format: 'esm',
-    bundle: true,
-    minifyWhitespace: app,
-    packages: app ? 'bundle' : 'external',
-    loader: { '.md': 'text', '.svg': 'text', '.json': 'json' },
-    tsconfig: 'tsconfig.json',
-  })
-  if (!app) {
-    execFileSync(
-      process.execPath,
-      [
-        require.resolve('typescript/bin/tsc'),
-        '-p',
-        'tsconfig.json',
-        '--declaration',
-        '--emitDeclarationOnly',
-        '--rootDir',
-        'src',
-        '--outDir',
-        'dist',
-      ],
-      { stdio: 'inherit' },
-    )
+if (target !== 'connector') {
+  if (tsup) {
+    const { build } = await import('tsup')
+    await build({ config: 'tsup.config.ts' })
+  } else {
+    console.warn('未安装 tsup，使用项目本地 esbuild 和 tsc 构建')
+    const { build } = await import('esbuild')
+    rmSync('dist', { recursive: true, force: true })
+    await build({
+      entryPoints: ['src/index.ts'],
+      outfile: 'dist/index.js',
+      platform: 'node',
+      target: 'node22',
+      format: 'esm',
+      bundle: true,
+      minifyWhitespace: app,
+      packages: app ? 'bundle' : 'external',
+      loader: { '.md': 'text', '.svg': 'text', '.json': 'json' },
+      tsconfig: 'tsconfig.json',
+    })
+    if (!app) {
+      execFileSync(
+        process.execPath,
+        [
+          require.resolve('typescript/bin/tsc'),
+          '-p',
+          'tsconfig.json',
+          '--declaration',
+          '--emitDeclarationOnly',
+          '--rootDir',
+          'src',
+          '--outDir',
+          'dist',
+        ],
+        { stdio: 'inherit' },
+      )
+    }
   }
 }
-
-const buddy = app && basename(dir) === 'workbuddy'
-const target = buddy ? (process.argv[2] ?? 'all') : 'all'
-if (!['all', 'connector', 'expert'].includes(target))
-  throw Error('未知构建目标')
 if (buddy && (target === 'all' || target === 'expert')) {
   const { buildExpert } = await import('./expert.mjs')
   await buildExpert()
@@ -72,20 +73,22 @@ if (app && (!buddy || target === 'all' || target === 'connector')) {
     if (file !== '.gitkeep')
       rmSync(join(output, file), { recursive: true, force: true })
   }
-  const prompt = readFileSync(
-    '../../packages/prompts/src/common.md',
-    'utf8',
-  ).trim()
-  if (!prompt) throw Error('缺少公共提示词')
-  if (basename(dir) === 'dsh')
-    writeFileSync(join(output, 'AGENT.md'), prompt + '\n')
+  if (!buddy) {
+    const prompt = readFileSync(
+      '../../packages/prompts/src/common.md',
+      'utf8',
+    ).trim()
+    if (!prompt) throw Error('缺少公共提示词')
+    if (basename(dir) === 'dsh')
+      writeFileSync(join(output, 'AGENT.md'), prompt + '\n')
 
-  copyFileSync('dist/index.js', join(output, 'index.js'))
-  writeFileSync(
-    join(output, 'package.json'),
-    JSON.stringify(manifest(basename(dir)), null, 2) + '\n',
-  )
-  console.log(basename(dir) + ' 运行时已构建，客户端待实测')
+    copyFileSync('dist/index.js', join(output, 'index.js'))
+    writeFileSync(
+      join(output, 'package.json'),
+      JSON.stringify(manifest(basename(dir)), null, 2) + '\n',
+    )
+    console.log(basename(dir) + ' 运行时已构建，客户端待实测')
+  }
 }
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
@@ -161,12 +164,5 @@ if (buddy && (target === 'all' || target === 'connector')) {
   )
   copyFileSync('connector/token-schema.json', join(output, 'token-schema.json'))
   copyFileSync('connector/icon.png', join(output, 'icon.png'))
-  const config = readFileSync('connector/mcp.json', 'utf8').replaceAll(
-    '{{VERSION}}',
-    manifest('workbuddy').version,
-  )
-  if (config.includes('{{VERSION}}')) throw Error('MCP 版本变量未解析')
-  writeFileSync(join(output, 'mcp.json'), config)
-  rmSync(join(output, 'index.js'), { force: true })
-  rmSync(join(output, 'package.json'), { force: true })
+  copyFileSync('connector/mcp.json', join(output, 'mcp.json'))
 }

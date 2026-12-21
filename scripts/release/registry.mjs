@@ -41,7 +41,7 @@ export async function verifyRemote(key, dir, state, start = false) {
 }
 export async function publish(key, dir, state) {
   guard(state)
-  permission()
+  permission([key])
   const item = validate(dir, state).artifacts[key]
   const existing = await remote(names[key], state.targetVersion)
   const action = resolvePublishedArtifact({

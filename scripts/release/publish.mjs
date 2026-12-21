@@ -23,7 +23,17 @@ assert.equal(manifest.version, projectVersion)
 
 const registry = 'https://registry.npmjs.org/'
 const names =
-  kind === 'npm' ? ['mcp', 'dsh'] : kind === 'mirror' ? ['mcp', 'dsh'] : [kind]
+  kind === 'npm'
+    ? ['mcp', 'dsh']
+    : kind === 'mirror'
+      ? ['mcp', 'dsh'].filter(
+          (k) =>
+            manifest.artifacts[k]?.stableVersion === projectVersion ||
+            (!manifest.artifacts[k]?.promotedAt &&
+              manifest.releaseStatus === 'NPM_VERIFIED' &&
+              manifest.artifacts[k]?.publishStatus === 'published'),
+        )
+      : [kind]
 const packages = {
   mcp: 'metaontic-media-mcp',
   dsh: 'dsh-metaontic-media',
@@ -82,6 +92,8 @@ async function publishOne(name) {
     [
       'publish',
       file,
+      '--tag',
+      'next',
       '--access',
       'public',
       '--ignore-scripts',
@@ -222,6 +234,7 @@ if (dryRun) {
 }
 
 if (kind === 'mirror') {
+  assert(names.length, '无已验收稳定版本')
   assert.equal(
     process.env.MEDIA_MIRROR_APPROVED,
     'true',
@@ -260,7 +273,9 @@ const state = read(join(releaseDir, 'release-status.json'))
 assert(
   state.commit &&
     state.steps[kind] === 'running' &&
-    (kind !== 'dsh' || state.steps.mcpVerify === 'success'),
+    (kind !== 'dsh' ||
+      state.targets?.join() === 'dsh' ||
+      state.steps.mcpVerify === 'success'),
 )
 guard(state)
 validate(releaseDir, state)
@@ -280,9 +295,5 @@ for (const name of names) {
   )
 }
 for (const name of names) await publishOne(name)
-manifest.releaseStatus = ['mcp', 'dsh'].every(
-  (k) => manifest.artifacts[k].publishStatus === 'published',
-)
-  ? 'NPM_VERIFIED'
-  : 'PARTIAL'
+manifest.releaseStatus = 'CANDIDATE'
 writeReleaseManifest(manifest)

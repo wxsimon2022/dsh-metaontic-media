@@ -79,6 +79,7 @@ export class ToolRegistry {
         logger,
         storage,
         status,
+        toolCount: this.#tools.size,
         articles: this.#articles,
         assets: this.#images,
         resolveImage: (assetId) => this.#images.get(assetId),

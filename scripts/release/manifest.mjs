@@ -40,6 +40,8 @@ export function writeReleaseManifest(manifest) {
         'registryStatus',
         'mirrorStatus',
         'reviewStatus',
+        'stableVersion',
+        'promotedAt',
       ])
         r[field] = source[field]
     }
@@ -118,7 +120,7 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
   return {
     version: projectVersion,
     projectVersion,
-    mcpDependencyVersion: projectVersion,
+    mcpDependencyVersion: 'latest',
     gitCommit: prior?.gitCommit ?? currentCommit(),
     gitDirty: workingTreeDirty(),
     createdAt: prior?.createdAt ?? now,
@@ -166,6 +168,17 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       : 'VERIFIED'
     : 'PACKED'
   const manifest = createManifest({ status, prior })
+  const targets = process.argv
+    .find((a) => a.startsWith('--targets='))
+    ?.slice(10)
+    .split(',')
+  if (targets) {
+    if (!targets.length || targets.some((k) => !['mcp', 'dsh'].includes(k)))
+      throw Error('非法发布目标')
+    manifest.artifacts = Object.fromEntries(
+      targets.map((k) => [k, manifest.artifacts[k]]),
+    )
+  }
   if (verified)
     for (const artifact of Object.values(manifest.artifacts))
       if (artifact.buildStatus === 'success') artifact.verifyStatus = 'passed'

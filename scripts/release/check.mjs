@@ -70,11 +70,11 @@ export async function remote(name, version) {
   assert.equal(record.version, version)
   return record
 }
-export function permission() {
+export function permission(keys = Object.keys(names)) {
   const flag = '--registry=' + registry
   const user = output('npm', 'whoami', flag)
   assert(user, 'npm 未登录')
-  for (const name of Object.values(names)) {
+  for (const name of keys.map((k) => names[k])) {
     const owners = output('npm', 'owner', 'ls', name, flag)
     assert(
       owners.split('\n').some((line) => line.split(/\s/)[0] === user),
@@ -82,15 +82,15 @@ export function permission() {
     )
   }
 }
-export async function preflight(version, offline) {
+export async function preflight(version, offline, keys = Object.keys(names)) {
   environment()
   assert(!git('status', '--porcelain'), 'Git 工作区有改动')
   dependencies()
   assert(!git('tag', '-l', 'v' + version), '标签已存在')
   assert(!existsSync('releases/' + version), '目标归档目录已存在')
   if (!offline) {
-    permission()
-    for (const name of Object.values(names))
+    permission(keys)
+    for (const name of keys.map((k) => names[k]))
       assert(!(await remote(name, version)), name + ' 已发布该版本')
     if (git('remote').split('\n').includes('origin'))
       assert(

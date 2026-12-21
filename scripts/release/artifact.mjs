@@ -136,7 +136,7 @@ function checkDist() {
     assert.deepEqual(config.mcpServers['metaontic-ai'], {
       type: 'stdio',
       command: 'npx',
-      args: ['-y', 'metaontic-media-mcp@' + pkg.version],
+      args: ['-y', 'metaontic-media-mcp@latest'],
       timeout: 60000,
       runtime: { type: 'node', version: '22' },
       env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
@@ -221,16 +221,12 @@ function verify() {
     ])
   } else {
     run('unzip', ['-q', archive])
-    const mcpPackage = artifactPaths.mcp
-    console.log(
-      run(process.execPath, [
-        resolve('tests/integration/mcp.mjs'),
-        temp,
-        mcpPackage,
-      ]),
+    assert.deepEqual(
+      readFileSync(join(temp, 'mcp.json')),
+      readFileSync('apps/workbuddy/connector/mcp.json'),
     )
     console.log(
-      'Connector ZIP 与本地 npx MCP 包验收通过',
+      'Connector ZIP 独立启动配置验收通过',
       entries,
       'SHA-512',
       sha(archive),
@@ -251,6 +247,9 @@ function verify() {
       version: pkg.version,
       status: 'ready',
       runtimeStatus: 'ready',
+      toolCount: 12,
+      toolContractVersion: 2,
+      storageAvailable: true,
       configured: true,
     },
   })

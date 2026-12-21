@@ -1,0 +1,145 @@
+{
+  "version": "1.0.6",
+  "integrity": "sha512-WQE4R2MxOVlrlVGnpMXbUFjouZQgY55BKLaOgrx37+u6dOXWhSfZ0bJmlXNmH3CoexbxgVemo2ybTOOojrWe0A==",
+  "tools": [
+    {
+      "name": "media_health_check",
+      "description": "检查 MetaOntic Media MCP 当前运行平台、服务版本、Runtime 状态及本地 METAONTIC_API_KEY 是否已配置。适用于查看本地运行状态；不发起模型请求、不验证密钥有效性或账户余额，也不产生模型服务费用。无需输入参数。返回 platform、version、status、runtimeStatus 和 configured。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_connection_test",
+      "description": "检查 MetaOntic AI 服务连通性及 API Key 是否可访问模型列表接口（GET /models）。仅在用户主动要求测试连接、验证配置或排查服务异常时调用；不生成图片，也不代表账户具有所有模型的调用权限。无需输入参数。返回结构化 success、code、message、可选 httpStatus 和 models；凭证缺失返回 CONFIG_MISSING。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "image_generate",
+      "description": "根据具体提示词生成一张实际图片，适用于文生图、文章封面、正文配图、产品宣传图、社交媒体视觉、摄影、插画和海报创作。用户明确要求生成图片时才调用；仅写提示词、分析创意或规划配图时不要调用。输入 prompt（必填，1–12000 字符）；aspectRatio（可选，支持 1:1、4:3、3:2、16:9、3:4、2:3、9:16；默认封面 16:9、其他用途 1:1）；count（可选，仅支持 1，默认 1）；purpose（可选 cover、illustration、general，默认 general）。返回真实图片素材标识、路径、MIME 类型和图片元数据；支持的宿主可同时收到图片内容。生成可能消耗账户额度；遵守用户授权，凭证缺失返回 CONFIG_MISSING，参数错误返回 INVALID_ARGUMENT，失败或超时不得自动重试。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "description": "Required visual description, 1–12000 characters. Describe the subject, setting, action, composition, shot, lighting, color, visual style, and any necessary constraints. Be concrete and visually specific.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "aspectRatio": {
+            "description": "Optional image width-to-height ratio. Allowed values: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, or 9:16. Choose for the intended cover, article illustration, or portrait visual. Defaults to 16:9 for purpose=cover and 1:1 otherwise.",
+            "type": "string",
+            "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16"]
+          },
+          "count": {
+            "description": "Number of images to generate. Only 1 is supported and is the default. Do not use repeated calls to bypass this limit.",
+            "type": "number",
+            "const": 1
+          },
+          "purpose": {
+            "description": "Optional intended use: cover for an article cover, illustration for an in-article image, or general for other visuals. Defaults to general; when aspectRatio is omitted, cover uses 16:9 and other purposes use 1:1.",
+            "type": "string",
+            "enum": ["cover", "illustration", "general"]
+          }
+        },
+        "required": ["prompt"],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "article_compose",
+      "description": "根据文章正文及已生成的真实图片素材，将对应图片插入语义相关的 Markdown 位置，并组装为可移动的 Markdown 和离线 HTML。适用于公众号文章、产品介绍、品牌软文及其他图文排版；复用已存在素材，不生成图片、不调用模型、不产生模型服务费用。markdown 为必填（1–100000 字符）；images 为必填（0–10 项，每项包含与正文标记对应的 slot、当前 MCP 进程内 image_generate 返回的 assetId、alt 文本）；failedSlots 可选（最多 10 项），用于移除生成失败的图片标记。返回文章文件路径及组装内容；素材缺失或引用无效时返回错误。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "description": "Article Markdown, 1–100000 characters; use <!-- media:slot --> markers.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000
+          },
+          "images": {
+            "description": "Required list of existing image assets to place in the Markdown. Each item links a marker slot to an assetId returned by image_generate in this same MCP process and accessible alt text. Up to 10 items; use an empty list when there are no successful images.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "description": "Marker name matching media:slot in Markdown.",
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "assetId": {
+                  "description": "assetId returned by image_generate in this MCP process.",
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "alt": {
+                  "description": "Accessible image alt text, 1–240 characters.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                }
+              },
+              "required": ["slot", "assetId", "alt"],
+              "additionalProperties": false
+            }
+          },
+          "failedSlots": {
+            "description": "Slots whose image generation failed; removes those markers.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        },
+        "required": ["markdown", "images"],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      }
+    }
+  ],
+  "results": {
+    "media_health_check": {
+      "platform": "string",
+      "version": "string",
+      "status": "string",
+      "runtimeStatus": "string",
+      "configured": "boolean"
+    },
+    "media_connection_test": {
+      "success": "boolean",
+      "code": "string",
+      "message": "string",
+      "httpStatus": "number",
+      "models": "array"
+    },
+    "image_generate": {
+      "purpose": "string",
+      "aspectRatio": "string",
+      "count": "number",
+      "images": "array"
+    },
+    "article_compose": {
+      "articleId": "string",
+      "markdown": "string",
+      "articlePath": "string",
+      "htmlPath": "string",
+      "images": "array",
+      "failedSlots": "array"
+    }
+  }
+}

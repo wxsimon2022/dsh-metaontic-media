@@ -17,7 +17,7 @@ const config = JSON.parse(read('mcp.json'))
 assert.deepEqual(config.mcpServers['metaontic-ai'], {
   type: 'stdio',
   command: 'npx',
-  args: ['-y', 'metaontic-media-mcp@' + version],
+  args: ['-y', 'metaontic-media-mcp@latest'],
   timeout: 60000,
   runtime: { type: 'node', version: '22' },
   env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },

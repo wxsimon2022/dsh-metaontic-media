@@ -1,3 +1,4 @@
+import { promote } from './channels.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,6 +48,15 @@ export async function release(command, args) {
   const change = rest[0]?.replace(/^--version=/, '') ?? 'patch'
   const current = readProject().pkg.version
   const prior = pending()
+  const targets =
+    prior?.targets ??
+    (!prior && ['mcp', 'dsh', 'npm'].includes(command)
+      ? command === 'npm'
+        ? ['mcp', 'dsh']
+        : [command]
+      : undefined)
+  if (prior?.targets && !['resume', 'check', 'build'].includes(command))
+    assert.equal(command, prior.command, '独立任务只能恢复原目标')
   const target =
     prior?.targetVersion ??
     (command === 'build' ? current : nextVersion(current, change))
@@ -63,6 +73,8 @@ export async function release(command, args) {
         {
           action: command === 'prepare' ? 'prepare-only' : command,
           currentVersion: current,
+          targets,
+          channel: 'next → 精确验证 → latest',
           targetVersion: target,
           resumeAvailable: !!prior,
           artifacts:
@@ -76,7 +88,15 @@ export async function release(command, args) {
                 ? ['preflight', 'verify:source', 'build']
                 : stages
                     .slice(0, stages.indexOf(goal) + 1)
-                    .filter((s) => !done(prior?.steps[s])),
+                    .filter(
+                      (s) =>
+                        !done(prior?.steps[s]) &&
+                        (!targets ||
+                          !['mcp', 'dsh', 'mcpVerify', 'dshVerify'].includes(
+                            s,
+                          ) ||
+                          targets.includes(s.replace('Verify', ''))),
+                    ),
           npmPublish: false,
           mirrorSync: false,
         },
@@ -107,7 +127,7 @@ export async function release(command, args) {
   }
   if (!prior)
     assert(
-      !resume && ['prepare', 'all'].includes(command),
+      !resume && ['prepare', 'all', 'mcp', 'dsh', 'npm'].includes(command),
       '请先执行 release:prepare',
     )
   if (prior && !resume && ['prepare', 'all'].includes(command))
@@ -126,12 +146,21 @@ export async function release(command, args) {
         updatedAt: new Date().toISOString(),
       })
     if (!state) {
-      await preflight(target, false)
+      await preflight(target, false, targets)
       mkdirSync(dir)
     }
     const task =
       state ?? newState(target, current, git('rev-parse', 'HEAD'), goal)
     if (!state) {
+      task.connectorChannel = 'latest'
+      if (targets) {
+        task.command = command
+        task.targets = targets
+        for (const k of ['mcp', 'dsh'])
+          if (!targets.includes(k))
+            task.steps[k] = task.steps[k + 'Verify'] = 'skipped'
+        task.steps.tag = task.steps.handoff = 'skipped'
+      }
       task.steps.check = 'success'
       persist(task)
     }
@@ -140,7 +169,7 @@ export async function release(command, args) {
       assert(done(task.steps.dshVerify), '必须先完成两个 npm 包验收')
     if (command === 'dsh')
       assert(done(task.steps.mcpVerify), '必须先完成 MCP 验收')
-    if (['mcp', 'npm', 'dsh'].includes(command))
+    if (!targets && ['mcp', 'npm', 'dsh'].includes(command))
       assert(done(task.steps.manifest), '发布阶段不得构建，请先恢复准备步骤')
     if (done(task.steps.version)) guard(task)
     if (done(task.steps.manifest)) {
@@ -150,7 +179,8 @@ export async function release(command, args) {
       validate(dir, task)
     }
     for (const key of ['mcp', 'dsh'])
-      if (done(task.steps[key])) await verifyRemote(key, dir, task)
+      if ((!targets || targets.includes(key)) && done(task.steps[key]))
+        await verifyRemote(key, dir, task)
     if (command === 'build' && done(task.steps.manifest)) {
       console.log('已封存，复用已验收产物')
       return
@@ -163,11 +193,23 @@ export async function release(command, args) {
     await executeSteps(
       task,
       {
-        check: () => preflight(target, false),
+        check: () => preflight(target, false, targets),
         version: () => synchronize(task),
         test: checked(() => run('pnpm', 'verify:source')),
-        build: checked(() => run('pnpm', 'pack:all')),
-        verify: checked(() => run('pnpm', 'verify:artifacts')),
+        build: checked(() => {
+          if (!targets) return run('pnpm', 'pack:all')
+          for (const k of targets) run('pnpm', 'pack:' + k)
+        }),
+        verify: checked(() => {
+          if (!targets) return run('pnpm', 'verify:artifacts')
+          for (const k of targets) run('pnpm', 'verify:' + k)
+          run(
+            process.execPath,
+            'scripts/release/manifest.mjs',
+            '--verified',
+            '--targets=' + targets.join(','),
+          )
+        }),
         manifest: checked(() => {
           task.checksum = seal(dir, task)
         }),
@@ -176,9 +218,9 @@ export async function release(command, args) {
           commit(task, dir)
         },
         mcp: () => publish('mcp', dir, task),
-        mcpVerify: () => verifyRemote('mcp', dir, task, true),
+        mcpVerify: () => promote('mcp', dir, task),
         dsh: () => publish('dsh', dir, task),
-        dshVerify: () => verifyRemote('dsh', dir, task),
+        dshVerify: () => promote('dsh', dir, task),
         tag: () => {
           validate(dir, task)
           tag(task)

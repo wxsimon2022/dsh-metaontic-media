@@ -129,6 +129,13 @@ function verify() {
     const content = run('tar', ['-xOzf', artifact, 'package/' + file])
     assert.equal(content, readFileSync(join(dist, file), 'utf8'))
   }
+  console.log(
+    run(
+      process.execPath,
+      [resolve(root, 'tests/integration/mcp-contract.mjs'), artifact],
+      root,
+    ),
+  )
   const test = run(process.execPath, [
     resolve(root, 'tests/integration/mcp-npx.mjs'),
     artifact,

@@ -1,3 +1,4 @@
+import { compareContracts, published } from '../../scripts/release/contract.mjs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -56,6 +57,7 @@ async function run(apiKey, configured) {
     )
     assert.match(instructions ?? '', /METAONTIC_API_KEY/)
     const tools = await client.listTools()
+    compareContracts(published, tools.tools)
     assert.deepEqual(
       tools.tools.map((tool) => tool.name).sort(),
       JSON.parse(
@@ -206,6 +208,11 @@ async function run(apiKey, configured) {
     assert.equal(health.isError, false)
     assert.equal(health.structuredContent.success, true)
     assert.equal(health.structuredContent.data.configured, configured)
+    const diagnostic = health.structuredContent.data
+    assert.equal(diagnostic.version, serverInfo.version)
+    assert.equal(diagnostic.toolCount, tools.tools.length)
+    assert.equal(diagnostic.toolContractVersion, baseline.schemaVersion)
+    assert.equal(diagnostic.storageAvailable, true)
     assert.equal(
       health.structuredContent.data.platform,
       process.env.MCP_EXPECTED_PLATFORM ?? 'mcp',
