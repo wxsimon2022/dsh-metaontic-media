@@ -20,5 +20,5 @@
 7. 项目说明用中文，注释重点解释设计原因与复杂逻辑。未经明确要求禁止提交、推送或发布。
 8. 构建、打包和清理遵守[双端构建规范](docs/build.md)。单端操作不得影响另一端。禁止手改产物或提交生成内容，仅保留指定 .gitkeep。规划命令不得当作已实现功能。
 9. 每次构建或打包前，先执行 `nvm use 22`，并确认 `node -v` 为 22.x、`pnpm -v` 为 10.20.0。非交互终端先加载 nvm；版本不符时停止，禁止在其他 Node 主版本下继续生成产物。
-10. 根工作区 metaontic-media-workspace、公共包和 WorkBuddy 保持私有。当前独立 npm 发布单元为 DSH 插件 dsh-metaontic-media 与 stdio 服务 metaontic-media-mcp；DSH 仅从 dist/dsh 打包，MCP 仅从 dist/mcp 打包，禁止从根目录或应用源码目录直接发布。真实发布须另获授权，核对唯一已验证 tgz、SHA-512 及 Git 提交；DSH 另按 DSH 技能执行镜像同步与核验。
+10. 根工作区 metaontic-media-workspace、公共包和 WorkBuddy 保持私有。当前独立 npm 发布单元为 DSH 插件 dsh-metaontic-media 与 stdio 服务 metaontic-media-mcp；DSH 仅从 dist/dsh 打包，MCP 仅从 dist/mcp 打包，禁止从根目录或应用源码目录直接发布。真实发布须另获授权，核对唯一已验证 tgz、SHA-512 及 Git 提交；发布命令成功不等于公开完成，必须查询官方 registry 精确版本和 dist.integrity 并与本地 tgz 一致。遇到网页登录/安全密钥授权须完成当前发布会话；授权中断时同一验证产物可重试，禁止盲目重打包或重复递增版本。DSH 另按 DSH 技能执行镜像同步与核验。Connector 只有在引用的 MCP npm 版本可下载且本地 npx 启动验收通过后才提交审核；Connector 不发布 npm，改动后按 WorkBuddy 规范递增自身版本并重新审核。
 11. 按[版本规范](docs/version.md)仅从根 package.json 读取统一版本。禁止手工分别维护模块版本，使用 pnpm version:sync 同步，构建和打包前必须执行 pnpm version:check。不发版不递增版本号，日常打包沿用当前版本。仅在用户明确要求正式发版时，于构建发布包前执行一次 pnpm version:bump，同次发版的双端打包、重打包和重试不再递增。禁止普通 npm version patch、隐式升级、自动提交或打标签。

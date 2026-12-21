@@ -11,7 +11,7 @@
 | `pnpm build:mcp`       | 构建独立 MCP npm 应用至 `dist/mcp/`                            |
 | `pnpm pack:mcp`        | 清除 MCP 历史包并生成 `releases/mcp/*.tgz`                     |
 | `pnpm verify:mcp`      | 检查 tgz 并通过本地 npx + 官方 MCP Client 做协议验收           |
-| `pnpm publish:mcp`     | 受 SHA-512 门禁保护的正式 npm 发布入口；本地验收禁止执行       |
+| `pnpm publish:mcp`     | 受 SHA-512 门禁保护的正式 npm 发布入口；正式发版要求执行并核验 |
 | `pnpm build:workbuddy` | 仅构建 WorkBuddy 测试入口至 `dist/workbuddy/`                  |
 | `pnpm pack:dsh`        | 从 DSH 运行产物打包至 `releases/dsh/`                          |
 | `pnpm pack:workbuddy`  | 从 WorkBuddy 运行产物打包至 `releases/workbuddy/`              |
@@ -57,6 +57,8 @@ DSH 从平台清单构建 npm 包。MCP 应用从 apps/mcp 构建为独立 ESM n
 - MCP：`pnpm pack:mcp` 先清除本产品历史 tgz、构建 dist/mcp，再执行 `npm pack --dry-run` 和真实本地 pack。`pnpm verify:mcp` 检查归档文件集与可执行 shebang，并在隔离临时目录通过本地 tgz 和 `npx --offline` 启动，使用官方 MCP Client 验证 initialize、tools/list 和 tools/call。未发布前，公开 npm 下载仍待验证。
 - `pnpm pack:workbuddy` 生成合并技能 ZIP 和专家 ZIP，`pnpm verify:workbuddy` 检查清单、解压和入口。WorkBuddy 永不发布 npm。打包环境需具备 npm、tar、zip 和 unzip。
 - `pnpm publish:dsh` 为真实发布入口，仅限明确授权后使用。先完成真实宿主接入、版本与许可复核，记录 Git 提交及成品 SHA-512。命令重新核验临时副本，要求 MEDIA_APPROVED_SHA512 与本次核准的完整十六进制摘要一致，只发布同一已验证 tgz。禁止从根工程或 apps 直接发布。
+- **需要发布 npm 的 MCP 版本时，必须完成正式发布，不得把本地打包、`npm publish` 命令退出成功或暂存状态当作已发布。** 发布前确认包名、版本、目标 registry、唯一已验证 tgz 和 SHA-512；用户明确授权后，只发布该 tgz。若使用网页登录/安全密钥授权，保持原发布进程完成授权；授权失效时可针对同一已验证包重试，不重打包、不改版本。发布后必须从 `https://registry.npmjs.org/` 查询精确版本及 `dist.integrity`，并与本地 tgz 的 SHA-512 一致；必要时再核验配置的镜像。只有 registry 上版本和完整性匹配才报告发布完成。若发布因授权、暂存批准、版本冲突或网络问题未完成，应继续处理可恢复步骤；确实受阻时明确报告阻塞，不宣称已发布。
+- **npm 发版与 WorkBuddy Connector 发布是两个独立步骤。** Connector 的 `mcp.json` 必须指向已公开且已校验的 MCP npm 版本。Connector 提交审核前先核验该版本可从目标 registry 下载并能启动。已提交的 Connector 若已经引用该版本，不因 npm 发布本身撤回或重打包；若引用版本错误/不可用或修改了连接配置，按平台要求递增 Connector 版本并重新提交审核。WorkBuddy Connector 本身不通过 npm 发布。
 - 正式发布后区分 npm 接受、官方公开、镜像就绪及宿主验收。按 DSH 技能核验官方成品，再触发国内镜像同步，记录任务 ID，核对完整清单的版本、时间、完整性及适用的 latest 标签，并复核镜像 tgz 的 SHA-512。结果不明时先回读，不重复发布。
 
 ## 图文创作专家

@@ -12,7 +12,7 @@
 | 智能配图           | 共用规划、提示词与排版  | 同一预设       | 同一技能             | 七项提示词覆盖         | 归档一致性           | 待实测       | 实际生成取决于宿主工具与授权，未执行生图           |
 | image_generate     | ImageService 与异步 SDK | 原生工具       | MCP 与两渠道技能 CLI | 输入、鉴权、异常、存储 | 三端模拟响应一致     | 待实测       | 未提交付费请求，仅单张                             |
 | 图文创作专家       | 共用写作与配图规则      | 原有预设不变   | 单 Agent 和内嵌技能  | 清单和资源校验         | 三端正文及脚本比对   | 待实测       | 未上传开放平台，未调用付费模型                     |
-| MCP npm 启动       | 公共工具与运行时复用    | 不适用         | npx stdio MCP        | 协议调用及环境注入     | 本地 tgz 子进程通过  | 待实测       | 未发布 npm；真实 WorkBuddy 客户端未验证            |
+| MCP npm 启动       | 公共工具与运行时复用    | 不适用         | npx stdio MCP        | 协议调用及环境注入     | 本地 tgz 子进程通过  | 待实测       | npm 1.0.5 已发布并核对 registry integrity；真实 WorkBuddy 客户端未验证 |
 | 安装包             | 已实现                  | 自动化验证通过 | 自动化验证通过       | 自动化验证通过         | 本地归档与子进程通过 | 开发中       | 交付专家、连接器和技能 ZIP，未验证市场安装         |
 
 WorkBuddy Connector 展示名为“MetaOntic AI”，唯一 source 标识为 `metaontic-ai`。MCP npm 包名为 `metaontic-media-mcp`，DSH npm 插件仍为 `dsh-metaontic-media`。
@@ -33,7 +33,7 @@ DSH 使用独立设置页管理共用或分开的三类密钥、模型偏好、�
 
 - tests/contracts 检查配置、存储、工具生命周期。tests/compatibility 从两个工厂检查发现、参数、执行、凭证隔离、脱敏及插件注册。
 - scripts/release/artifact.mjs 检查精确 Connector 文件集、配置、资源和归档字节。tests/integration/mcp-npx.mjs 使用本地 tgz 经 npx 启动独立子进程，官方 Client 验证初始化、发现、调用和关闭。
-- 公共包不持有平台凭证来源。配置、存储和日志由宿主组装。未配置也可健康检查，ready 仅表示本地配置就绪。
+- 公共包不持有平台凭证来源。配置、存储和日志由宿主组装。未配置也可健康检查，ready 仅表示本地配置就绪。MCP npm 正式发布须在 registry 核对版本和 integrity；Connector 审核包必须引用已发布、可下载且通过本地 npx 启动验证的 MCP 版本。
 
 ## 本机验收步骤
 

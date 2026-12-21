@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
@@ -126,12 +126,18 @@ try {
         sha(artifact),
         '需要明确批准已验证的 MCP npm 包 SHA-512',
       )
-      run('npm', [
-        'publish',
-        artifact,
-        '--ignore-scripts',
-        '--registry=https://registry.npmjs.org/',
-      ])
+      const published = spawnSync(
+        'npm',
+        [
+          'publish',
+          artifact,
+          '--ignore-scripts',
+          '--registry=https://registry.npmjs.org/',
+        ],
+        { cwd: temp, env: process.env, stdio: 'inherit' },
+      )
+      if (published.error) throw published.error
+      assert.equal(published.status, 0, 'npm 发布失败')
     }
   }
 } finally {
