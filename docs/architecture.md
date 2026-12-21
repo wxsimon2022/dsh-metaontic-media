@@ -120,3 +120,11 @@ SDK 只在取件模块使用 Node 的 HTTPS 和 DNS，外部取件固定到核�
 依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 `metaontic-creator`（MetaOntic自媒体助手，MetaOntic AI）采用一个 copywriter Agent 和 article-writing、image-creation、article-illustration 三个内部 Skill。统一品牌元数据由 packages/prompts 管理，DSH Agent 与 WorkBuddy Expert 构建时复用；三个 Skill 随 Expert 一起打包。
 
 Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值与 `connector-meta.json` 的 source 及 `mcp.json` 的 MCP Server 标识由构建校验。WorkBuddy 在召唤专家前引导连接，当前官方机制没有可选依赖字段。纯文章写作不调用模型连接测试；实际生图时仅调用当前会话中确认属于 MetaOntic AI Connector 的图片工具，无法用其他模型替代。Connector 的 stdio 配置由 WorkBuddy 注入 `METAONTIC_API_KEY`，并以 npx 启动 `metaontic-media-mcp`；服务只在工具执行时访问模型 API。
+
+## 公共媒体协议
+
+contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、resolution，各领域独立限定比例和清晰度。图片独有 count、width、height，编辑另含 images。MediaReference 只允许 assetId、localPath、url 三选一。优先传当前实例的素材 ID，本地文件授权和远程下载限制继续由适配器与 SDK 执行。图片版本仍保存在实例内，文章引用编辑结果时使用新 assetId。
+
+MediaAsset 以 mediaType 区分图片、视频和音频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
+
+shared/src/constants/api.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。视频和音频仅有类型规划，没有注册模型能力或工具。

@@ -37,3 +37,7 @@ DSH 原生注册和 WorkBuddy Connector 所用 MCP 共用 image_generate、image
 图片参数由公共 Core 解析。DSH 预设、WorkBuddy 图片创作与智能配图技能共享自然语言规则。MCP 保持单次 count=1，扩展 purpose，支持本地按比例调整和 maxBytes 压缩。DSH 和 MCP 使用 Mock 验证压缩文件与实测大小，参数冲突在计费前拦截。场景意图识别、询问时机和费用授权依赖宿主模型，静态规则检查无法证明真实对话行为。
 
 MCP 图片协议沿用已发布 image_generate 的 prompt、aspectRatio、count、purpose。三端共用 Zod Schema，支持 auto、21:9、resolution、width/height 以及模型编辑的公网 HTTPS 直链。计费通道保持 n=1。真实 stdio Client 核验工具枚举、字段描述、旧参数、宽高冲突、实测大小及连续编辑。模型 API、DNS 和第三方图片下载测试使用 Mock。
+
+## 公共媒体协议兼容
+
+DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图片素材新增 mediaType=image，保留 assetId、id、path、bytes、localPath、fileSize 和版本关系。ImageReference 兼容原有三选一来源。Expert 仍通过绑定的 Connector 使用图片工具。契约测试核对引用互斥与模型能力，集成测试核对素材类型、连续改图和 MCP Schema。视频、音频和异步任务协议只预留类型，不增加运行时工具。
