@@ -2,9 +2,10 @@
   "mcpServers": {
     "metaontic-ai": {
       "type": "stdio",
-      "command": "node",
-      "runtime": { "type": "node", "version": "20" },
-      "args": ["./mcp.mjs"],
+      "command": "npx",
+      "args": ["-y", "dsh-metaontic-media-mcp"],
+      "timeout": 60000,
+      "runtime": { "type": "node", "version": "22" },
       "env": { "METAONTIC_API_KEY": "${METAONTIC_API_KEY}" }
     }
   }

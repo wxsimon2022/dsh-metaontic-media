@@ -1,14 +1,14 @@
 {
-  "name": "MetaOntic",
-  "name_zh": "MetaOntic",
-  "name_en": "MetaOntic",
+  "name": "MetaOntic AI",
+  "name_zh": "MetaOntic AI",
+  "name_en": "MetaOntic AI",
   "description": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
   "description_zh": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
   "description_en": "Connect to MetaOntic AI for image generation and article illustrations.",
   "source": "metaontic-ai",
   "type": "mcp",
   "auth_mode": "token",
-  "minWorkbuddyVersion": "4.23.0",
+  "minWorkbuddyVersion": "5.0.0",
   "examples_zh": ["检查 MetaOntic AI 连接状态", "生成一张文章封面图片"],
   "examples_en": [
     "Check MetaOntic AI connection status",

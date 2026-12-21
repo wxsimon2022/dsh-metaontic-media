@@ -73,13 +73,6 @@ export function manifest(platform) {
             'AGENT.md',
             'cordis.patch.yml',
           ]
-        : [
-            'index.js',
-            'connector-meta.json',
-            'token-schema.json',
-            'icon.png',
-            'mcp.json',
-            'mcp.mjs',
-          ],
+        : ['connector-meta.json', 'token-schema.json', 'icon.png', 'mcp.json'],
   }
 }

@@ -186,8 +186,33 @@ if (buddy && target === 'connector') {
       },
     ],
     banner: {
-      js: "import {createRequire as mediaRequire} from 'node:module';const require=mediaRequire(import.meta.url);",
+      js: "#!/usr/bin/env node\nimport {createRequire as mediaRequire} from 'node:module';const require=mediaRequire(import.meta.url);",
     },
   })
   copyFileSync('connector/mcp.json', join(output, 'mcp.json'))
+  const mcpPackage = join(dir, '../../.preview/workbuddy/dist/npm-mcp')
+  mkdirSync(mcpPackage, { recursive: true })
+  for (const file of readdirSync(mcpPackage))
+    rmSync(join(mcpPackage, file), { recursive: true, force: true })
+  copyFileSync(join(output, 'index.js'), join(mcpPackage, 'index.js'))
+  copyFileSync(join(output, 'mcp.mjs'), join(mcpPackage, 'mcp.mjs'))
+  const version = manifest('workbuddy').version
+  writeFileSync(
+    join(mcpPackage, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'dsh-metaontic-media-mcp',
+        version,
+        description: 'MetaOntic AI WorkBuddy MCP server for image generation',
+        type: 'module',
+        engines: { node: '22.x' },
+        bin: { 'dsh-metaontic-media-mcp': './mcp.mjs' },
+        files: ['index.js', 'mcp.mjs'],
+      },
+      null,
+      2,
+    ) + '\n',
+  )
+  for (const file of ['index.js', 'mcp.mjs', 'package.json'])
+    rmSync(join(output, file), { force: true })
 }
