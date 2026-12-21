@@ -182,10 +182,18 @@ test('只修改指定第二张图并另存文章，其他引用不变', async ()
     images[0].assetId,
     output.images[0].assetId,
   ])
-  expect(output.article?.images[1]).toMatchObject({versionId:output.images[0].versionId,position:2,sectionId:'two'})
- expect(output.article).toMatchObject({assetId:original.assetId,parentVersionId:original.versionId,version:2})
- expect(original.images[1].versionId).not.toBe(output.images[0].versionId)
- expect(a.generate).toHaveBeenCalledTimes(3)
+  expect(output.article?.images[1]).toMatchObject({
+    versionId: output.images[0].versionId,
+    position: 2,
+    sectionId: 'two',
+  })
+  expect(output.article).toMatchObject({
+    assetId: original.assetId,
+    parentVersionId: original.versionId,
+    version: 2,
+  })
+  expect(original.images[1].versionId).not.toBe(output.images[0].versionId)
+  expect(a.generate).toHaveBeenCalledTimes(3)
   await a.dispose()
 })
 test('编辑失败、未知状态与并发重复保护', async () => {
@@ -274,4 +282,116 @@ test('宽画幅使用本地输出，不向模型提交未证实的尺寸', async
     height: 1000,
     ratio: '47:20',
   })
+})
+
+test('磁盘重启、V1 分支、恢复、失败回滚与作品隔离', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'asset-'))
+  try {
+    const storage = storageAdapter(dir)
+    const generate = mock()
+    const first = new ImageService({ generate }, storage)
+    const v1 = (await first.generate({ prompt: '敏感描述不应进入清单' }))
+      .images[0]
+    const ref = { assetId: v1.assetId }
+    const edit = (service: ImageService, versionId?: string) =>
+      service.edit({ images: [{ ...ref, versionId }], prompt: '修改' })
+    const v2 = (await edit(first)).images[0]
+    const restarted = new ImageService({ generate }, storageAdapter(dir))
+    const v3 = (await edit(restarted)).images[0]
+    const v4 = (await edit(restarted, v1.versionId)).images[0]
+    expect([v1, v2, v3, v4].map((v) => [v.version, v.parentVersionId])).toEqual(
+      [
+        [1, null],
+        [2, v1.versionId],
+        [3, v2.versionId],
+        [4, v1.versionId],
+      ],
+    )
+    expect(new Set([v1, v2, v3, v4].map((v) => v.path)).size).toBe(4)
+    expect((await first.get(ref.assetId)).versionId).toBe(v4.versionId)
+    await first.restore(ref.assetId, v2.versionId)
+    expect(generate).toHaveBeenCalledTimes(4)
+    expect((await restarted.get(ref.assetId)).versionId).toBe(v2.versionId)
+    const other = (await first.generate({ prompt: '第二张' })).images[0]
+    await expect(
+      first.restore(ref.assetId, other.versionId),
+    ).rejects.toMatchObject({ code: 'IMAGE_INVALID' })
+    await expect(
+      new ImageService(undefined, storageAdapter(join(dir, 'other-user'))).get(
+        ref.assetId,
+      ),
+    ).rejects.toMatchObject({ code: 'IMAGE_INVALID' })
+    generate.mockRejectedValueOnce(new MediaError('IMAGE_TIMEOUT'))
+    await expect(edit(first)).rejects.toMatchObject({ code: 'IMAGE_TIMEOUT' })
+    await expect(
+      edit(
+        new ImageService(
+          { generate },
+          {
+            ...storage,
+            saveImage: async () => {
+              throw Error('full')
+            },
+          },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'IMAGE_SAVE_FAILED' })
+    expect((await first.history(ref.assetId)).versions).toHaveLength(4)
+    expect((await first.get(ref.assetId)).versionId).toBe(v2.versionId)
+    const lostSnapshot = new ImageService(
+      { generate },
+      {
+        ...storage,
+        manifests: {
+          ...storage.manifests!,
+          snapshot: async () => {
+            throw Error('interrupted')
+          },
+        },
+      },
+    )
+    const v5 = (await edit(lostSnapshot)).images[0]
+    expect(v5).toMatchObject({ version: 5, parentVersionId: v2.versionId })
+    expect((await restarted.get(ref.assetId)).versionId).toBe(v5.versionId)
+    expect(await storage.manifests!.read(ref.assetId)).not.toContain('敏感描述')
+    expect(await readFile(v1.path)).toEqual(png)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+test('重启后文章仍固定图片版本，替换单个插槽另存文章', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'article-'))
+  try {
+    const a = await app(storageAdapter(dir))
+    const first = (
+      await a.call<ImageGenerateResult>('image_generate', { prompt: '原图' })
+    ).images[0]
+    const ref = { assetId: first.assetId }
+    await a.call('image_edit', { prompt: '修改', images: [ref] })
+    const article = await a.call<ArticleComposeResult>('article_compose', {
+      markdown: '# 正文\n\n<!-- media:cover -->',
+      images: [
+        { ...ref, versionId: first.versionId, alt: '封面', slot: 'cover' },
+      ],
+    })
+    expect(article.images[0].versionId).toBe(first.versionId)
+    const old = await readFile(join(dir, article.articlePath))
+    await a.dispose()
+    const b = await app(storageAdapter(dir))
+    const next = await b.call<ImageGenerateResult>('image_edit', {
+      prompt: '改封面',
+      images: [ref],
+      replace: { articleId: article.articleId, slot: 'cover' },
+    })
+    expect(next.article).toMatchObject({
+      assetId: article.assetId,
+      parentVersionId: article.versionId,
+      version: 2,
+    })
+    expect(next.article?.images[0].versionId).toBe(next.images[0].versionId)
+    expect(await readFile(join(dir, article.articlePath))).toEqual(old)
+    await b.dispose()
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

@@ -1,6 +1,6 @@
 # MCP 工具
 
-当前开发版仅包含下表六项工具。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
+当前开发版仅包含下表九项工具。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
 
 以下工具由公共 `packages/tools` 注册，MCP Adapter 转换成标准 MCP `tools/list` 与 `tools/call`。全部工具参数均不接受 API Key。
 
@@ -13,7 +13,10 @@
 | `image_generate`        | `prompt` 必填；`aspectRatio`、`count`、`purpose` 可选                          | 仅在用户明确要求实际生成图片时调用。根据提示词生成并保存图片；`count` 仅支持 1，`purpose` 兼容 cover/illustration/general 及具体创作场景，返回素材引用和元数据；MCP 客户端同时尽可能收到标准 image 内容块。 | 可能产生费用               |
 | `image_edit`            | prompt、images 必填，其他见 Schema                                             | 按顺序参考、编辑或仅本地调整尺寸                                                                                                                                                                            | 模型编辑可能收费           |
 | `image_inspect`         | image 必填                                                                     | 导入、元数据和版本历史，无视觉理解                                                                                                                                                                          | 免费                       |
-| `article_compose`       | `markdown` 必填（1–100000 字符）；`images` 必填（0–10 项）；`failedSlots` 可选 | 将文章标记、已有素材和 alt 文本按指定位置组装为 Markdown 与离线 HTML。素材只限同一 MCP 进程内的真实 assetId，不生成图片、不调用模型。                                                                       | 无                         |
+| `asset_history`         | assetId                                                                        | 查询当前版本、版本列表及父子关系                                                                                                                                                                            | 免费                       |
+| `asset_get`             | assetId、可选 versionId                                                        | 读取指定或当前图片                                                                                                                                                                                          | 免费                       |
+| `asset_restore`         | assetId、versionId                                                             | 切换当前图片，保留历史                                                                                                                                                                                      | 免费                       |
+| `article_compose`       | `markdown` 必填（1–100000 字符）；`images` 必填（0–10 项）；`failedSlots` 可选 | 将文章标记、已有素材和 alt 文本按指定位置组装为 Markdown 与离线 HTML。素材只限同一工作空间内的真实 assetId，不生成图片、不调用模型。                                                                        | 无                         |
 
 `image_generate` 的 `prompt` 为 1–12000 字符；`aspectRatio` 可选，允许 `1:1`、`4:3`、`3:2`、`16:9`、`3:4`、`2:3`、`9:16`、`21:9` 和 `2.35:1`（本地输出），默认按场景映射，旧参数 cover 仍为 16:9，illustration 和 general 为 1:1；`count` 可选且仅支持 1；`purpose` 可选，默认 `general`。无效 Schema 返回 `INVALID_ARGUMENT`，缺 Key 返回 `CONFIG_MISSING`；失败/超时不自动重提。`article_compose` 不能跨 MCP 进程引用 assetId，也不提供任意文件读取接口。具体安全错误见 [错误码](errors.md)。
 
@@ -67,7 +70,7 @@
 }
 ```
 
-第二个例子中的 UUID 仅展示形状；实际调用必须使用当前进程内的真实素材编号。
+第二个例子中的 UUID 仅展示形状；实际调用必须使用当前工作空间内的真实素材编号。
 
 ## 图片编辑与历史
 

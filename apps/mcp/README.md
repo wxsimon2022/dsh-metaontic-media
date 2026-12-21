@@ -13,9 +13,12 @@
 | `image_generate`        | 生成一张图片并保存到本机，返回素材信息及 MCP image 内容块                        | 可能产生模型服务费用 |
 | `image_edit`            | 根据底图和有序参考图创作，保存新版本                                             | 可能产生模型服务费用 |
 | `image_inspect`         | 本地读取元数据、导入和查询历史，不理解画面                                       | 免费                 |
+| `asset_history`         | 查询作品版本和父子关系                                                           | 免费                 |
+| `asset_get`             | 查看当前或指定版本                                                               | 免费                 |
+| `asset_restore`         | 恢复指定版本，保留历史                                                           | 免费                 |
 | `article_compose`       | 将已生成图片素材插入 Markdown，输出 Markdown 和离线 HTML；不生成图片             | 免费                 |
 
-`article_compose` 的素材 `assetId` 仅在生成它的同一 MCP 进程生命周期内有效。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
+`article_compose` 的素材 `assetId` 可在同一用户、输出根和工作目录重启后复用，versionId 固定具体版本。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
 
 连接后调用 `tools/list` 确认当前进程提供的工具。如果缺少 `article_compose`，请检查客户端固定的包版本，升级后重启 MCP 服务。
 
@@ -55,7 +58,7 @@ VERSION="$(npm view metaontic-media-mcp version)" && echo "$VERSION" && npx -y "
 
 ### 图片参数和结果
 
-修改原图请使用 `image_edit`，传入 prompt 和有序 images，第一张为底图，最多四张。优先引用当前实例返回的 assetId。仅在用户授权上传至 MetaOntic 并接受费用时编辑，失败不改用文生图。通过 `image_inspect` 查询历史或导入，例如 `{"image":{"localPath":"封面.png"}}`，须先由用户将文件放入输出根目录下的 imports 文件夹。仅接受单层 PNG/JPEG 文件名。仅模型编辑可用明确获授权的公网 HTTPS 图片直链 url。assetId、localPath、url 每项三选一，不接受重定向、内网、凭证或 Base64。
+修改原图请使用 `image_edit`，传入 prompt 和有序 images，第一张为底图，最多四张。优先引用本工作空间返回的 assetId。仅在用户授权上传至 MetaOntic 并接受费用时编辑，失败不改用文生图。通过 `image_inspect` 查询历史或导入，例如 `{"image":{"localPath":"封面.png"}}`，须先由用户将文件放入输出根目录下的 imports 文件夹。仅接受单层 PNG/JPEG 文件名。仅模型编辑可用明确获授权的公网 HTTPS 图片直链 url。assetId、localPath、url 每项三选一，不接受重定向、内网、凭证或 Base64。
 
 只调整尺寸时使用 `image_edit` 的 `mode=resize`，传入描述操作的 prompt、一张图片和 size 或 aspectRatio，不传 quality。此模式不联网。仅压缩时选 mode=compress，加 maxBytes（例如 100KB 用 100000），保持像素尺寸，不透明图片可能另存为 JPEG。
 
@@ -120,7 +123,7 @@ Set `METAONTIC_API_KEY` in the client process environment. The optional `METAONT
 - `image_edit`: edit a base image with ordered references and save a new version. Charges may apply.
 - `image_inspect`: import a permitted file or inspect local metadata and history without a model call.
 - `image_generate`: one image per call; may incur service charges; returns metadata, local path, and an MCP image content block when the client supports it.
-- `article_compose`: assembles previously generated process-local assets into Markdown and offline HTML; it does not invoke a model.
+- `article_compose`: assembles previously generated workspace assets into Markdown and offline HTML; it does not invoke a model.
 
 ### Privacy and support
 

@@ -109,7 +109,7 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/shared/src/constants/api.ts 维护。quality 只选择 size，不向渠道发送同名字段。21:9 和 2.35:1 属于本地输出，使用 16:9 模型档。
 
-每个 ToolRegistry 维护独立素材索引、文章模板和请求去重状态。每次读图按指定 UUID 解析，编辑前核对摘要。文件与 ID 不覆盖；版本按同一根图的实际保存顺序递增，parentId 标记分支。文章只替换指定 slot 后另存。宿主没有稳定会话标识时只接受明确引用，不按时间猜目标。进程结束后索引失效。独立用户和项目使用独立实例和目录。
+每个 ToolRegistry 维护独立素材索引、文章模板和请求去重状态。每次读图按指定 UUID 解析，编辑前核对摘要。文件与 ID 不覆盖；版本按同一根图的实际保存顺序递增，parentId 标记分支。文章只替换指定 slot 后另存。宿主没有稳定会话标识时只接受明确引用，不按时间猜目标。重启后通过本地清单重建索引。独立用户和项目使用独立实例和目录。
 
 SDK 只在取件模块使用 Node 的 HTTPS 和 DNS，外部取件固定到核准的公网 IPv4，不跟随重定向。Core 使用 fast-png 和 jpeg-js，纯 JS 随包打入，不需要原生扩展。PNG 预检限制解压大小，暂不接受调色板、动画、交错或含 tRNS、压缩文本的参考图。JPEG 不自动纠正 EXIF 方向。WebP 原始输出仅做头部检查，不作为编辑输入。单图限制 16777216 像素。Node 22 本机独立包测试不能替代 Windows、Linux 及真实宿主验收。
 
@@ -123,8 +123,14 @@ Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值�
 
 ## 公共媒体协议
 
-contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、resolution，各领域独立限定比例和清晰度。图片独有 count、width、height，编辑另含 images。MediaReference 只允许 assetId、localPath、url 三选一。优先传当前实例的素材 ID，本地文件授权和远程下载限制继续由适配器与 SDK 执行。图片版本仍保存在实例内，文章引用编辑结果时使用新 assetId。
+contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、resolution，各领域独立限定比例和清晰度。图片独有 count、width、height，编辑另含 images。MediaReference 只允许 assetId、localPath、url 三选一。优先传本工作空间的素材 ID，本地文件授权和远程下载限制继续由适配器与 SDK 执行。图片版本由 StorageProvider 持久化，文章引用编辑结果时使用新 assetId。
 
 文章通过 ArticleComposeInput 和 ArticleComposeResult 独立编排。GeneratedMediaType 限定生成结果与任务为图片或视频。MediaAsset 以 mediaType 区分图片和视频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
 
 shared/src/constants/api.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。ReferenceMediaType 允许未来视频模型按需声明音频输入。图片模型只接收图片参考。视频模型与工具尚未注册，音频不能作为独立生成结果或任务。
+
+## 创作版本
+
+作品 assetId 固定，versionId 标识一次交付。图片 id 是版本别名，rootId 指向首版 id。当前指针与最新追加版本可以不同。每个作品的 assets/<用户与工作目录摘要>/<assetId>/manifest.json 是快照，数字 JSON 是按修订号独占发布的增量记录。临时文件写完后通过同目录硬链接提交，竞争失败重新计算版本号，快照用原子重命名刷新。中断后按序重放，孤立临时文件不参与读取。需要支持硬链接的本地磁盘。图片保存在 images/<versionId>.<格式>，读取时检查摘要。只记录操作类别和实际尺寸，不记录生图提示词或凭证。
+
+文章每次排版写入 articles/<articleId>/，articleId 同时是文章版本号对应的 UUID。独立模板记录按文章版本查找，清单按作品聚合，图片固定到 assetId、versionId、sectionId 和从 1 开始的位置。无持久化接口的自定义内存宿主仅支持实例内历史。多租户须为各用户设置独立受保护的输出根，工作目录由宿主启动位置决定。创作版本与 npm 版本互不影响。
