@@ -1,5 +1,8 @@
 import { expect, expectTypeOf, test } from 'vitest'
 import type {
+  GeneratedMediaType,
+  ReferenceMediaType,
+  MediaModelCapabilities,
   ImageReference,
   MediaReference,
   MediaAsset,
@@ -14,6 +17,22 @@ import {
   mediaModels,
   imageResolutions,
 } from '@metaontic/media-shared'
+
+test('声音仅能作为视频参考或视频属性，不能独立输出或创建任务', () => {
+  expectTypeOf<GeneratedMediaType>().toEqualTypeOf<'image' | 'video'>()
+  expectTypeOf<MediaAsset['mediaType']>().toEqualTypeOf<GeneratedMediaType>()
+  expectTypeOf<MediaTask['mediaType']>().toEqualTypeOf<GeneratedMediaType>()
+  expectTypeOf<ReferenceMediaType>().toEqualTypeOf<
+    'image' | 'video' | 'audio'
+  >()
+  type Video = MediaModelCapabilities<'video', string, string>
+  type Image = MediaModelCapabilities<'image', string, string>
+  expectTypeOf<
+    Video['inputMediaTypes'][number]
+  >().toEqualTypeOf<ReferenceMediaType>()
+  expectTypeOf<Image['inputMediaTypes'][number]>().toEqualTypeOf<'image'>()
+  expectTypeOf<VideoAsset['hasAudio']>().toEqualTypeOf<boolean>()
+})
 
 test('素材引用保持兼容，来源互斥，异步任务结果按媒体类型区分', () => {
   expectTypeOf<ImageReference>().toEqualTypeOf<MediaReference>()

@@ -1,5 +1,7 @@
 # MCP 工具
 
+当前开发版仅包含下表六项工具。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
+
 以下工具由公共 `packages/tools` 注册，MCP Adapter 转换成标准 MCP `tools/list` 与 `tools/call`。全部工具参数均不接受 API Key。
 
 连接后调用 `tools/list` 确认当前进程提供的工具。如果缺少 `article_compose`，请检查客户端固定的包版本，升级后重启 MCP 服务。

@@ -40,4 +40,4 @@ MCP 图片协议沿用已发布 image_generate 的 prompt、aspectRatio、count�
 
 ## 公共媒体协议兼容
 
-DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图片素材新增 mediaType=image，保留 assetId、id、path、bytes、localPath、fileSize 和版本关系。ImageReference 兼容原有三选一来源。Expert 仍通过绑定的 Connector 使用图片工具。契约测试核对引用互斥与模型能力，集成测试核对素材类型、连续改图和 MCP Schema。视频、音频和异步任务协议只预留类型，不增加运行时工具。
+DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图片素材新增 mediaType=image，保留 assetId、id、path、bytes、localPath、fileSize 和版本关系。ImageReference 兼容原有三选一来源。Expert 仍通过绑定的 Connector 使用图片工具。契约测试核对引用互斥与模型能力，集成测试核对素材类型、连续改图和 MCP Schema。生成素材与任务类型仅允许图片和视频。保留视频 generateAudio 设置及 hasAudio 属性，音频参考仅预留给视频。音乐封面继续走图片工具。MCP 工具列表保持六项。

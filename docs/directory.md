@@ -52,23 +52,22 @@ dsh-metaontic-media/
 │   │       └── tool/
 │   ├── core/
 │   │   ├── src/
+│   │   │   ├── article/
 │   │   │   ├── asset/
-│   │   │   ├── audio/
 │   │   │   ├── image/
 │   │   │   ├── runtime/
 │   │   │   ├── task/
 │   │   │   └── video/
 │   │   └── tests/
 │   ├── prompts/
-│   │   ├── audio/
 │   │   ├── common/
+│   │   ├── copywriter/
 │   │   ├── image/
 │   │   ├── src/
 │   │   │   └── common.md
 │   │   └── video/
 │   ├── sdk/
 │   │   ├── src/
-│   │   │   ├── audio/
 │   │   │   ├── client/
 │   │   │   ├── errors/
 │   │   │   ├── image/
@@ -83,8 +82,8 @@ dsh-metaontic-media/
 │   │   └── tests/
 │   └── tools/
 │       ├── src/
+│       │   ├── article/
 │       │   ├── asset/
-│       │   ├── audio/
 │       │   ├── image/
 │       │   ├── registry/
 │       │   └── video/
@@ -117,13 +116,13 @@ dsh-metaontic-media/
 | workbuddy/connector、experts                                 | Connector 元数据与 Expert Agent、内部 Skill                              | MCP 业务实现、独立 Skill 发布           |
 | packages                                                     | 跨平台公共模块                                                           | 宿主 API                                |
 | core/src/runtime                                             | 实例生命周期、环境检查和资源释放                                         | 直接依赖 tools、sdk、prompts 或宿主 API |
-| core/src/image、video、audio                                 | 图片生成编辑、视频和音频生成的规则与编排                                 | HTTP、UI、环境变量、平台配置或宿主分支  |
+| core/src/article、image、video                               | 文章、图片业务与未来视频编排                                             | HTTP、UI、环境变量、平台配置或宿主分支  |
 | core/src/asset、task                                         | 素材管理、任务状态与流程                                                 | 宿主文件操作和网络请求                  |
 | sdk/src/client、errors                                       | HTTP、鉴权、超时、重试和 API 错误转换                                    | 保存凭证、用户交互、提示词和创作流程    |
-| sdk/src/image、video、audio、model                           | 各媒体与模型接口的上游类型和请求响应转换                                 | 业务规则                                |
-| tools/src/image、video、audio、asset                         | 各领域工具名、描述、输入 Schema、输出、校验和调用 core 的入口            | DSH 或 MCP SDK、直接请求上游            |
+| sdk/src/image、video、model                                  | 各媒体与模型接口的上游类型和请求响应转换                                 | 业务规则                                |
+| tools/src/article、image、video、asset                       | 各领域工具名、描述、输入 Schema、输出、校验和调用 core 的入口            | DSH 或 MCP SDK、直接请求上游            |
 | tools/src/registry                                           | 公共工具注册表                                                           | 宿主注册                                |
-| prompts/common、image、video、audio                          | 公共角色、规范及分领域 Markdown 提示词与示例                             | 平台特有调用说明、密钥、业务逻辑        |
+| prompts/common、copywriter、image、video                     | 公共角色、规范及分领域 Markdown 提示词与示例                             | 平台特有调用说明、密钥、业务逻辑        |
 | prompts/src                                                  | 保留既有提示词入口与资源                                                 | 新增平台逻辑或重复资源                  |
 | contracts/src/platform、config、storage、logger、tool、media | 分别定义平台能力、配置、存储、日志、工具与媒体协议                       | 业务实现和单模块私有类型                |
 | shared/src/constants、errors、utils                          | 通用常量、基础异常、脱敏等通用函数                                       | 媒体业务或无法归类的代码                |
@@ -143,3 +142,5 @@ dsh-metaontic-media/
 文生图协议位于 packages/contracts/src/media/image.ts。packages/core/src/image 管理参数、比例、文件元数据与存储，packages/sdk/src/image 管理异步任务和取件，packages/tools/src/image 提供唯一公共工具。WorkBuddy Expert 通过 Connector 提供的 MCP 工具执行，不在 Skill 中重复实现 HTTP 或 API Key 读取。
 
 apps/workbuddy/experts/copywriter 维护专家元数据、Agent 模板、头像源文件和使用说明。scripts/build/expert.mjs 负责组装，scripts/release/expert.mjs 与 validate-expert.mjs 负责打包和校验。
+
+视频原生声音及参考音频归属 video 目录。文章使用独立的 article 契约与 copywriter 提示词。

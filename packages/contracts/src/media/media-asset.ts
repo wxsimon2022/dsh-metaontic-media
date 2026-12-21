@@ -1,6 +1,6 @@
-import type { MediaType } from './media-types.js'
+import type { GeneratedMediaType } from './media-types.js'
 
-export interface MediaAssetBase<K extends MediaType> {
+export interface MediaAssetBase<K extends GeneratedMediaType> {
   assetId: string
   mediaType: K
   mimeType: string
@@ -16,11 +16,7 @@ export interface VideoAsset extends MediaAssetBase<'video'> {
   frameRate: number
   hasAudio: boolean
 }
-export interface AudioAsset extends MediaAssetBase<'audio'> {
-  duration: number
-  sampleRate: number
-}
-export type MediaAsset = ImageAsset | VideoAsset | AudioAsset
+export type MediaAsset = ImageAsset | VideoAsset
 
 export interface ImageAsset extends GeneratedImage, MediaAssetBase<'image'> {
   id: string

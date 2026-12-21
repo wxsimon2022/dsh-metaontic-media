@@ -240,7 +240,7 @@ const labels: Record<keyof Preferences, string> = {
   imageModel: '图片模型',
   textModel: '文本模型（写脚本）',
   ratio: '画面比例',
-  generateAudio: '生成音频',
+  generateAudio: '视频原生声音',
   watermark: '添加水印',
   mergeMode: '合并方式',
   seamTrimSeconds: '接缝裁剪秒数（如 0.5,0）',

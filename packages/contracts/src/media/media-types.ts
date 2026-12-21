@@ -1,4 +1,5 @@
-export type MediaType = 'image' | 'video' | 'audio'
+export type GeneratedMediaType = 'image' | 'video'
+export type ReferenceMediaType = GeneratedMediaType | 'audio'
 
 export interface MediaGenerateInput<
   Ratio extends string,
@@ -15,12 +16,12 @@ export type MediaReference =
   | { url: string; assetId?: never; localPath?: never }
 
 export interface MediaModelCapabilities<
-  K extends MediaType,
+  K extends GeneratedMediaType,
   Ratio extends string,
   Resolution extends string,
 > {
   mediaType: K
-  inputMediaTypes: readonly MediaType[]
+  inputMediaTypes: readonly (K extends 'video' ? ReferenceMediaType : 'image')[]
   outputMediaTypes: readonly K[]
   supportedAspectRatios: readonly Ratio[]
   supportedResolutions: readonly Resolution[]

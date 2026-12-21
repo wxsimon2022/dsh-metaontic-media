@@ -125,6 +125,6 @@ Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值�
 
 contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、resolution，各领域独立限定比例和清晰度。图片独有 count、width、height，编辑另含 images。MediaReference 只允许 assetId、localPath、url 三选一。优先传当前实例的素材 ID，本地文件授权和远程下载限制继续由适配器与 SDK 执行。图片版本仍保存在实例内，文章引用编辑结果时使用新 assetId。
 
-MediaAsset 以 mediaType 区分图片、视频和音频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
+文章通过 ArticleComposeInput 和 ArticleComposeResult 独立编排。GeneratedMediaType 限定生成结果与任务为图片或视频。MediaAsset 以 mediaType 区分图片和视频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
 
-shared/src/constants/api.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。视频和音频仅有类型规划，没有注册模型能力或工具。
+shared/src/constants/api.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。ReferenceMediaType 允许未来视频模型按需声明音频输入。图片模型只接收图片参考。视频模型与工具尚未注册，音频不能作为独立生成结果或任务。

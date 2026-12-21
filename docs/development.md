@@ -42,6 +42,6 @@ API Key 由平台配置适配器提供，SDK 不保存凭证。禁止硬编码�
 
 ## 扩展媒体领域
 
-- 新领域按需增加 contracts 类型、Core 服务、SDK 客户端、公共工具和提示词。沿用公共鉴权和适配器，工具输入只暴露已验证的能力。按媒体类型分别配置输入输出类型、比例、分辨率、参考预算与异步支持。
-- 视频计划由 VideoGenerateTool 根据有效输入选择文生或参考生成，VideoService 校验用途与组合，VideoClient 映射渠道协议，VideoQueryTool 读取任务。firstFrame、lastFrame、images、videos、audios 复用 MediaReference，校验素材类型、权限和顺序。duration、generateAudio 仅属视频。480p、720p、1080p 是候选档位，需核实渠道时长范围、首尾帧、视频及音频参考和原生音频能力。
-- video_generate、video_query、video_cancel、video_download、audio_generate 均为预留名称。实现并验证后才注册，同步补充领域提示词、协议快照、双端注册和归档测试。禁止把未来字段加到图片 Schema。
+- 当前只开发 P0 图文功能。后续视频按需增加 contracts 类型、Core 服务、SDK 客户端、公共工具和提示词。沿用公共鉴权和适配器，工具输入只暴露已验证的能力。按媒体类型分别配置输入输出类型、比例、分辨率、参考预算与异步支持。
+- 视频计划由 VideoGenerateTool 根据有效输入选择文生或参考生成，VideoService 校验用途与组合，VideoClient 映射渠道协议，VideoQueryTool 读取任务。firstFrame、lastFrame、images、videos、audioReferences 复用 MediaReference，校验素材类型、权限和顺序。duration、generateAudio 仅属视频，hasAudio 表示视频真实声音轨道状态。480p、720p、1080p 是候选档位，需核实渠道时长范围、首尾帧、视频及音频参考和原生音频能力。
+- video_generate、video_query、video_cancel、video_download 均为预留名称。实现并验证后才注册，同步补充领域提示词、协议快照、双端注册和归档测试。禁止把未来字段加到图片 Schema。

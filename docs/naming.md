@@ -11,7 +11,7 @@
 | 函数与变量        | camelCase                 | generateImage、createVideo、queryTask、downloadAsset                                                 | GenerateImage   |
 | 常量              | UPPER_SNAKE_CASE          | DEFAULT_TIMEOUT、MAX_RETRY_COUNT、DEFAULT_IMAGE_SIZE                                                 | defaultTimeout  |
 | 工具名            | snake_case                | image_generate、image_edit、video_generate、video_query、asset_download                              | image-generate  |
-| Agent 与 Skill ID | kebab-case                | image-creator、video-creator、audio-creator                                                          | video_creator   |
+| Agent 与 Skill ID | kebab-case                | image-creator、video-creator                                                                         | video_creator   |
 | 包名              | @metaontic/media-*        | @metaontic/media-core                                                                                | mediaCore       |
 
 ## 工作区名称
