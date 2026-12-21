@@ -1,4 +1,9 @@
 const messages = {
+ MODEL_UNKNOWN:'模型名称未知、已失效或未启用。请用 media_model_list 查看可用名称，或重置图片模型偏好。',
+ MODEL_AMBIGUOUS:'模型名称不明确，请指定 Seedream 5.0 Pro 或 Seedream 5.5。',
+ PREFERENCES_READ_FAILED:'无法安全读取图片模型偏好，请检查配置文件或宿主设置。',
+ PREFERENCES_WRITE_FAILED:'图片模型偏好保存失败，请检查配置写入权限。',
+
   IMAGE_REFERENCE_FAILED:
     '参考图下载失败。仅允许公网 HTTPS 图片直链，不接受内网地址、重定向或超限文件，未提交模型请求。',
   IMAGE_SIZE_CONFLICT:

@@ -72,6 +72,7 @@ export interface Platform {
   version: string
 }
 export interface RuntimeContext {
+ preferences?:import('./media/models.js').PreferencesProvider
   credentials?: CredentialProvider
   imageClient?: ImageClient
   client?: ConnectionClient
@@ -85,7 +86,7 @@ export type RuntimeStatus =
   'created' | 'initializing' | 'ready' | 'unconfigured' | 'failed' | 'disposed'
 export interface ToolContext extends Pick<
   RuntimeContext,
-  'platform' | 'logger' | 'storage' | 'imageClient'
+  'platform' | 'logger' | 'storage' | 'imageClient' | 'preferences'
 > {
   articles: Map<string, import('./media/image.js').ArticleComposeInput>
   assets: Map<string, import('./media/image.js').ImageAsset>

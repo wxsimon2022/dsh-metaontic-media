@@ -7,7 +7,7 @@ import type {
 import { sanitize } from '@metaontic/media-shared'
 
 const publicImage = new Set(
-  'assetId versionId parentVersionId operation mediaType id rootId parentId version createdAt ratio format hasAlpha fileSize bytes width height mimeType'.split(
+  'model modelName modelSource assetId versionId parentVersionId operation mediaType id rootId parentId version createdAt ratio format hasAlpha fileSize bytes width height mimeType'.split(
     ' ',
   ),
 )

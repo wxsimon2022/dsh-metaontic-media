@@ -46,3 +46,5 @@ export { MediaRuntime } from './runtime/media-runtime.js'
 export * from './image/index.js'
 export * from './article/index.js'
 export * from './article/versions.js'
+
+export * from './image/models.js'

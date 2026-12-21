@@ -119,12 +119,14 @@ export function createImageClient(
         throw new MediaError('IMAGE_REFERENCE_FAILED')
       }
     },
-    async generate({ prompt, size, count, references }) {
+    async generate({ prompt, size, count, references,model:resolved }) {
       const {
         config,
         credentials,
-        model = defaultModels.image,
+        model:legacy,
       } = await settings()
+      // 兼容旧版直接使用 SDK 的调用者，工具请求总是传入已解析的完整 ID。
+      const model=resolved??legacy??defaultModels.image
       const resolveKey = async () =>
         credentials ? credentials.resolve('image') : config.read().apiKey
       const key = await resolveKey()

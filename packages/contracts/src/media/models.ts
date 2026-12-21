@@ -1,83 +1,25 @@
-import type { MediaModelCapabilities } from './media-types.js'
-import type { ImageRatio, ImageResolution } from './image.js'
-// 固定候选用于离线展示，模型是否可用仍由服务端决定。
-export const mediaModels = {
-  model: ['doubao-seedance-2-0-mini-260615', 'doubao-seedance-2-0-fast-260128'],
-  imageModel: ['doubao-seedream-5-0-pro-260628', 'doubao-seedream-5-5-261028'],
-  textModel: [
-    'deepseek v4.1 flash',
-    'deepseekv4pro',
-    'GLM5.3flash',
-    'GLMv5.2',
-    'GLM-5.3',
-  ],
-} as const
-
-// 渠道仅有七档比例。参考图上限是客户端保守预算，不代表模型最大值。
-export const imageSizes = {
-  '1:1': ['1024x1024', '2048x2048'],
-  '4:3': ['1152x864', '2368x1776'],
-  '3:2': ['1248x832', '2496x1664'],
-  '16:9': ['1424x800', '2816x1584'],
-  '3:4': ['864x1152', '1776x2368'],
-  '2:3': ['832x1248', '1664x2496'],
-  '9:16': ['800x1424', '1584x2816'],
-} as const
-
-export const resolutionQuality = {
-  '1K': 'preview',
-  '2K': 'high',
-} as const satisfies Record<ImageResolution, 'preview' | 'high'>
-const nativeResolutions = Object.keys(resolutionQuality) as ImageResolution[]
-const nativeRatios = Object.keys(imageSizes) as (keyof typeof imageSizes)[]
-export const imageRatios: (ImageRatio | 'auto')[] = [
-  ...nativeRatios,
-  '2.35:1',
-  '21:9',
-  'auto',
-]
-export const imageResolutions = ['auto', ...nativeResolutions] as const
-export const defaultModels = {
-  image: mediaModels.imageModel[0],
-  video: mediaModels.model[0],
-  text: mediaModels.textModel[0],
-} as const
-export const enabledOperations = { videoGeneration: false } as const
-export const imageLimits = {
-  outputEdge: 4096,
-  prompt: 12000,
-  referenceBytes: 24 * 1024 * 1024,
-} as const
-export const imageProfile = {
-  maxOutputCount: 1,
-  executionMode: 'async',
-  operations: ['generate', 'edit'],
-  mediaType: 'image',
-  inputMediaTypes: ['image'],
-  outputMediaTypes: ['image'],
-  supportedAspectRatios: nativeRatios,
-  supportedResolutions: nativeResolutions,
-  maxReferences: 4,
-  asyncTasks: true,
-} as const satisfies MediaModelCapabilities<
-  'image',
-  ImageRatio,
-  ImageResolution
->
-export const imageCapabilities = Object.fromEntries(
-  mediaModels.imageModel.map((id) => [
-    id,
-    {
-      ...imageProfile,
-      id,
-      textToImage: true,
-      imageToImage: true,
-      multiImage: true,
-      maxInputImages: imageProfile.maxReferences,
-      maskEdit: null,
-      transparentBackground: null,
-      supportedSizes: Object.values(imageSizes).flat(),
-      evidence: 'adapter-contract',
-    },
-  ]),
-)
+import type {MediaModelCapabilities} from './media-types.js'
+import type {ImageRatio,ImageResolution} from './image.js'
+export interface ImageModelDefinition{
+ id:string
+ displayName:string
+ aliases:readonly string[]
+ type:'image'
+ enabled:boolean
+ operations:readonly string[]
+ capabilities:MediaModelCapabilities<'image',ImageRatio,ImageResolution>&{
+ textToImage:boolean
+ imageToImage:boolean
+ multiImage:boolean
+ supportedSizes:readonly string[]
+ }
+}
+export interface PreferencesProvider{
+ readImageModel():Promise<string|null>
+ setImageModel(model:string|null):Promise<void>
+}
+export interface ModelSelection{
+ model:string
+ modelName:string
+ modelSource:'explicit'|'user'|'system'
+}

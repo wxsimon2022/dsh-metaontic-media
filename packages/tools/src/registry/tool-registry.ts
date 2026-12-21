@@ -46,7 +46,7 @@ export class ToolRegistry {
   async execute(name: string, input: unknown = {}): Promise<ToolResult> {
     let fingerprint: string | undefined
     try {
-      const { platform, storage, logger, imageClient, client } =
+      const { platform, storage, logger, imageClient, client,preferences } =
         this.runtime.getContext()
       const secret = await this.runtime.credential()
       const status = this.runtime.getStatus()
@@ -73,7 +73,7 @@ export class ToolRegistry {
       )
         throw new MediaError('INVALID_ARGUMENT')
       const data = await tool.execute(parsed.data, {
-        imageClient,
+        imageClient,preferences,
         platform,
         logger,
         storage,
@@ -110,6 +110,7 @@ export class ToolRegistry {
       )
         this.#unknown.add(await requestDigest(fingerprint))
       const failure = toMediaError(error, 'TOOL_EXECUTION_FAILED').toJSON()
+      if(failure.code==='MODEL_UNKNOWN' && (name==='image_generate'||name==='image_edit'))return {success:false,error:{...failure,code:'INVALID_ARGUMENT'}}
       if (
         failure.code === 'INVALID_ARGUMENT' &&
         (name === 'image_generate' || name === 'image_edit') &&

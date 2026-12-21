@@ -1,3 +1,4 @@
+import type {ModelSelection} from './models.js'
 import type { AssetVersion } from './asset-version.js'
 import type { GeneratedMediaType } from './media-types.js'
 
@@ -20,8 +21,8 @@ export interface VideoAsset extends MediaAssetBase<'video'> {
 export type MediaAsset = ImageAsset | VideoAsset
 
 export interface ImageAsset
-  extends AssetVersion, GeneratedImage, MediaAssetBase<'image'> {
-  parameters?: {
+  extends Partial<ModelSelection>, AssetVersion, GeneratedImage, MediaAssetBase<'image'> {
+  parameters?: Partial<ModelSelection> & {
     requestedSize?: string
     requestedRatio?: string
     requestedResolution?: string

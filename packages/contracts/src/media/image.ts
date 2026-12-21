@@ -1,3 +1,4 @@
+import type {ModelSelection} from './models.js'
 import type { MediaGenerateInput, MediaReference } from './media-types.js'
 import type { ImageAsset } from './media-asset.js'
 export type { ImageAsset, GeneratedImage } from './media-asset.js'
@@ -8,6 +9,7 @@ export interface ImageGenerateInput extends MediaGenerateInput<
   ImageRatio,
   ImageResolution
 > {
+  model?:string
   width?: number
   height?: number
   replace?: { articleId: string; slot: string; alt?: string }
@@ -76,7 +78,7 @@ export interface ArticleComposeResult {
   images: ComposedArticleImage[]
   failedSlots: string[]
 }
-export interface ImageGenerateResult {
+export interface ImageGenerateResult extends Partial<ModelSelection> {
   requestedCount: number
   generatedCount: number
   images: ImageAsset[]
@@ -92,6 +94,7 @@ export interface ImageGenerateResult {
 export interface ImageClient {
   downloadReference?(url: string, limit: number): Promise<Uint8Array>
   generate(request: {
+ model?:string
     prompt: string
     size: string
     references?: Array<{ data: Uint8Array; mimeType: string }>
