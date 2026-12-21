@@ -40,7 +40,10 @@ async function run(apiKey, configured) {
     const instructions = client.getInstructions()
     assert.equal(serverInfo.name, 'MetaOntic Media MCP')
     assert.match(instructions ?? '', /标准化的 AI 多媒体创作能力/)
-    assert.match(instructions ?? '', /仅要求提示词、创意建议、文章写作或配图规划时不要调用生图工具/)
+    assert.match(
+      instructions ?? '',
+      /仅要求提示词、创意建议、文章写作或配图规划时不要调用生图工具/,
+    )
     assert.match(instructions ?? '', /METAONTIC_API_KEY/)
     const tools = await client.listTools()
     assert.deepEqual(
@@ -59,11 +62,26 @@ async function run(apiKey, configured) {
     ])
       assert.ok(toolMap.get(name)?.description, name + ' description missing')
     const imageSchema = toolMap.get('image_generate').inputSchema
-    assert.match(toolMap.get('image_generate').description, /用户明确要求生成图片时才调用/)
-    assert.match(imageSchema.properties.prompt.description, /subject, setting, action, composition/)
-    assert.match(imageSchema.properties.aspectRatio.description, /Defaults to 16:9/)
-    assert.match(imageSchema.properties.count.description, /Only 1 is supported/)
-    assert.match(imageSchema.properties.purpose.description, /Defaults to general/)
+    assert.match(
+      toolMap.get('image_generate').description,
+      /用户明确要求生成图片时才调用/,
+    )
+    assert.match(
+      imageSchema.properties.prompt.description,
+      /subject, setting, action, composition/,
+    )
+    assert.match(
+      imageSchema.properties.aspectRatio.description,
+      /Defaults to 16:9/,
+    )
+    assert.match(
+      imageSchema.properties.count.description,
+      /Only 1 is supported/,
+    )
+    assert.match(
+      imageSchema.properties.purpose.description,
+      /Defaults to general/,
+    )
     assert.equal(imageSchema.properties.prompt.type, 'string')
     assert.deepEqual(imageSchema.required, ['prompt'])
     assert.equal(imageSchema.properties.count.const, 1)
@@ -82,6 +100,14 @@ async function run(apiKey, configured) {
       assert.equal(articleSchema.properties.markdown.type, 'string')
       assert.deepEqual(articleSchema.required, ['markdown', 'images'])
       assert.equal(articleSchema.properties.images.maxItems, 10)
+      assert.match(
+        articleSchema.properties.images.description,
+        /same MCP process/,
+      )
+      assert.match(
+        articleSchema.properties.failedSlots.description,
+        /removes those markers/,
+      )
     }
     const health = await client.callTool({
       name: 'media_health_check',

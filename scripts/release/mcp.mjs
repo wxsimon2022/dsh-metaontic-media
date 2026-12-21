@@ -66,7 +66,10 @@ function checkDist() {
     'text-to-image',
     'article-illustration',
   ])
-    assert(pkg.keywords.includes(keyword), 'MCP npm keyword missing: ' + keyword)
+    assert(
+      pkg.keywords.includes(keyword),
+      'MCP npm keyword missing: ' + keyword,
+    )
   assert.deepEqual(pkg.bin, { 'metaontic-media-mcp': './index.js' })
   assert.deepEqual(pkg.files, ['index.js', 'README.md'])
   assert.equal(pkg.engines.node, '>=22')
