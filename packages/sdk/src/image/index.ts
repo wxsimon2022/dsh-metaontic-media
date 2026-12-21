@@ -1,6 +1,6 @@
 import type { ConfigProvider, ImageClient } from '@metaontic/media-contracts'
 import {
-  mediaModels,
+  imageCapabilities, mediaModels,
   MediaError,
   METAONTIC_BASE_URL,
   toMediaError,
@@ -79,12 +79,13 @@ export function createImageClient(
   settings: () => Promise<{ config: ConfigProvider; model?: string }>,
 ): ImageClient {
   return {
-    async generate({ prompt, size, count }) {
+    async generate({ prompt, size, count,references }) {
       const { config, model = mediaModels.imageModel[0] } = await settings()
       const key = config.read().apiKey
       if (!key) throw new MediaError('CONFIG_MISSING')
       if (!mediaModels.imageModel.some((id) => id === model))
         throw new MediaError('INVALID_CONFIG')
+      if(references && (!references.length || references.length>imageCapabilities[model].maxInputImages))throw new MediaError("IMAGE_UNSUPPORTED")
       const budget = AbortSignal.timeout(300_000)
       async function request(path: string, body?: object) {
         const response = await fetch(METAONTIC_BASE_URL + path, {
@@ -111,6 +112,7 @@ export function createImageClient(
         // 付费提交只有这一个入口。状态不明时不切换模型、通道或同步接口重发。
         const submitted = await request('/tasks/doubao', {
           model,
+          ...(references ? {image:references.map(({data,mimeType})=>"data:"+mimeType+";base64,"+Buffer.from(data).toString("base64"))}:{}),
           prompt,
           size,
           n: count,

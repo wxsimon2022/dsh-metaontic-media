@@ -1,6 +1,10 @@
 const messages = {
   CONFIG_MISSING:
     '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/sign-up?aff=SuxW 获取 API Key。',
+  IMAGE_UNSUPPORTED: "当前通道不支持该参考来源、数量或图片处理方式，未改用文生图",
+  IMAGE_BUSY: "相同图片请求正在处理中或上次状态未知，请核对原任务，勿重复提交",
+  IMAGE_IMPORT_DENIED: "只允许导入已授权 imports 目录中的普通图片文件，或引用当前会话的素材 ID",
+  IMAGE_PROCESSING_FAILED: "原始结果已保存，本地转换失败，请使用原图，不要再次提交模型请求",
   IMAGE_AUTH: '图片服务鉴权失败，请检查 API Key 和账户图片权限',
   IMAGE_TIMEOUT: '图片任务等待超时，请先核对任务记录，不要重复提交',
   IMAGE_FAILED: '图片任务已失败或取消',

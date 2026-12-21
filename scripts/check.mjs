@@ -89,6 +89,7 @@ for (const manifest of globSync([
         pkg.dependencies?.['@modelcontextprotocol/sdk']
       )
         return
+      if (dir === "packages/core" && ["fast-png","jpeg-js"].includes(path) && pkg.dependencies?.[path]) return
       if (path === 'zod/v4' && pkg.dependencies?.zod) return
       if (dir === 'apps/dsh' && path === 'react' && file.endsWith('.tsx'))
         return

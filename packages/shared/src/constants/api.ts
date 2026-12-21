@@ -14,3 +14,19 @@ export const mediaModels = {
     'GLM-5.3',
   ],
 } as const
+
+// 渠道仅有七档比例。参考图上限是客户端保守预算，不代表模型最大值。
+export const imageSizes = {
+  '1:1':['1024x1024','2048x2048'],
+  '4:3':['1152x864','2368x1776'],
+  '3:2':['1248x832','2496x1664'],
+  '16:9':['1424x800','2816x1584'],
+  '3:4':['864x1152','1776x2368'],
+  '2:3':['832x1248','1664x2496'],
+  '9:16':['800x1424','1584x2816'],
+} as const
+export const imageCapabilities = Object.fromEntries(mediaModels.imageModel.map(id=>[id,{
+ textToImage:true,imageToImage:true,multiImage:true,maxInputImages:4,
+ maskEdit:null,transparentBackground:null,supportedAspectRatios:Object.keys(imageSizes),
+ supportedSizes:Object.values(imageSizes).flat(),evidence:'adapter-contract'
+}]))
