@@ -42,6 +42,25 @@ export const expertFiles = [
   ...skillSpecs.map((skill) => 'skills/' + skill.name + '/SKILL.md'),
 ].sort()
 
+export function renderAgent(sourceText, brand) {
+  const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(sourceText)
+  assert(match, 'Agent frontmatter 缺失')
+  const agentMeta = load(match[1], { schema: JSON_SCHEMA })
+  agentMeta.description = brand.pluginDescription
+  agentMeta.displayName = brand.displayName
+  agentMeta.profession = brand.profession
+  const body = match[2]
+  assert.equal(body.split('{{BRAND_ROLE_IDENTITY}}').length, 2)
+  assert.equal(body.split('{{BRAND_WELCOME_GUIDANCE}}').length, 2)
+  assert.equal(body.split('{{BRAND_WELCOME_MESSAGE}}').length, 2)
+  const rendered = body
+    .replace('{{BRAND_ROLE_IDENTITY}}', brand.roleIdentity)
+    .replace('{{BRAND_WELCOME_GUIDANCE}}', brand.welcomeGuidance)
+    .replace('{{BRAND_WELCOME_MESSAGE}}', brand.welcomeMessage)
+  assert(!/\{\{|<%/.test(rendered), 'Agent 模板未解析')
+  return `---\n${JSON.stringify(agentMeta, null, 2)}\n---\n${rendered}`
+}
+
 export function readConnectorIdentity() {
   const meta = JSON.parse(
     readFileSync(
@@ -78,12 +97,20 @@ function renderSkill(template, prompt, version) {
 
 export async function buildExpert(output = expertDist) {
   const prompts = await import('../../packages/prompts/dist/index.js')
+  const brand = prompts.copywriterBrand
   const plugin = JSON.parse(readFileSync(join(source, pluginFile), 'utf8'))
   plugin.version = metadata('workbuddy').version
+  plugin.description = brand.pluginDescription
+  plugin.displayName = brand.displayName
+  plugin.profession = brand.profession
+  plugin.displayDescription = brand.description
+  plugin.defaultInitPrompt = brand.quickPrompts[0]
+  plugin.tags = brand.tags
+  plugin.quickPrompts = brand.quickPrompts
   assert.deepEqual(plugin.skills, skillPaths, 'Expert 技能目录声明不一致')
   const connector = readConnectorIdentity()
   assert.deepEqual(plugin.dependencies, { connectors: [connector.source] })
-  const agent = readFileSync(join(source, agentFile), 'utf8')
+  const agent = renderAgent(readFileSync(join(source, agentFile), 'utf8'), brand)
   const agentMatch = /^---\r?\n([\s\S]+?)\r?\n---\r?\n/.exec(agent)
   assert(agentMatch, 'Agent frontmatter 缺失')
   const agentMeta = load(agentMatch[1], { schema: JSON_SCHEMA })

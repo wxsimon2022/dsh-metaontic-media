@@ -11,7 +11,12 @@ const preset = {
       id: 'persona',
       name: '@deepseek-ai/dsh-persona',
       config: {
-        prefix: [copywriterBrand.roleIdentity, copywriterBrand.welcomeMessage, copywriterPrompt].join('\n\n'),
+        prefix: [
+          copywriterBrand.roleIdentity,
+          copywriterBrand.welcomeGuidance,
+          copywriterBrand.welcomeMessage,
+          copywriterPrompt,
+        ].join('\n\n'),
       },
     },
   ],
