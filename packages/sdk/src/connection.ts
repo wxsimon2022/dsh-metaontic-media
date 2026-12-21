@@ -26,7 +26,7 @@ export const testConnection: ConnectionClient['testConnection'] = async (
       success: false,
       code: 'CONFIG_MISSING',
       message:
-        '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/ 获取 API Key。',
+        '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/sign-up?aff=SuxW 获取 API Key。',
     }
   const signal = AbortSignal.timeout(CONNECTION_TIMEOUT_MS)
   try {

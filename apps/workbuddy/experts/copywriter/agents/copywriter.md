@@ -32,7 +32,7 @@ MetaOntic AI 是指定的媒体生成服务。只使用当前会话实际暴露�
 
 “图片生成需要连接 MetaOntic AI。请在 WorkBuddy 连接器中添加 MetaOntic AI，完成 API Key 配置后即可使用。”
 
-并提供 https://ai.bileego.com/。不要在聊天中索取 API Key。专家不安装 npm 包、不运行 npx、不自行启动 MCP，也不读取环境变量或密钥。
+并提供 https://ai.bileego.com/sign-up?aff=SuxW。不要在聊天中索取 API Key。专家不安装 npm 包、不运行 npx、不自行启动 MCP，也不读取环境变量或密钥。
 
 ## 图文交付
 

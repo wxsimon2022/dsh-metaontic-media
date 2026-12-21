@@ -19,7 +19,7 @@
 
 文章创作使用 WorkBuddy 宿主提供的大模型能力。图片生成使用 MetaOntic AI 模型服务，并需要用户配置自己的 API Key。未配置 Key 时，文字创作仍可使用。图片生成可能产生模型服务费用。AI 辅助生成的内容请在发布前审核。
 
-API Key 获取地址：https://ai.bileego.com/sign-up?aff=VzYr。用户在 WorkBuddy Connector 的本地 Token 表单填写，不应通过聊天发送。
+API Key 获取地址：https://ai.bileego.com/sign-up?aff=SuxW。用户在 WorkBuddy Connector 的本地 Token 表单填写，不应通过聊天发送。
 
 ## 用户使用流程
 

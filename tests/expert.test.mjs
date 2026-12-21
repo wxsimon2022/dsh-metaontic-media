@@ -11,6 +11,7 @@ import {
   avatarFile,
   expertFiles,
   pluginFile,
+  readConnectorIdentity,
   skillSpecs,
 } from '../scripts/build/expert.mjs'
 import {

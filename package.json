@@ -75,5 +75,5 @@
     "typescript-eslint": "^8",
     "vitest": "^3.2.6"
   },
-  "version": "1.0.5"
+  "version": "1.0.6"
 }

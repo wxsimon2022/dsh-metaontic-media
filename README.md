@@ -2,7 +2,7 @@
 
 **MetaOntic媒体创作助手**支持在 DeepSeek Harness（DSH）和腾讯 WorkBuddy 中写作、规划配图、生成图片和检查运行状态。即使还没有密钥，也能先检查安装是否生效。
 
-[DSH 插件主页](https://www.npmjs.com/package/dsh-metaontic-media) · [申请 API 密钥](https://ai.bileego.com/sign-up?aff=VzYr) · [常见问题](#常见问题)
+[DSH 插件主页](https://www.npmjs.com/package/dsh-metaontic-media) · [申请 API 密钥](https://ai.bileego.com/sign-up?aff=SuxW) · [常见问题](#常见问题)
 
 ## 软文写作
 

@@ -16,7 +16,7 @@ MetaOntic AI Connector 独立构建和发布。专家通过官方 `dependencies.
 
 当前 npm 公布的 `metaontic-media-mcp@1.0.5` 实测工具为 `media_health_check`、`media_connection_test` 和 `image_generate`，其中没有 `article_compose`。专家按实际工具 Schema 识别工具，绝不假设文章组装工具一定存在。工具缺失时，保留文章与图片结果，并只用宿主真实支持的文件能力；若没有可用文件能力，则明确说明未生成合并文件。
 
-用户只要求写作、改写、润色或图片提示词时，不检查 API Key、不要求连接器、不主动宣传服务。用户要求实际图片但当前会话没有生图工具时，提示连接 MetaOntic AI Connector，并提供 https://ai.bileego.com/；不在聊天索取密钥。
+用户只要求写作、改写、润色或图片提示词时，不检查 API Key、不要求连接器、不主动宣传服务。用户要求实际图片但当前会话没有生图工具时，提示连接 MetaOntic AI Connector，并提供 https://ai.bileego.com/sign-up?aff=SuxW；不在聊天索取密钥。
 
 ## 构建
 

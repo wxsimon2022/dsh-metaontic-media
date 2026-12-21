@@ -619,7 +619,7 @@ export function Settings({
           <span className="mom-section-title">生成参数</span>
           <span className="mom-apply-key-wrap">
             <a
-              href="https://ai.bileego.com/sign-up?aff=VzYr"
+              href="https://ai.bileego.com/sign-up?aff=SuxW"
               target="_blank"
               rel="noopener noreferrer"
               className="mom-apply-key"

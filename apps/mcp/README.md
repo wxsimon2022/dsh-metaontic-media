@@ -19,7 +19,7 @@
 
 ### 快速开始
 
-需要 Node.js 22 或更高版本、npm/npx，以及 MetaOntic AI API Key。可在 [MetaOntic AI](https://ai.bileego.com/) 申请密钥。不要将真实密钥写入项目文件或聊天记录。
+需要 Node.js 22 或更高版本、npm/npx，以及 MetaOntic AI API Key。可在 [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) 申请密钥。不要将真实密钥写入项目文件或聊天记录。
 
 将 MCP 客户端配置为启动命令 `npx -y metaontic-media-mcp`，并通过该客户端的安全环境变量机制注入 `METAONTIC_API_KEY`。通用配置示例：
 
@@ -97,7 +97,7 @@ MetaOntic Media MCP exposes local media tools over stdio and does not require DS
 
 ### Quick start
 
-Install Node.js 22 or newer. Get an API key from [MetaOntic AI](https://ai.bileego.com/) and inject it into the MCP process using the host's secure environment or credential mechanism. Do not place a real key in source control, tool arguments, or chat.
+Install Node.js 22 or newer. Get an API key from [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) and inject it into the MCP process using the host's secure environment or credential mechanism. Do not place a real key in source control, tool arguments, or chat.
 
 ```sh
 npx -y metaontic-media-mcp
