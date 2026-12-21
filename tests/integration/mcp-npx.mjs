@@ -38,6 +38,7 @@ async function run(apiKey, configured) {
     await client.connect(transport, { timeout: 60000 })
     const tools = await client.listTools()
     assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), [
+      'article_compose',
       'image_generate',
       'media_connection_test',
       'media_health_check',

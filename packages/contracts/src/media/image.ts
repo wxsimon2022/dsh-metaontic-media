@@ -6,11 +6,41 @@ export interface ImageGenerateInput {
   purpose?: 'cover' | 'illustration' | 'general'
 }
 export interface GeneratedImage {
+  assetId: string
   path: string
   mimeType: string
   width: number
   height: number
   bytes: number
+}
+
+export interface ArticleComposeInput {
+  markdown: string
+  images: Array<{
+    slot: string
+    assetId: string
+    alt: string
+  }>
+  failedSlots?: string[]
+}
+export interface ComposedArticleImage {
+  slot: string
+  assetId: string
+  purpose: 'cover' | 'illustration'
+  alt: string
+  relativePath: string
+  path: string
+  mimeType: string
+  width: number
+  height: number
+}
+export interface ArticleComposeResult {
+  articleId: string
+  markdown: string
+  articlePath: string
+  htmlPath: string
+  images: ComposedArticleImage[]
+  failedSlots: string[]
 }
 export interface ImageGenerateResult {
   images: GeneratedImage[]

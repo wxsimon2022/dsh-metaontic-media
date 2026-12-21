@@ -81,6 +81,9 @@ export interface ToolContext extends Pick<
   RuntimeContext,
   'platform' | 'logger' | 'storage' | 'imageClient'
 > {
+  resolveImage(
+    assetId: string,
+  ): import('./media/image.js').GeneratedImage | undefined
   testConnection?: () => Promise<ConnectionTestResult>
   status: 'ready' | 'unconfigured'
   config: ReturnType<ConfigProvider['summary']>

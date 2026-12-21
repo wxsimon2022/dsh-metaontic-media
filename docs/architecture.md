@@ -74,7 +74,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排版规则。DSH 通过独立 Cordis 子入口注册原生预设，使用宿主 dsh-persona 的 prefix，卸载时注销。WorkBuddy 与 SkillHub 将同一正文、健康检查和生图入口打入同一个媒体创作技能。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。
 
-配图规划和提示词由同一宿主模型生成。仅用户要求实际出图时使用宿主已暴露且获授权的生图能力，使用公共工具 image_generate。没有工具时交付方案和提示词并注明未生成。
+配图规划和提示词由同一宿主模型生成。仅用户要求实际出图时使用宿主已暴露且获授权的生图能力，使用公共工具 image_generate。随后由公共 article_compose 根据运行期 assetId 解析文章标记，复制图片到文章独立目录并保存 Markdown 和离线 HTML。WorkBuddy MCP Adapter 将图片内容作为 MCP image block 返回；Markdown 相对路径和对话附件由不同通道处理。没有实际工具时交付方案和提示词并注明未生成。
 
 ## 公共图片生成
 

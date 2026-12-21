@@ -24,13 +24,14 @@ export interface McpOptions {
 
 export async function createMcpServer(options: McpOptions) {
   const config: ConfigProvider = configAdapter(options.env)
+  const storage = options.storage ?? storageAdapter()
   const app = await createMediaApp({
     client: { testConnection },
     imageClient: createImageClient(async () => ({ config })),
     platform: { id: 'workbuddy', name: 'WorkBuddy', version: options.version },
     config,
     logger: options.logger ?? loggerAdapter(config),
-    storage: options.storage ?? storageAdapter(),
+    storage,
   })
   const server = new Server(
     { name: 'metaontic-media-mcp', version: options.version },
@@ -45,10 +46,43 @@ export async function createMcpServer(options: McpOptions) {
   }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     const result = await app.tools.execute(params.name, params.arguments)
+    const publicResult = JSON.parse(JSON.stringify(result)) as typeof result
+    const payload = publicResult.success ? publicResult.data : undefined
+    const images =
+      payload && typeof payload === 'object' && 'images' in payload
+        ? ((payload as { images?: Array<{ path?: string }> }).images ?? [])
+        : []
+    if (images.length) for (const image of images) delete image.path
+    const content: Array<
+      | { type: 'text'; text: string }
+      | { type: 'image'; data: string; mimeType: string }
+    > = [{ type: 'text', text: JSON.stringify(publicResult) }]
+    if (result.success && Array.isArray(images)) {
+      const rawImages =
+        result.data &&
+        typeof result.data === 'object' &&
+        'images' in result.data
+          ? ((
+              result.data as {
+                images?: Array<{ path?: string; mimeType?: string }>
+              }
+            ).images ?? [])
+          : []
+      for (const image of rawImages) {
+        if (!image.path || !image.mimeType) continue
+        const bytes = await storage.read(image.path)
+        if (bytes)
+          content.push({
+            type: 'image',
+            data: Buffer.from(bytes).toString('base64'),
+            mimeType: image.mimeType,
+          })
+      }
+    }
     return {
       isError: !result.success,
-      structuredContent: result,
-      content: [{ type: 'text', text: JSON.stringify(result) }],
+      structuredContent: publicResult,
+      content,
     }
   })
   let disposed: Promise<void> | undefined

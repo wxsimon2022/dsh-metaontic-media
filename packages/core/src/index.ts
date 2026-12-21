@@ -44,3 +44,4 @@ export class HealthCheckService {
 }
 export { MediaRuntime } from './runtime/media-runtime.js'
 export * from './image/index.js'
+export * from './article/index.js'

@@ -30,8 +30,8 @@ for (const platform of ['dsh', 'workbuddy']) {
   })
   test(platform + ' 存储读写与缺失语义', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'media-store-'))
-    const path = join(dir, 'sample')
-    const store = platform === 'dsh' ? wrap(memoryStorage()) : disk()
+    const path = 'sample'
+    const store = platform === 'dsh' ? wrap(memoryStorage()) : disk(dir)
     try {
       expect(await store.read(path)).toBeUndefined()
       for (const byte of [0, 255]) {

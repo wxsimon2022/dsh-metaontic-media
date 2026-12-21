@@ -22,14 +22,20 @@ const env = { HOME: root, USERPROFILE: root, METAONTIC_API_KEY: key }
 const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
 function check(result) {
   assert.equal(result.success, true, JSON.stringify(result))
-  const path = result.data.images[0].path
-  assert.equal(resolve(path, '..'), join(root, '.metaontic-media', 'images'))
-  assert.deepEqual(readFileSync(path), png)
+  const image = result.data.images[0]
+  assert.match(image.assetId, /^[0-9a-f-]{36}$/)
+  assert.equal('path' in image, false)
+  assert.deepEqual(
+    readFileSync(
+      join(root, '.metaontic-media', 'images', image.assetId + '.png'),
+    ),
+    png,
+  )
   assert(!JSON.stringify(result).includes(key))
   assert.deepEqual(result.data, {
     images: [
       {
-        path,
+        assetId: image.assetId,
         bytes: png.length,
         width: 512,
         height: 512,
@@ -113,6 +119,81 @@ for (const prefix of [
         reply.structuredContent,
       )
       check(reply.structuredContent)
+      assert.equal(
+        reply.content.filter((item) => item.type === 'image').length,
+        1,
+      )
+      assert.deepEqual(
+        Buffer.from(
+          reply.content.find((item) => item.type === 'image').data,
+          'base64',
+        ),
+        png,
+      )
+
+      const markdown = `# 民勤蜜瓜：沙漠绿洲的甜\n\n<!-- media:cover -->\n\n民勤的风从沙梁上吹过，也吹进一片片绿意里。\n\n## 一、在风沙之间生长\n\n清晨，瓜农沿着田埂巡看藤蔓，等待果实成熟。\n\n<!-- media:illustration-01 -->\n\n## 二、水从田间流过\n\n节水灌溉把水送到根部，田间管理跟着天气变化。\n\n<!-- media:illustration-02 -->\n\n## 三、把成熟带回家\n\n采收时，瓜农确认成熟度后再装筐。\n\n<!-- media:illustration-03 -->\n\n一口清甜，背后是一季的照料。`
+      const slots = [
+        'cover',
+        'illustration-01',
+        'illustration-02',
+        'illustration-03',
+      ]
+      const generated = [reply.structuredContent.data.images[0]]
+      for (const slot of slots.slice(1)) {
+        const next = await client.callTool({
+          name,
+          arguments: { ...args, prompt: '民勤蜜瓜 ' + slot },
+        })
+        assert.equal(next.isError, false, next.content[0].text)
+        generated.push(next.structuredContent.data.images[0])
+      }
+      const composed = await client.callTool({
+        name: 'article_compose',
+        arguments: {
+          markdown,
+          images: slots.map((slot, index) => ({
+            slot,
+            assetId: generated[index].assetId,
+            alt: slot === 'cover' ? '民勤蜜瓜文章封面' : '民勤蜜瓜田间纪实',
+          })),
+        },
+      })
+      assert.equal(composed.isError, false, composed.content[0].text)
+      const article = composed.structuredContent.data
+      assert.equal(
+        (article.markdown.match(/!\[[^\]]+\]\(images\//g) || []).length,
+        4,
+      )
+      assert(!article.markdown.includes('<!-- media:'))
+      assert(!article.markdown.includes(root))
+      assert.equal(
+        composed.content.filter((item) => item.type === 'image').length,
+        4,
+      )
+      assert(!JSON.stringify(composed.structuredContent).includes(root))
+      assert.deepEqual(
+        readFileSync(join(root, '.metaontic-media', article.articlePath)),
+        Buffer.from(article.markdown),
+      )
+      const html = readFileSync(
+        join(root, '.metaontic-media', article.htmlPath),
+        'utf8',
+      )
+      assert.equal((html.match(/<figure><img src="images\//g) || []).length, 4)
+      for (const image of article.images)
+        assert.deepEqual(
+          readFileSync(
+            join(
+              root,
+              '.metaontic-media',
+              'articles',
+              article.articleId,
+              'images',
+              image.relativePath,
+            ),
+          ),
+          png,
+        )
     } finally {
       await client.close()
     }

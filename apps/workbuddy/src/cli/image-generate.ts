@@ -21,6 +21,14 @@ async function main() {
     if (!result.success && result.error.code === 'CONFIG_MISSING')
       result.error.message =
         '请在本机为技能进程配置 METAONTIC_API_KEY 并重启。不要把密钥发送到聊天窗口。'
+    if (result.success && result.data && typeof result.data === 'object') {
+      const copy = JSON.parse(JSON.stringify(result)) as {
+        success: true
+        data: { images?: Array<{ path?: string }>; [key: string]: unknown }
+      }
+      for (const image of copy.data.images ?? []) delete image.path
+      return copy
+    }
     return result
   } finally {
     await app.dispose()

@@ -1,6 +1,16 @@
 import { describeTools, type ToolRegistry } from '@metaontic/media-tools'
 import type { ToolResult } from '@metaontic/media-contracts'
 
+function withoutLocalImagePaths(result: ToolResult): ToolResult {
+  const copy = JSON.parse(JSON.stringify(result)) as ToolResult
+  if (copy.success && copy.data && typeof copy.data === 'object') {
+    const images = (copy.data as { images?: Array<Record<string, unknown>> })
+      .images
+    if (images) for (const image of images) delete image.path
+  }
+  return copy
+}
+
 export function toolAdapter(tools: ToolRegistry) {
   return {
     list: () =>
@@ -12,7 +22,12 @@ export function toolAdapter(tools: ToolRegistry) {
         output: {
           schema: { type: 'object' },
           render(_args: unknown, value: ToolResult) {
-            return [{ type: 'text', text: JSON.stringify(value) }]
+            return [
+              {
+                type: 'text',
+                text: JSON.stringify(withoutLocalImagePaths(value)),
+              },
+            ]
           },
         },
         async execute(args: unknown) {
@@ -20,7 +35,7 @@ export function toolAdapter(tools: ToolRegistry) {
           if (!result.success && result.error.code === 'CONFIG_MISSING')
             result.error.message =
               '请在插件设置中配置共用或独立图片密钥，不要发送到聊天窗口。'
-          return result
+          return withoutLocalImagePaths(result)
         },
       })),
   }

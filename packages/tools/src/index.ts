@@ -1,5 +1,7 @@
 import { imageGenerateTool } from './image/index.js'
+import { articleComposeTool } from './article/index.js'
 export { imageGenerateTool }
+export { articleComposeTool }
 import { z } from 'zod/v4'
 import type { RuntimeContext } from '@metaontic/media-contracts'
 import { MediaRuntime } from '@metaontic/media-core'
@@ -12,6 +14,7 @@ export const publicTools = Object.freeze([
   healthCheck,
   connectionTest,
   imageGenerateTool,
+  articleComposeTool,
 ])
 export function describeTools(registry: ToolRegistry) {
   return registry.list().map(({ name, description, inputSchema }) => {

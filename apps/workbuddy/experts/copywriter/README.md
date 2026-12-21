@@ -10,6 +10,6 @@
 
 ## 实际生成图片
 
-实际生成图片必须通过 MetaOntic AI Connector（`source: metaontic-ai`）调用 `image_generate`，并可能产生模型服务费用。专家声明了该连接器依赖，由 WorkBuddy 按官方方式引导配置。连接器不可用时不会切换到其他生图入口。请勿在聊天中发送 API Key。
+实际生成图片必须通过 MetaOntic AI Connector（`source: metaontic-ai`）调用 `image_generate`，并可能产生模型服务费用。所有图片生成后用 `article_compose` 按文章 slot 确定性组装，工具返回 Markdown 文件引用及 MCP 图片内容块。专家声明了该连接器依赖，由 WorkBuddy 按官方方式引导配置。连接器不可用时不会切换到其他生图入口。请勿在聊天中发送 API Key。
 
 未配置时仍可获得完整文章、配图位置和提示词。超时或结果不明时，先核对原任务和费用，避免重复提交。

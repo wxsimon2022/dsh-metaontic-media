@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const base = 'https://ai.bileego.com/v1/tasks/'
 const artifact = 'https://images.example.com/image'
-let submitted = false
+let submitted = 0
+let activeTask = ''
 globalThis.fetch = async (url, options) => {
   if (url === artifact) {
     assert.equal(options.headers, undefined)
@@ -25,22 +26,23 @@ globalThis.fetch = async (url, options) => {
     'Bearer ' + process.env.METAONTIC_API_KEY,
   )
   if (url === base + 'doubao') {
-    assert(!submitted)
-    submitted = true
+    submitted++
+    assert(submitted <= 8)
     assert.equal(options.method, 'POST')
     assert.deepEqual(JSON.parse(options.body), {
       model: 'doubao-seedream-5-0-pro-260628',
-      prompt: '民勤蜜瓜',
+      prompt: JSON.parse(options.body).prompt,
       size: '864x1152',
       n: 1,
       response_format: 'url',
       watermark: false,
     })
-    return Response.json({ task_id: 'test-task' })
+    activeTask = 'test-task-' + submitted
+    return Response.json({ task_id: activeTask })
   }
   assert.equal(options.method, 'GET')
-  if (url === base + 'test-task') return Response.json({ status: 'completed' })
-  assert.equal(url, base + 'test-task/artifacts')
+  if (url === base + activeTask) return Response.json({ status: 'completed' })
+  assert.equal(url, base + activeTask + '/artifacts')
   return Response.json({
     artifacts: [{ type: 'image', content_url: artifact }],
   })

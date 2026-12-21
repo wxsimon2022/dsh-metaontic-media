@@ -39,6 +39,7 @@ test('七种比例转换并保留实际文件尺寸', async () => {
     })
     expect(generate).toHaveBeenLastCalledWith({ ...request, size })
     expect(result.images[0]).toMatchObject({
+      assetId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       width: 512,
       height: 512,
       mimeType: 'image/png',

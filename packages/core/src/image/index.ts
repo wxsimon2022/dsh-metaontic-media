@@ -45,7 +45,8 @@ export class ImageService {
       count,
     })
     const { extension, ...meta } = imageMetadata(bytes)
-    const filename = crypto.randomUUID() + '.' + extension
+    const assetId = crypto.randomUUID()
+    const filename = assetId + '.' + extension
     let path = filename
     try {
       if (this.storage.saveImage)
@@ -58,7 +59,7 @@ export class ImageService {
       purpose,
       aspectRatio,
       count,
-      images: [{ ...meta, path, bytes: bytes.byteLength }],
+      images: [{ assetId, ...meta, path, bytes: bytes.byteLength }],
     }
   }
 }

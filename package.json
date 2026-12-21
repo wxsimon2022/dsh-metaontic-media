@@ -37,6 +37,7 @@
     "publish:dsh": "node scripts/release/artifact.mjs publish dsh",
     "publish:mcp": "node scripts/release/mcp.mjs publish",
     "pack:all": "pnpm pack:dsh && pnpm pack:workbuddy",
+    "sample:article": "pnpm build:packages && node scripts/build/article-sample.mjs",
     "version:check": "node scripts/version/check-version.mjs",
     "version:show": "node scripts/version/show-version.mjs",
     "version:next": "node scripts/version/show-version.mjs --next",

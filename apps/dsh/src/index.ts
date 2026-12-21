@@ -1,8 +1,4 @@
-import { imageSaver } from '@metaontic/media-shared'
-import { mkdir, writeFile as writeImage } from 'node:fs/promises'
-import { join } from 'node:path'
-import { homedir } from 'node:os'
-import { memoryStorage } from './adapters/storage-adapter.js'
+import { storageAdapter } from './adapters/storage.js'
 import { createDshApp } from './bootstrap/create-app.js'
 import {
   apply as settings,
@@ -22,14 +18,7 @@ export async function apply(
     credentials: ctx.credentials,
     logger: console,
     preferences,
-    storage: {
-      ...memoryStorage(),
-      saveImage: imageSaver(join(homedir(), '.metaontic-media', 'images'), {
-        mkdir,
-        writeFile: writeImage,
-        join,
-      }),
-    },
+    storage: storageAdapter(),
   })
   ctx.effect(() => () => {
     void app.dispose()
