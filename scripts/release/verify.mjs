@@ -20,7 +20,8 @@ for (const [key, path] of Object.entries(artifactPaths)) {
   console.log(`${key}: ${path} sha512-${digest.toString('base64')}`)
 }
 
-const remoteChecks = process.argv.includes('--remote')
+const remoteChecks =
+  !process.argv.includes('--dry-run') && process.argv.includes('--remote')
 if (remoteChecks) {
   for (const [key, name] of [
     ['mcp', 'metaontic-media-mcp'],
@@ -43,3 +44,12 @@ console.log(
   '发布清单及本地四个归档验证通过' +
     (remoteChecks ? '；包含 npm 远程只读检查' : ''),
 )
+
+import { join } from 'node:path'
+import { releaseDir } from './paths.mjs'
+import { validate } from './archive.mjs'
+import { read } from './journal.mjs'
+if (existsSync(join(releaseDir, 'manifest.json'))) {
+  validate(releaseDir, read(join(releaseDir, 'release-status.json')))
+  console.log('SHA-256、SHA-512、发布归档与工作副本一致')
+}

@@ -1,4 +1,3 @@
-import { z } from 'zod/v4'
 import type { ToolContext, ToolDefinition } from '@metaontic/media-contracts'
 import { ImageService } from '@metaontic/media-core'
 import { asset } from '../image/schema.js'

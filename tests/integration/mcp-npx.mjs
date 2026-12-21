@@ -12,6 +12,8 @@ const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
 const {
   StdioClientTransport,
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
+const remote = process.argv[3]
+if (remote) assert.match(remote, /^\d+\.\d\.\d{1,2}$/)
 const archive = resolve(process.argv[2])
 assert(archive.endsWith('.tgz'), '需要本地 npm tgz')
 const cwd = await mkdtemp(join(tmpdir(), 'metaontic-mcp-npx-cwd-'))
@@ -25,19 +27,24 @@ async function run(apiKey, configured) {
   client.onerror = (error) => errors.push(error.name)
   const transport = new StdioClientTransport({
     command: 'npx',
-    args: ['-y', '--offline', '--package=' + archive, 'metaontic-media-mcp'],
+    args: remote
+      ? ['-y', 'metaontic-media-mcp@' + remote]
+      : ['-y', '--offline', '--package=' + archive, 'metaontic-media-mcp'],
     cwd,
     env: {
       ...process.env,
       METAONTIC_API_KEY: apiKey,
       npm_config_cache: join(cwd, '.npm-cache'),
       NPM_CONFIG_CACHE: join(cwd, '.npm-cache'),
-      npm_config_offline: 'true',
+      npm_config_offline: remote ? 'false' : 'true',
+      npm_config_ignore_scripts: 'true',
+      npm_config_registry: 'https://registry.npmjs.org/',
     },
   })
   try {
     await client.connect(transport, { timeout: 60000 })
     const serverInfo = client.getServerVersion()
+    if (remote) assert.equal(serverInfo.version, remote)
     const instructions = client.getInstructions()
     assert.equal(serverInfo.name, 'MetaOntic Media MCP')
     assert.match(instructions ?? '', /标准化的 AI 多媒体创作能力/)
@@ -198,7 +205,8 @@ try {
   await run('', false)
   await run('test-key-for-env-injection-only', true)
   console.log(
-    'npx 本地 tgz MCP 验证通过：启动、initialize、tools/list、tools/call、环境变量、无项目 cwd、关闭',
+    (remote ? 'npm 精确版本 ' : '本地 tgz ') +
+      'npx MCP 验证通过：启动、initialize、tools/list、tools/call、环境变量、无项目 cwd、关闭',
   )
 } finally {
   await rm(cwd, { recursive: true, force: true })

@@ -62,3 +62,24 @@ console.log(
       : '尚无当前版本发布清单'),
 )
 console.log('下一步：pnpm release:prepare --dry-run；准备完成后按清单发布。')
+
+import { history, read } from './journal.mjs'
+for (const row of history()) {
+  console.log(
+    row.version,
+    row.dir,
+    row.state?.complete ? '已完成' : row.state ? '待续发' : '旧归档或普通构建',
+  )
+  if (row.state) console.table(row.state.steps)
+  for (const name of ['manifest.json', 'release-manifest.json']) {
+    const file = row.dir + '/' + name
+    if (existsSync(file)) {
+      for (const entry of Object.values(read(file).artifacts))
+        console.log(
+          row.dir + '/' + entry.relativePath,
+          entry.sha256 ?? entry.integrity,
+        )
+      break
+    }
+  }
+}

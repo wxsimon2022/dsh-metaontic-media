@@ -9,14 +9,27 @@ import {
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
-export function nextVersion(version) {
+function ordinal(version) {
   if (
     typeof version !== 'string' ||
     !/^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)$/.test(version)
   )
     throw new Error('版本必须为无前导零的 X.Y.Z，Y 为 0–9，Z 为 0–99')
   const [major, minor, patch] = version.split('.').map(BigInt)
-  const total = major * 1000n + minor * 100n + patch + 1n
+  return major * 1000n + minor * 100n + patch
+}
+
+export function nextVersion(version, change = 'patch') {
+  const current = ordinal(version)
+  const total =
+    change === 'patch'
+      ? current + 1n
+      : change === 'minor'
+        ? (current / 100n + 1n) * 100n
+        : change === 'major'
+          ? (current / 1000n + 1n) * 1000n
+          : ordinal(change)
+  if (total <= current) throw Error('指定版本必须高于当前版本')
   return [total / 1000n, (total / 100n) % 10n, total % 100n].join('.')
 }
 
@@ -39,7 +52,7 @@ export function readProject(root = process.cwd()) {
   return readManifest(join(root, 'package.json'))
 }
 
-function workspace(root) {
+export function workspace(root) {
   const manifests = [readProject(root)]
   for (const group of ['apps', 'packages']) {
     const base = join(root, group)
@@ -76,11 +89,11 @@ export function checkVersions(root = process.cwd()) {
   )
 }
 
-export function updateVersions(bump, root = process.cwd()) {
+export function updateVersions(bump, root = process.cwd(), change = 'patch') {
   const manifests = workspace(root)
   if (bump) consistent(manifests)
   const current = manifests[0].pkg.version
-  const version = bump ? nextVersion(current) : current
+  const version = bump ? nextVersion(current, change) : current
   const changed = manifests.filter((m) => m.pkg.version !== version)
   const staged = []
   const committed = []

@@ -1,3 +1,8 @@
+import { join } from 'node:path'
+import { releaseDir } from './paths.mjs'
+import { read } from './journal.mjs'
+import { validate } from './archive.mjs'
+import { guard } from './git.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -70,11 +75,13 @@ async function publishOne(name) {
     writeReleaseManifest(manifest)
     return
   }
+  const file = join('dist', name, record.artifactName)
+  assert.equal(sha512(file).toString('hex'), record.sha512)
   const result = spawnSync(
     'npm',
     [
       'publish',
-      paths[name],
+      file,
       '--access',
       'public',
       '--ignore-scripts',
@@ -243,6 +250,18 @@ if (kind === 'mirror') {
   process.exit(0)
 }
 
+assert(
+  process.argv.includes('--sealed') && ['mcp', 'dsh'].includes(kind),
+  '请通过 release:npm 使用已验收归档',
+)
+const state = read(join(releaseDir, 'release-status.json'))
+assert(
+  state.commit &&
+    state.steps[kind] === 'running' &&
+    (kind !== 'dsh' || state.steps.mcpVerify === 'success'),
+)
+guard(state)
+validate(releaseDir, state)
 assert.equal(
   execFileSync('npm', ['whoami', `--registry=${registry}`], {
     encoding: 'utf8',
@@ -259,48 +278,10 @@ for (const name of names) {
     `${name} 发布需要 ${envName} 与清单 SHA-512 完全一致`,
   )
 }
-if (kind === 'npm')
-  assert.equal(
-    process.env.MEDIA_MIRROR_APPROVED,
-    'true',
-    'release:npm 包含外部镜像同步，需要 MEDIA_MIRROR_APPROVED=true 的明确授权',
-  )
 for (const name of names) await publishOne(name)
-if (kind === 'npm') {
-  const mirrorErrors = []
-  for (const name of names) {
-    try {
-      await syncMirror(name)
-    } catch (error) {
-      mirrorErrors.push(`${name}: ${error.message}`)
-    }
-  }
-  if (mirrorErrors.length) {
-    manifest.releaseStatus = 'NPM_VERIFIED'
-    writeReleaseManifest(manifest)
-    throw new Error(
-      'npm 官方源已验证，但镜像仍待完成：' + mirrorErrors.join('; '),
-    )
-  }
-}
-if (
-  names.every((name) => manifest.artifacts[name].publishStatus === 'published')
+manifest.releaseStatus = ['mcp', 'dsh'].every(
+  (k) => manifest.artifacts[k].publishStatus === 'published',
 )
-  manifest.releaseStatus = names.every(
-    (name) => manifest.artifacts[name].mirrorStatus === 'integrity-verified',
-  )
-    ? 'NPM_AND_MIRRORS_VERIFIED'
-    : 'NPM_VERIFIED'
+  ? 'NPM_VERIFIED'
+  : 'PARTIAL'
 writeReleaseManifest(manifest)
-if (
-  kind === 'npm' &&
-  names.every(
-    (name) => manifest.artifacts[name].mirrorStatus === 'integrity-verified',
-  )
-) {
-  const taskFile = new URL(
-    '../../releases/.release-in-progress.json',
-    import.meta.url,
-  )
-  if (existsSync(taskFile)) rmSync(taskFile)
-}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   lstatSync,
@@ -15,7 +15,12 @@ import { readProject } from '../version/version-utils.mjs'
 import { artifactPaths, writeOnce } from './paths.mjs'
 
 const [, , action] = process.argv
-assert(['pack', 'verify', 'publish'].includes(action))
+if (action === 'publish') {
+  const { release } = await import('./release.mjs')
+  await release('mcp', process.argv.slice(3))
+  process.exit(0)
+}
+assert(['pack', 'verify'].includes(action))
 const root = resolve(import.meta.dirname, '../..')
 const dist = join(root, 'dist/mcp')
 const version = readProject(root).pkg.version
@@ -135,28 +140,7 @@ function verify() {
 try {
   checkDist()
   if (action === 'pack') pack()
-  else {
-    verify()
-    if (action === 'publish') {
-      assert.equal(
-        process.env.MEDIA_MCP_APPROVED_SHA512,
-        sha(artifact),
-        '需要明确批准已验证的 MCP npm 包 SHA-512',
-      )
-      const published = spawnSync(
-        'npm',
-        [
-          'publish',
-          artifact,
-          '--ignore-scripts',
-          '--registry=https://registry.npmjs.org/',
-        ],
-        { cwd: temp, env: process.env, stdio: 'inherit' },
-      )
-      if (published.error) throw published.error
-      assert.equal(published.status, 0, 'npm 发布失败')
-    }
-  }
+  else verify()
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

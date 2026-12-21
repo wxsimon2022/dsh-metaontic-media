@@ -1,0 +1,189 @@
+import { test, expect } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  symlinkSync,
+  mkdtempSync,
+  rmSync,
+  existsSync,
+} from 'node:fs'
+import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { nextVersion } from '../scripts/version/version-utils.mjs'
+import { draft } from '../scripts/release/git.mjs'
+import { executeSteps, newState } from '../scripts/release/journal.mjs'
+import { resolvePublishedArtifact } from '../scripts/release/release-state.mjs'
+
+test.each([
+  ['1.0.98', 'patch', '1.0.99'],
+  ['1.9.98', 'minor', '2.0.0'],
+  ['1.2.3', 'major', '2.0.0'],
+  ['1.2.3', '3.1.4', '3.1.4'],
+])('版本选择 %s %s', (v, b, r) => expect(nextVersion(v, b)).toBe(r))
+test.each(['1.0.1', '1.0.0', '1.10.1', '1.0.100', 'latest'])(
+  '拒绝回退、重复和非法目标 %s',
+  (b) => expect(() => nextVersion('1.0.1', b)).toThrow(),
+)
+test('仅使用 Git 摘要生成六类草稿', () => {
+  const log = draft(
+    'feat: new\nfix: repair\nremove: gone\nfeat!: incompatible',
+    '1.0.1',
+  )
+  expect(log.match(/^### /gm)).toHaveLength(6)
+  expect(log).toMatch(/Breaking Changes 不兼容变更\s+- feat!:/)
+  expect(log).toContain('fix: repair')
+})
+test('恢复跳过成功步骤，拒绝远端摘要冲突', async () => {
+  const state = newState('1.0.2', '1.0.1', 'abc', 'version')
+  state.steps.check = 'success'
+  state.steps.version = 'running'
+  await executeSteps(state, { version: () => 'skipped' }, () => {})
+  expect(state.steps.version).toBe('skipped')
+  expect(() =>
+    resolvePublishedArtifact({
+      expectedIntegrity: 'abc',
+      remote: { dist: { integrity: 'xyz' } },
+    }),
+  ).toThrow(/integrity/)
+})
+test('隔离仓库模拟准备、MCP 成功后 DSH 中断、远程冲突、续发与标签', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'media-release-flow-'))
+  const path = (file) => join(cwd, file)
+  const put = (name, content) =>
+    writeFileSync(path(name), content, { mode: 0o755 })
+  const read = (name) => readFileSync(path(name), 'utf8')
+  const env = {
+    HOME: cwd,
+    PATH: path('bin') + ':' + process.env.PATH,
+    GIT_CONFIG_NOSYSTEM: '1',
+    NODE_OPTIONS: '--import=' + path('mock.mjs'),
+  }
+  const call = (cmd, ...args) =>
+    execFileSync(cmd, args, { cwd, env, encoding: 'utf8', stdio: 'pipe' })
+  const cli = (...args) =>
+    call(process.execPath, 'scripts/release/release.mjs', ...args)
+  try {
+    for (const dir of ['apps', 'packages', 'bin', 'node_modules/.pnpm'])
+      mkdirSync(path(dir), { recursive: true })
+    for (const lib of ['prettier', 'js-yaml'])
+      symlinkSync(
+        resolve('node_modules', lib),
+        path('node_modules/' + lib),
+        'dir',
+      )
+    cpSync('scripts', path('scripts'), { recursive: true })
+    put('package.json', '{"version":"1.0.98","private":true}')
+    put('CHANGELOG.md', '# 更新日志\n')
+    put('pnpm-lock.yaml', 'importers: { .: {} }')
+    put('node_modules/.pnpm/lock.yaml', read('pnpm-lock.yaml'))
+    put('.gitignore', 'node_modules/\ndist/\nreleases/\n')
+    put(
+      'mock.mjs',
+      `import fs from 'node:fs'
+ import {createHash} from 'node:crypto'
+ globalThis.fetch=async url=>{
+ const [,name,version]=new URL(url).pathname.split('/')
+ const file='releases/'+name+'.tgz'
+ if(!fs.existsSync(file))return new Response(null,{status:404})
+ const bytes=fs.readFileSync(file)
+ if(version==='archive')return new Response(bytes)
+ return Response.json({name,version,dist:{tarball:'https://registry.npmjs.org/'+name+'/archive',integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')}})
+ }`,
+    )
+    put(
+      'bin/npm',
+      `#!/bin/sh
+set -eu
+case "$1" in
+ whoami) echo tester ;;
+ owner) echo "tester <tester@example.org>" ;;
+ publish)
+   case "$2" in
+    dist/mcp/*) name=metaontic-media-mcp ;;
+    dist/dsh/*) name=dsh-metaontic-media; if [ ! -f releases/resume ]; then exit 1; fi ;;
+    *) exit 2 ;;
+   esac
+   cp "$2" "releases/$name.tgz"
+   echo "$name" >> releases/calls ;;
+ *) exit 3 ;;
+esac`,
+    )
+    put(
+      'bin/pnpm',
+      `#!/bin/sh
+set -eu
+case "$1" in
+ -v) echo 10.20.0 ;;
+ verify:source) echo tests >> releases/calls ;;
+ pack:all)
+ echo build >> releases/calls
+ node mock-build.mjs ;;
+ verify:artifacts) node scripts/release/manifest.mjs --verified ;;
+ *) exit 4 ;;
+esac`,
+    )
+    put(
+      'mock-build.mjs',
+      `import {artifactPaths} from './scripts/release/paths.mjs'
+ import {execFileSync} from 'node:child_process'
+ import {mkdirSync} from 'node:fs'
+ import {dirname} from 'node:path'
+ for(const file of Object.values(artifactPaths)){
+ mkdirSync(dirname(file),{recursive:true})
+ if(file.endsWith('.zip'))execFileSync('zip',['-q',file,'package.json'])
+ else execFileSync('tar',['-czf',file,'package.json'])
+ }`,
+    )
+    mkdirSync(path('tests/integration'), { recursive: true })
+    put(
+      'tests/integration/mcp-npx.mjs',
+      `import {appendFileSync} from 'node:fs'
+ if(process.argv[3]!=='1.0.99')throw Error()
+ appendFileSync('releases/calls','npx\\n')`,
+    )
+    call('git', 'init', '-q', '-b', 'main')
+    call('git', 'config', 'user.name', 'Test')
+    call('git', 'config', 'user.email', 'test@example.org')
+    call('git', 'add', '.')
+    call('git', 'commit', '-qm', 'feat: fixture')
+    const dir = 'releases/1.0.99/'
+    expect(JSON.parse(cli('all', '--dry-run')).targetVersion).toBe('1.0.99')
+    expect(existsSync(path(dir))).toBe(false)
+    cli('prepare')
+    const m = JSON.parse(read(dir + 'manifest.json'))
+    env.MEDIA_MCP_APPROVED_SHA512 = m.artifacts.mcp.sha512
+    env.MEDIA_APPROVED_SHA512 = m.artifacts.dsh.sha512
+    expect(() => cli('prepare')).toThrow(/未完成/)
+    expect(() => cli('npm')).toThrow(/npm publish/)
+    expect(JSON.parse(read(dir + 'release-status.json')).steps.dsh).toBe(
+      'failed',
+    )
+    const bytes = readFileSync(path('releases/metaontic-media-mcp.tgz'))
+    put('releases/metaontic-media-mcp.tgz', 'changed')
+    expect(() => cli('resume')).toThrow(/integrity/)
+    put('releases/metaontic-media-mcp.tgz', bytes)
+    const file = dir + m.artifacts.mcp.relativePath
+    put(file, 'bad')
+    expect(() => cli('resume')).toThrow(/SHA256/)
+    put(file, bytes)
+    put('releases/resume', 'ok')
+    cli('resume')
+    cli('tag')
+    expect(read('releases/calls').trim().split('\n')).toEqual([
+      'tests',
+      'build',
+      'metaontic-media-mcp',
+      'npx',
+      'dsh-metaontic-media',
+    ])
+    expect(JSON.parse(read(dir + 'release-status.json')).complete).toBe(true)
+    expect(call('git', 'rev-list', '--count', 'HEAD').trim()).toBe('2')
+    expect(call('git', 'tag').trim()).toBe('v1.0.99')
+    expect(JSON.parse(read('package.json')).version).toBe('1.0.99')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}, 30000)

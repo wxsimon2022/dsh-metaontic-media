@@ -65,6 +65,7 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
           artifactType: key,
           relativePath,
           fileSize: statSync(path).size,
+          sha256: createHash('sha256').update(readFileSync(path)).digest('hex'),
           sha512: digest.toString('hex'),
           integrity: 'sha512-' + digest.toString('base64'),
           buildStatus: 'success',
@@ -133,6 +134,13 @@ function workingTreeDirty() {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const prior = readReleaseManifest()
+  if (
+    existsSync(join(releaseDir, 'manifest.json')) ||
+    Object.values(prior?.artifacts ?? {}).some(
+      (item) => item.publishStatus === 'published',
+    )
+  )
+    throw Error('历史发布清单已封存，禁止重写')
   const verified = process.argv.includes('--verified')
   const status = verified
     ? prior?.releaseStatus === 'PREPARED'

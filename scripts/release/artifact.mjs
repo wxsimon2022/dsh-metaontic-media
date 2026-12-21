@@ -16,7 +16,13 @@ import { manifest } from '../build/manifest.mjs'
 import { artifactPaths, writeOnce } from './paths.mjs'
 
 const [, , action, platform] = process.argv
-assert(['pack', 'verify', 'publish'].includes(action))
+if (action === 'publish') {
+  assert.equal(platform, 'dsh')
+  const { release } = await import('./release.mjs')
+  await release('dsh', process.argv.slice(4))
+  process.exit(0)
+}
+assert(['pack', 'verify'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
 const dist = resolve(dsh ? 'dist/dsh' : 'dist/workbuddy/connector')
@@ -263,28 +269,7 @@ function verify() {
 try {
   checkDist()
   if (action === 'pack') pack()
-  else {
-    const archive = verify()
-    if (action === 'publish') {
-      assert(dsh, '仅 DSH 支持 npm 发布')
-      assert.equal(
-        process.env.MEDIA_APPROVED_SHA512,
-        sha(archive),
-        '需要明确批准已验证的安装包摘要',
-      )
-      // 从隔离目录提交同一份已验证的成品，禁止从工作区发布源码。
-      execFileSync(
-        'npm',
-        [
-          'publish',
-          archive,
-          '--ignore-scripts',
-          '--registry=https://registry.npmjs.org/',
-        ],
-        { cwd: temp, stdio: 'inherit' },
-      )
-    }
-  }
+  else verify()
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

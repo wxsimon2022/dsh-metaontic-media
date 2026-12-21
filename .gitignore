@@ -11,4 +11,4 @@ packages/*/dist/
 releases/**
 !releases/**/.gitkeep
 !releases/.release-in-progress.json
-!releases/*/release-manifest.json
+releases/*/release-manifest.json

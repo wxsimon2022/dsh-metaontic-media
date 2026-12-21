@@ -18,7 +18,7 @@
 | `asset_restore`         | assetId、versionId                                                             | 切换当前图片，保留历史                                                                                                                                                                                      | 免费                       |
 | `article_compose`       | `markdown` 必填（1–100000 字符）；`images` 必填（0–10 项）；`failedSlots` 可选 | 将文章标记、已有素材和 alt 文本按指定位置组装为 Markdown 与离线 HTML。素材只限同一工作空间内的真实 assetId，不生成图片、不调用模型。                                                                        | 无                         |
 
-`image_generate` 的 `prompt` 为 1–12000 字符；`aspectRatio` 可选，允许 `1:1`、`4:3`、`3:2`、`16:9`、`3:4`、`2:3`、`9:16`、`21:9` 和 `2.35:1`（本地输出），默认按场景映射，旧参数 cover 仍为 16:9，illustration 和 general 为 1:1；`count` 可选且仅支持 1；`purpose` 可选，默认 `general`。无效 Schema 返回 `INVALID_ARGUMENT`，缺 Key 返回 `CONFIG_MISSING`；失败/超时不自动重提。`article_compose` 不能跨 MCP 进程引用 assetId，也不提供任意文件读取接口。具体安全错误见 [错误码](errors.md)。
+`image_generate` 的 `prompt` 为 1–12000 字符；`aspectRatio` 可选，允许 `1:1`、`4:3`、`3:2`、`16:9`、`3:4`、`2:3`、`9:16`、`21:9` 和 `2.35:1`（本地输出），默认按场景映射，旧参数 cover 仍为 16:9，illustration 和 general 为 1:1；`count` 可选且仅支持 1；`purpose` 可选，默认 `general`。无效 Schema 返回 `INVALID_ARGUMENT`，缺 Key 返回 `CONFIG_MISSING`；失败/超时不自动重提。`article_compose` 可在相同用户和工作空间重启后引用 assetId，也不提供任意文件读取接口。具体安全错误见 [错误码](errors.md)。
 
 ## 参数兼容与默认值
 
@@ -93,6 +93,6 @@
 }
 ```
 
-不改文章时省略 replace。底图排第一，后续逐张注明用途。编辑后沿用 images[0].assetId，若更新文章则使用 article.articleId。image_inspect 输入为 `{"image":{"assetId":"81f04778-670c-4376-a17f-aaf7c6ae69eb"}}`，返回 image、history 和 latestAssetId。版本按保存顺序编号，历史分支看 parentId。ID 只在当前实例有效。
+不改文章时省略 replace。底图排第一，后续逐张注明用途。编辑后沿用 images[0].assetId，若更新文章则使用 article.articleId。image_inspect 输入为 `{"image":{"assetId":"81f04778-670c-4376-a17f-aaf7c6ae69eb"}}`，返回 image、history 和 latestAssetId。版本按保存顺序编号，历史分支看 parentId。跨进程使用作品 assetId 和可选 versionId，恢复时必须同时提供两者。
 
 本地改尺寸用 `mode=resize`，传一张底图、prompt 和 size 或 aspectRatio，不传 quality；默认 contain 保留整图并补透明边，cover 居中裁切。模型模式默认 preview，high 只在用户明确授权后选择。size 为最终文件尺寸，单边 1–4096；original 是转换前文件，最终尺寸查 images[0] 的 width、height，失败时先核对 warning。本地压缩用 `mode=compress` 和 `maxBytes`（100KB 用 100000），保留像素尺寸，必要时将不透明图转为有损 JPEG。无法保留透明度或无法达标会明确失败。获准模型编辑时可以使用公网 HTTPS 图片直链。禁止直接提交内网 URL、Base64 或 API Key。

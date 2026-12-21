@@ -123,7 +123,7 @@ Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值�
 
 ## 公共媒体协议
 
-contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、resolution，各领域独立限定比例和清晰度。图片独有 count、width、height，编辑另含 images。MediaReference 只允许 assetId、localPath、url 三选一。优先传本工作空间的素材 ID，本地文件授权和远程下载限制继续由适配器与 SDK 执行。图片版本由 StorageProvider 持久化，文章引用编辑结果时使用新 assetId。
+contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、resolution，各领域独立限定比例和清晰度。图片独有 count、width、height，编辑另含 images。MediaReference 只允许 assetId、localPath、url 三选一。优先传本工作空间的素材 ID，本地文件授权和远程下载限制继续由适配器与 SDK 执行。图片版本由 StorageProvider 持久化，文章引用编辑结果时固定 assetId 和新 versionId。
 
 文章通过 ArticleComposeInput 和 ArticleComposeResult 独立编排。GeneratedMediaType 限定生成结果与任务为图片或视频。MediaAsset 以 mediaType 区分图片和视频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
 

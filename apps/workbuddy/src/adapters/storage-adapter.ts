@@ -62,7 +62,10 @@ export function storageAdapter(
     async write(path, data) {
       const target = safePath(path)
       await mkdir(dirname(target), { recursive: true, mode: 0o700 })
-      await writeFile(target, data, { flag: 'wx', mode: 0o600 })
+      await writeFile(target, data, {
+        flag: path.startsWith('articles/') ? 'wx' : 'w',
+        mode: 0o600,
+      })
     },
     async exists(path) {
       try {
