@@ -1,6 +1,6 @@
 ---
 name: copywriter
-description: Help users write and refine Chinese articles, create image prompts, plan illustrations, and produce image-assisted content when the current session provides suitable tools.
+description: An AI content creation expert for social media creators and marketers.
 displayName:
   zh: MetaOntic自媒体助手
   en: MetaOntic AI

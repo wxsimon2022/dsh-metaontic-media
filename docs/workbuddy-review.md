@@ -2,12 +2,13 @@
 
 ## 专家信息
 
-- 中文名称：MetaOntic创作助手
+- 中文名称：MetaOntic自媒体助手
 - 英文名称：MetaOntic AI
 - 专家 ID：`metaontic-creator`
-- 中文简介：面向自媒体创作者及日常内容创作用户，提供 AI 文章撰写、文案优化、标题设计、图片生成及智能配图等功能，帮助用户将创意转化为图文作品。
-- 英文简介：An AI-powered creative assistant for writing, editing, headline optimization, image generation and illustrated content creation.
-- 职业：AI图文创作助手 / AI Content Creator
+- 中文简介：专为自媒体创作者打造，支持公众号文章、小红书笔记、产品软文、图片生成与智能配图，让内容创作更轻松。
+- 英文简介：An AI content creation assistant for bloggers, social media creators and marketers. Create articles, social media posts, promotional content and illustrated stories with ease.
+- 职业：AI自媒体创作专家 / AI Content Creator
+- 宣传语：一个人，也能拥有自己的创作团队。
 - 服务类目建议：深度合成 > AI创作。该服务类目需在 WorkBuddy 开放平台后台人工选择。专家 `plugin.json` 的 `categoryId` 是官方行业分类字段，不代表审核服务类目。
 
 ## 实际功能
@@ -51,7 +52,7 @@ API Key 由 WorkBuddy Token 机制在本机管理，并注入独立 MCP 子进�
 
 ## 本次整改
 
-- 专家名称调整为 MetaOntic创作助手，英文名为 MetaOntic AI，保留 `metaontic-creator` 内部标识。
+- 专家名称调整为 MetaOntic自媒体助手，英文名为 MetaOntic AI，保留 `metaontic-creator` 内部标识。
 - 简介、职业、标签和推荐问题聚焦已实现的图文创作能力。
 - 明确文章模型来自 WorkBuddy 宿主，图片模型服务来自 MetaOntic AI，并说明个人 API Key、潜在费用和发布前审核。
 - 服务类目改由开放平台后台人工选择，不添加未经官方定义的配置字段。

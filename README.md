@@ -1,6 +1,6 @@
-# <img src="apps/dsh/assets/icon.svg" width="40" height="40" align="absmiddle" alt=""> MetaOntic媒体创作助手
+# <img src="apps/dsh/assets/icon.svg" width="40" height="40" align="absmiddle" alt=""> MetaOntic自媒体助手
 
-MetaOntic媒体创作助手帮助自媒体创作者、品牌与日常用户，把想法转化为文章、文案和图文内容。你可以直接描述主题、读者和期望风格，也可以提供产品资料或现有文章。
+MetaOntic自媒体助手帮助自媒体创作者、品牌与日常用户，把想法转化为文章、文案和图文内容。你可以直接描述主题、读者和期望风格，也可以提供产品资料或现有文章。
 
 [申请 MetaOntic AI API Key](https://ai.bileego.com/sign-up?aff=SuxW) · [MetaOntic AI 官网](https://ai.bileego.com/)
 
@@ -29,8 +29,8 @@ MetaOntic媒体创作助手帮助自媒体创作者、品牌与日常用户，�
 
 ## 在不同平台使用
 
-- **DeepSeek Harness**：在插件管理中查找并启用 MetaOntic媒体创作助手。
-- **腾讯 WorkBuddy**：安装 MetaOntic创作助手，并连接 MetaOntic AI 后使用图片生成能力。
+- **DeepSeek Harness**：在插件管理中查找并启用 MetaOntic自媒体助手。
+- **腾讯 WorkBuddy**：安装 MetaOntic自媒体助手，并连接 MetaOntic AI 后使用图片生成能力。
 
 各平台的文章写作和图片规划均可使用宿主提供的智能能力。实际图片生成由 MetaOntic AI 提供。
 

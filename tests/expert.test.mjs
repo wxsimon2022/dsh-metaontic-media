@@ -71,7 +71,9 @@ test('统一专家品牌配置供 WorkBuddy 使用，名称按 Unicode 码点符
     en: 'MetaOntic AI',
   })
   expect(Array.from(copywriterBrand.displayName.zh)).toHaveLength(14)
-  expect(() => validateExpertNameLength(copywriterBrand.displayName.zh)).not.toThrow()
+  expect(() =>
+    validateExpertNameLength(copywriterBrand.displayName.zh),
+  ).not.toThrow()
   expect(copywriterBrand.profession).toEqual({
     zh: 'AI自媒体创作专家',
     en: 'AI Content Creator',
@@ -137,9 +139,12 @@ test.each([
   ).toThrow()
 })
 test.each([
-  [agentFile, agent.replace('name: copywriter', 'name: other')],
-  [agentFile, agent.replace('skills:', 'tools: [Read]\nskills:')],
-  [agentFile, agent.replace('  - article-writing', '  - other')],
+  [agentFile, agent.replace('"name": "copywriter"', '"name": "other"')],
+  [
+    agentFile,
+    agent.replace('"skills": [', '"tools": [\n    "Read"\n  ],\n  "skills": ['),
+  ],
+  [agentFile, agent.replace('"article-writing"', '"other"')],
   ['skills/image-creation/SKILL.md', '{{UNKNOWN}}'],
   [avatarFile, 'broken'],
   ['README.md', '{{UNKNOWN}}'],

@@ -110,7 +110,10 @@ export async function buildExpert(output = expertDist) {
   assert.deepEqual(plugin.skills, skillPaths, 'Expert 技能目录声明不一致')
   const connector = readConnectorIdentity()
   assert.deepEqual(plugin.dependencies, { connectors: [connector.source] })
-  const agent = renderAgent(readFileSync(join(source, agentFile), 'utf8'), brand)
+  const agent = renderAgent(
+    readFileSync(join(source, agentFile), 'utf8'),
+    brand,
+  )
   const agentMatch = /^---\r?\n([\s\S]+?)\r?\n---\r?\n/.exec(agent)
   assert(agentMatch, 'Agent frontmatter 缺失')
   const agentMeta = load(agentMatch[1], { schema: JSON_SCHEMA })

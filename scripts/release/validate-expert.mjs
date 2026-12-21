@@ -148,7 +148,10 @@ export function validateExpert(
   assert.match(match[2], /namespace|命名空间/)
   assert.match(match[2], /Schema/)
   assert.match(match[2], /图片生成需要连接 MetaOntic AI/)
-  assert(match[2].includes(brand.roleIdentity), 'Agent 身份与统一品牌配置不一致')
+  assert(
+    match[2].includes(brand.roleIdentity),
+    'Agent 身份与统一品牌配置不一致',
+  )
   assert(match[2].includes(brand.welcomeGuidance), '欢迎语展示规则缺失')
   assert(match[2].includes(brand.welcomeMessage), '欢迎语与统一品牌配置不一致')
   const packagedText = expertFiles

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { version } from '../../package.json'
-import { copywriterBrand } from '@metaontic/media-prompts'
+import { copywriterBrand } from '../../packages/prompts/src/copywriter-brand'
 
 const { load } = createRequire(import.meta.url)('js-yaml')
 const zip = 'releases/workbuddy/metaontic-media-skill-' + version + '.zip'
@@ -80,12 +80,19 @@ test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作�
       {
         id: 'copywriter',
         name: copywriterBrand.displayName.zh,
-        description: expect.stringContaining('品牌宣传'),
+        description: copywriterBrand.description.zh,
         plugins: [
           {
             id: 'persona',
             name: '@deepseek-ai/dsh-persona',
-            config: { prefix: body.trim() },
+            config: {
+              prefix: [
+                copywriterBrand.roleIdentity,
+                copywriterBrand.welcomeGuidance,
+                copywriterBrand.welcomeMessage,
+                body.trim(),
+              ].join('\n\n'),
+            },
           },
         ],
       },
