@@ -56,6 +56,12 @@ export async function locked(resume, fn) {
         resume && prior.host === owner.host,
         '存在发布锁，请检查后使用 release:resume',
       )
+      assert(
+        Number.isSafeInteger(prior.pid) &&
+          prior.pid > 0 &&
+          /^[0-9a-f-]{36}$/.test(prior.token),
+        '非法锁信息',
+      )
       try {
         process.kill(prior.pid, 0)
         throw Error('已有发布进程运行中')

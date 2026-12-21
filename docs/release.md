@@ -10,10 +10,34 @@
 4. 日常构建/打包不递增版本；完整验收执行 `pnpm verify`。
 5. 所有历史发布归档位于 `releases/{version}/`，`pnpm clean` 永远不删除它们。
 
+## 命令与授权边界
+
+所有命令均从仓库根目录执行。下列九个入口支持 --dry-run。预览不会执行上传、写入版本、创建提交或标签，也不能替代联网预检。status 和 verify 是只读命令。
+
+| 命令                         | 行为                                                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| pnpm release:status          | 列出当前及历史归档、摘要和进行中的步骤                                                                      |
+| pnpm release:check --offline | 检查 Node、pnpm、干净工作区、main/master 分支、版本、标签、目标归档、安装依赖与锁文件，再运行源码测试和构建 |
+| pnpm release:check           | 加查 origin 的目标标签（已配置时）、官方 npm 登录、两个包的 owner 权限及目标版本冲突                        |
+| pnpm release:prepare         | 在线预检，升级一次，生成日志草稿，测试、构建、验证并封存四个产物。到此停止                                  |
+| pnpm release:build           | 无任务时按当前版本打包。有任务时完成准备或复用封存归档                                                      |
+| pnpm release:verify          | 复核版本、文件大小与校验和。--remote 加查官方 npm                                                           |
+| pnpm release:npm             | 核查归档和 Git，创建本地版本提交，发布 MCP，验收远程包与精确版本 npx，再发布和验证 DSH                      |
+| pnpm release:tag             | 两个包验收成功后创建本地标签并输出人工交付路径                                                              |
+| pnpm release:resume          | 沿用失败前的目标阶段继续。不会把仅准备任务扩展成发布                                                        |
+| pnpm release                 | 在一次任务中执行准备、版本提交、两个 npm 包的发布和验收、本地标签及人工交付提示                             |
+
+发版机先加载 nvm，使用 Node 22 与 pnpm 10.20.0。预检前执行 pnpm install --frozen-lockfile。预检严格比较 pnpm-lock.yaml 与已安装的 node_modules/.pnpm/lock.yaml，两个公开包须已有维护者权限。执行准备时按新版本重新运行 verify:source、pack:all、verify:artifacts，覆盖 pnpm verify 的同一组检查。预检、准备和发布分段执行时不要同时运行其他打包任务。
+
 ## 发布前预览及完整准备
 
 ```sh
+pnpm release:check --offline
 pnpm release:prepare --dry-run
+pnpm release:prepare minor --dry-run
+pnpm release:prepare major --dry-run
+pnpm release:prepare --version 2.0.0 --dry-run
+pnpm release --dry-run
 pnpm release:npm --dry-run
 pnpm release:status
 ```
@@ -31,6 +55,18 @@ pnpm build:workbuddy:expert && pnpm pack:workbuddy:expert && pnpm verify:workbud
 
 完整本地包集合使用 `pnpm pack:all`；WorkBuddy 只用 `pnpm pack:workbuddy` 生成两个 ZIP。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
 
+## 归档与断点
+
+每个 releases/{version}/ 目录至少包含以下内容。
+
+- npm/ 保存验收通过的两个 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
+- workbuddy/connector/ 和 workbuddy/expert/ 各有一个 ZIP。Connector 使用 npx -y metaontic-media-mcp@{version}，保留密钥变量。Expert 内有三个 Skill，依赖 metaontic-ai。
+- manifest.json 记录产品及依赖版本、构建时间、Node、pnpm、Git、文件大小及摘要。准备时记录来源提交，提交成功时绑定正式提交。gitTag 是预期标签，是否已创建以 release-status.json 和 Git 为准。release-manifest.json 为旧工具保留。
+- checksums.sha256 可在版本目录用 shasum -a 256 -c checksums.sha256 复核。CHANGELOG.md 从最近已合并版本标签之后的 Git 标题生成，没有标签时读取全部提交，按六类输出。正式准备前应先核对提交标题，封存后不要手改日志。
+- release-status.json 记录 pending、running、success、failed、skipped。每次更新使用同目录暂存与重命名。发布锁 releases/.publish-lock 保存主机、PID 和令牌。异常中断后先执行 pnpm release:status 和 pnpm release:resume --dry-run。确认后运行 pnpm release:resume，只接管本机已退出进程的锁。旧版遗留 .release-in-progress.json 时停止，须先人工核对历史归档与远程状态。
+
+准备成功后执行 release:npm，再执行 release:tag。全流程命令与分段方式二选一。版本提交仅包含产品清单和更新日志，格式为 chore(release): vX.Y.Z。不推送 Git，不自动提交市场。提交、上传、打标签均需相应授权。交互终端在缺少批准值时逐个要求核对并输入 SHA-512。非交互环境需先使用分段准备，审核摘要后提供批准值。禁止把 npm 凭证、验证码写入归档或日志。
+
 ## 正式 npm 发布
 
 先完成准备并检查 `release-manifest.json` 的哈希。只发布已验收的指定 tgz，命令不重新构建或打包。登录 npm 官方源后，在当前 shell 明确设置与 manifest SHA-512 一致的批准值：
@@ -40,11 +76,11 @@ MEDIA_MCP_APPROVED_SHA512=<MCP记录的sha512十六进制值> pnpm release:mcp
 MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ```
 
-发布脚本先查精确版本。若远程已存在且 integrity 一致，按已发布处理；不一致立即停止。发布请求返回不明确时先查询远程，不重复提交。发布后查询 npm 官方 registry 并核对 integrity。`pnpm release:npm --dry-run` 只显示两份 tgz、版本和 integrity；真实 `release:npm` 按 MCP、DSH 顺序发布，并且需要两个哈希批准值。
+发布脚本先查精确版本。若远程已存在且 integrity 一致，按已发布处理；不一致立即停止。发布请求返回不明确时先查询远程，不重复提交。发布后查询 npm 官方 registry 并核对 integrity。`pnpm release:npm --dry-run` 预览阶段和已准备产物的摘要；真实 `release:npm` 按 MCP、DSH 顺序发布，并且需要两个哈希批准值。
 
 ## npm 镜像
 
-国内镜像同步是独立外部操作。明确授权同步后设置 `MEDIA_MIRROR_APPROVED=true` 并执行 `pnpm release:mirror`；或在完整 npm 发版命令执行前同时设置该授权。脚本使用 npmmirror 官方同步入口，持久记录 task ID，轮询实际版本清单与 tgz，检查 `versions[version]`、`time[version]`、`dist.integrity`、适用的 latest 标签和 tgz SHA-512。同步请求成功不等于镜像就绪。超时保留 npm 官方发布状态，重试 `release:mirror` 先复用已有 task ID，不重新发布 npm。
+国内镜像同步是独立外部操作。明确授权同步后设置 `MEDIA_MIRROR_APPROVED=true` 并执行 `pnpm release:mirror`。镜像授权与 npm 上传分开执行。脚本使用 npmmirror 官方同步入口，持久记录 task ID，轮询实际版本清单与 tgz，检查 `versions[version]`、`time[version]`、`dist.integrity`、适用的 latest 标签和 tgz SHA-512。同步请求成功不等于镜像就绪。超时保留 npm 官方发布状态，重试 `release:mirror` 先复用已有 task ID，不重新发布 npm。
 
 ## WorkBuddy 提审顺序
 
@@ -59,6 +95,13 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 每个归档成功发布后，脚本更新其独立状态，另一产品失败不重复发布已成功产品。首次发布后核对：npm 官方版本、远程 integrity、隔离下载/启动、MCP initialize/tools/list/tool call、DSH 独立 tgz 加载、npmmirror 完整清单和下载 tgz 哈希。DSH Node.js 加载与真实 DSH 宿主安装应分别记录。
 
+## 回滚
+
+1. 用 pnpm release:status 查找目标归档，核对 checksums.sha256、manifest.json 和 git show vX.Y.Z。用 git worktree add --detach ../media-recovery vX.Y.Z 在独立目录还原源码。
+2. 取得单独回滚授权，先以 npm view 查目标包的 dist.integrity。确认后分别运行 npm dist-tag add metaontic-media-mcp@X.Y.Z latest 和 npm dist-tag add dsh-metaontic-media@X.Y.Z latest，明确使用 --registry=https://registry.npmjs.org/。用 npm dist-tag ls 复核。不删除历史版本。
+3. 固定版本的 Connector 不受 latest 变化影响。核对历史精确版本仍可下载及 npx 可启动，再人工重新提交历史 Connector 和依赖它的 Expert。若市场禁止降版，在新版本重新走审批。
+4. 在主线修复并以更高版本重新发布，保留事故版本、原始归档和操作记录。
+
 ## 常见恢复
 
 - 版本已存在且 integrity 相同：核验并记录已发布，不能再 publish。
@@ -66,7 +109,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - npm 发布超时：先读官方 registry 精确版本与 integrity，再决定状态；绝不盲目重试。
 - MCP 成功、DSH 失败：保留 MCP published 状态，只重试 DSH。
 - 镜像未就绪：保留 npm published，运行 `pnpm release:mirror` 续查。
-- Connector/Expert 审核失败：只修复并重打对应 ZIP，不重发无关 npm 包。
+- Connector/Expert 审核失败：使用历史 ZIP 重新提交。内容变化时另行准备新归档，禁止覆盖原包。
 - 同版本未发布本地归档发生变化：重新验证后更新当前未发布归档；manifest 已标记 published 的文件禁止覆盖。
 
 ## 发布前清单

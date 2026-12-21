@@ -112,3 +112,7 @@ AI 生成内容可能存在错误。发布文章、宣传文案或图片前，�
 ## 图片版本
 
 “第二张”选择另一个候选，“第二版”选择同一作品的 V2。用 asset_history 查历史，asset_get 查看，asset_restore 免费恢复。image_edit 和 article_compose 的图片引用可以同时传 assetId 与 versionId。省略版本时读取当前图。恢复不删除后续版本，历史文章仍使用原有图片副本。
+
+## 维护与发版
+
+用 `pnpm release:status` 查阅版本和归档，`pnpm release --dry-run` 预览计划。详见[发布、续发和回滚手册](docs/release.md)与[版本规则](docs/version.md)。

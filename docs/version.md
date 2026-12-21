@@ -10,15 +10,17 @@
 
 ## 根目录命令
 
-| 命令                 | 行为                                     |
-| -------------------- | ---------------------------------------- |
-| `pnpm version:show`  | 只读显示根版本                           |
-| `pnpm version:next`  | 只读预览下一版本                         |
-| `pnpm version:check` | 校验根和全部模块，异常时以非零状态退出   |
-| `pnpm version:sync`  | 用根版本修复合法但不同步的模块，不递增   |
-| `pnpm version:bump`  | 确认当前一致后，递增根版本并同步所有模块 |
+| 命令                 | 行为                                   |
+| -------------------- | -------------------------------------- |
+| `pnpm version:show`  | 只读显示根版本                         |
+| `pnpm version:next`  | 只读预览下一版本                       |
+| `pnpm version:check` | 校验根和全部模块，异常时以非零状态退出 |
+| `pnpm version:sync`  | 用根版本修复合法但不同步的模块，不递增 |
+| `pnpm version:bump`  | 兼容入口，等同正式 release:prepare     |
 
 完整发版使用 `pnpm release:prepare`，仅在明确准备正式版本时执行。该命令一次升级版本并完成工程验证、构建、四个归档和 manifest。`pnpm release:prepare --dry-run` 只预览，不改版本；`--resume` 使用待恢复记录中的原目标版本，不重复升级。
+
+默认 patch。minor 清零 Z 并递增 Y，major 递增 X 并清零 Y、Z。指定版本必须合法且严格高于当前值。用 pnpm version:next minor 或 pnpm release:prepare --version 2.0.0 --dry-run 预览。详见[发版与恢复](release.md)。
 
 ## 何时递增版本
 

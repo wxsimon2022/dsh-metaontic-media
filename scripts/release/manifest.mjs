@@ -29,6 +29,24 @@ export function writeReleaseManifest(manifest) {
     flag: 'wx',
   })
   renameSync(staged, manifestPath)
+  const canonical = join(releaseDir, 'manifest.json')
+  if (existsSync(canonical)) {
+    const doc = JSON.parse(readFileSync(canonical, 'utf8'))
+    for (const [k, r] of Object.entries(doc.artifacts)) {
+      const source = manifest.artifacts[k]
+      if (source.sha512 !== r.sha512) throw Error('封存摘要不允许变更')
+      for (const field of [
+        'publishStatus',
+        'registryStatus',
+        'mirrorStatus',
+        'reviewStatus',
+      ])
+        r[field] = source[field]
+    }
+    doc.releaseStatus = manifest.releaseStatus
+    writeFileSync(staged, JSON.stringify(doc, null, 2) + '\n', { flag: 'wx' })
+    renameSync(staged, canonical)
+  }
 }
 
 export function createManifest({ status = 'PACKED', prior = null } = {}) {

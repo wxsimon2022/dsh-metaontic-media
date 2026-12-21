@@ -91,6 +91,8 @@ async function publishOne(name) {
   )
   if (result.error) throw result.error
   assert.equal(result.status, 0, 'npm publish 请求未成功；先查询远程状态再恢复')
+  record.publishStatus = 'submitted'
+  writeReleaseManifest(manifest)
   let published
   for (let attempt = 0; attempt < 12; attempt++) {
     published = await remoteVersion(name)
@@ -272,9 +274,8 @@ assert.equal(
 for (const name of names) {
   const envName =
     name === 'mcp' ? 'MEDIA_MCP_APPROVED_SHA512' : 'MEDIA_APPROVED_SHA512'
-  assert.equal(
-    process.env[envName],
-    manifest.artifacts[name].sha512,
+  assert(
+    process.env[envName] === manifest.artifacts[name].sha512,
     `${name} 发布需要 ${envName} 与清单 SHA-512 完全一致`,
   )
 }

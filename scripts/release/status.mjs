@@ -61,7 +61,11 @@ console.log(
           .join(', ') || '本地包与验证齐全'
       : '尚无当前版本发布清单'),
 )
-console.log('下一步：pnpm release:prepare --dry-run；准备完成后按清单发布。')
+console.log(
+  history().some((row) => row.state && !row.state.complete)
+    ? '存在待完成任务，请核对目标与步骤后使用 pnpm release:resume --dry-run'
+    : '可用 pnpm release:prepare --dry-run 预览下一版',
+)
 
 import { history, read } from './journal.mjs'
 for (const row of history()) {

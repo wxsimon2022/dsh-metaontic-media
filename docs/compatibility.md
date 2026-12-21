@@ -41,3 +41,7 @@ MCP 图片协议沿用已发布 image_generate 的 prompt、aspectRatio、count�
 ## 公共媒体协议兼容
 
 DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图片素材新增 mediaType=image，保留 assetId、id、path、bytes、localPath、fileSize 和版本关系。ImageReference 兼容原有三选一来源。Expert 仍通过绑定的 Connector 使用图片工具。契约测试核对引用互斥与模型能力，集成测试核对素材类型、连续改图和 MCP Schema。生成素材与任务类型仅允许图片和视频。保留视频 generateAudio 设置及 hasAudio 属性，音频参考仅预留给视频。音乐封面继续走图片工具。MCP 与 DSH 共九项工具，新增 asset_history、asset_get、asset_restore。验证两端 Schema、跨进程分支、重启恢复和文章固定引用。旧版仅传 assetId 的调用默认使用当前版本。
+
+## 发版验证
+
+四个产品共享根版本，宿主协议与依赖版本独立。专项测试覆盖版本进位、临时仓库提交、Mock npm 中断、摘要冲突、锁与标签恢复。正式验收还需官方 npm 精确版本下载和 npx 验证。真实宿主安装及 WorkBuddy 审核单独记录。

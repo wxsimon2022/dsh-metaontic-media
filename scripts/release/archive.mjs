@@ -102,6 +102,13 @@ export function validate(dir, state) {
     const r = manifest.artifacts[k]
     const file = join(dir, r.relativePath)
     assert(lstatSync(file).isFile())
+    assert.equal(r.fileSize, lstatSync(file).size)
+    assert.equal(r.artifactName, legacy.artifacts[k].artifactName)
+    if (names[k])
+      assert.equal(
+        r.relativePath,
+        'npm/' + names[k] + '-' + state.targetVersion + '.tgz',
+      )
     assert.equal(sha(file), r.sha256, k + ' SHA256 不匹配')
     assertArtifactIntegrity(r, readFileSync(file))
     assertArtifactIntegrity(legacy.artifacts[k], readFileSync(file))

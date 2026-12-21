@@ -1,3 +1,4 @@
+import { hostname } from 'node:os'
 import { test, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import {
@@ -166,12 +167,29 @@ esac`,
     expect(() => cli('resume')).toThrow(/integrity/)
     put('releases/metaontic-media-mcp.tgz', bytes)
     const file = dir + m.artifacts.mcp.relativePath
-    put(file, 'bad')
+    put(file, Buffer.alloc(bytes.length, 42))
     expect(() => cli('resume')).toThrow(/SHA256/)
     put(file, bytes)
+    const lock = 'releases/.publish-lock'
+    mkdirSync(path(lock))
+    const owner = {
+      token: crypto.randomUUID(),
+      host: hostname(),
+      pid: process.pid,
+    }
+    put(lock + '/owner.json', JSON.stringify(owner))
+    expect(() => cli('resume')).toThrow(/已有发布进程/)
+    put(lock + '/owner.json', JSON.stringify({ ...owner, pid: 2147483647 }))
     put('releases/resume', 'ok')
     cli('resume')
+    expect(existsSync(path(lock))).toBe(false)
     cli('tag')
+    const completed = JSON.parse(read(dir + 'release-status.json'))
+    completed.complete = false
+    completed.steps.tag = 'running'
+    completed.steps.handoff = 'pending'
+    put(dir + 'release-status.json', JSON.stringify(completed))
+    cli('resume')
     expect(read('releases/calls').trim().split('\n')).toEqual([
       'tests',
       'build',

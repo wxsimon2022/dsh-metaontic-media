@@ -102,6 +102,9 @@ export async function release(command, args) {
     console.log(offline ? '离线检查通过，未连接 npm' : '发布前检查通过')
     return
   }
+  if (!prior && resume && existsSync('releases/.publish-lock')) {
+    return locked(true, () => console.log('已清理中断的预检锁，无待恢复版本'))
+  }
   if (!prior)
     assert(
       !resume && ['prepare', 'all'].includes(command),
@@ -117,7 +120,11 @@ export async function release(command, args) {
       '发布状态变化，请重新核对',
     )
     const dir = join('releases', target)
-    const persist = (s) => save(join(dir, 'release-status.json'), s)
+    const persist = (s) =>
+      save(join(dir, 'release-status.json'), {
+        ...s,
+        updatedAt: new Date().toISOString(),
+      })
     if (!state) {
       await preflight(target, false)
       mkdirSync(dir)

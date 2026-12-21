@@ -1,3 +1,4 @@
+import { createInterface } from 'node:readline/promises'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
@@ -57,11 +58,30 @@ export async function publish(key, dir, state) {
     save(file, doc)
     return 'skipped'
   }
-  assert.notEqual(
-    read(join(dir, 'release-manifest.json')).artifacts[key].publishStatus,
-    'published',
+  assert(
+    !['published', 'submitted'].includes(
+      read(join(dir, 'release-manifest.json')).artifacts[key].publishStatus,
+    ),
     '已发布版本暂时不可见，停止重复提交',
   )
+  const approval =
+    key === 'mcp' ? 'MEDIA_MCP_APPROVED_SHA512' : 'MEDIA_APPROVED_SHA512'
+  if (!process.env[approval] && process.stdin.isTTY) {
+    const terminal = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    })
+    try {
+      console.log(item.artifactName, item.sha512)
+      const answer = await terminal.question(
+        '核验归档后输入完整 SHA-512 批准发布，直接回车停止 ',
+      )
+      if (answer.trim() === item.sha512) process.env[approval] = item.sha512
+    } finally {
+      terminal.close()
+    }
+  }
+  assert(process.env[approval] === item.sha512, '发布需要核准 ' + approval)
   const dest = join('dist', key)
   mkdirSync(dest, { recursive: true })
   copyExact(join(dir, item.relativePath), join(dest, item.artifactName))
