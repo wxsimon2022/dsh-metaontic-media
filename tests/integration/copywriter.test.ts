@@ -206,7 +206,7 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
       './skills/article-illustration',
     ],
   })
-  expect(manifest.dependencies).toBeUndefined()
+  expect(manifest.dependencies).toEqual({ connectors: ['metaontic-ai'] })
   expect(entries.filter((p) => p.startsWith('agents/'))).toEqual([
     'agents/copywriter.md',
   ])

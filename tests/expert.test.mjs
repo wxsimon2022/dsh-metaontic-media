@@ -51,10 +51,10 @@ function check(changes = {}) {
   )
 }
 
-test('专家无强制连接器依赖，职责提示词精简并关联三个公共技能', () => {
+test('专家强制绑定 MetaOntic AI Connector，职责提示词精简并关联三个公共技能', () => {
   check()
   expect(agent).not.toContain(copywriterPrompt)
-  expect(plugin.dependencies).toBeUndefined()
+  expect(plugin.dependencies).toEqual({ connectors: ['metaontic-ai'] })
   expect(skillSpecs.map((skill) => skill.name)).toEqual([
     'article-writing',
     'image-creation',
@@ -94,7 +94,7 @@ test.each([
   { skills: ['../other'] },
   { agents: ['./agents/extra.md'] },
   { defaultInitPrompt: plugin.quickPrompts[1] },
-  { dependencies: { connectors: ['metaontic-ai'] } },
+  { dependencies: { connectors: ['other-connector'] } },
   { avatar: 'missing.png' },
   { expertType: 'team' },
 ])('拒绝无效专家清单 #%#', (change) => {

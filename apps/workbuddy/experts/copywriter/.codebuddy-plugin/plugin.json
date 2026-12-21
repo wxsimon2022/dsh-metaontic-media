@@ -9,6 +9,9 @@
     "./skills/image-creation",
     "./skills/article-illustration"
   ],
+  "dependencies": {
+    "connectors": ["metaontic-ai"]
+  },
   "expertType": "agent",
   "agentName": "copywriter",
   "displayName": {

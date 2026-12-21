@@ -12,7 +12,7 @@ WorkBuddy Expert：`metaontic-creator`。这是一个独立的创作型专家，
 
 ## 工具和连接器
 
-MetaOntic AI Connector 独立构建和发布。专家不声明强制连接器依赖，以确保用户没有配置 API Key 时仍能进入并使用文章写作、润色和图片提示词能力。WorkBuddy 官方依赖声明会在召唤专家前引导完成依赖连接，未提供可选依赖字段；因此只有当宿主在当前会话实际暴露 MetaOntic AI 工具时，专家才能调用图片生成工具。不能假定独立安装的连接器会自动对该专家可见。
+MetaOntic AI Connector 独立构建和发布。专家通过官方 `dependencies.connectors` 声明强制依赖 `metaontic-ai`。WorkBuddy 会在召唤专家前引导用户连接该 Connector；官方字段没有可选依赖形式，因此这也意味着未完成连接时用户可能无法进入该专家。进入对话后，纯文章写作、改写、润色和图片提示词不额外调用连接测试，不消耗图片模型额度。图片工具仍须在当前会话实际可见，专家核对服务归属、描述和 Schema 后才可调用。
 
 当前 npm 公布的 `metaontic-media-mcp@1.0.5` 实测工具为 `media_health_check`、`media_connection_test` 和 `image_generate`，其中没有 `article_compose`。专家按实际工具 Schema 识别工具，绝不假设文章组装工具一定存在。工具缺失时，保留文章与图片结果，并只用宿主真实支持的文件能力；若没有可用文件能力，则明确说明未生成合并文件。
 
