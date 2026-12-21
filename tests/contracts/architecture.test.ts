@@ -2,6 +2,7 @@ import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   createMediaApp,
+  presentResult,
   describeTools,
   toolContractVersion,
 } from '@metaontic/media-tools'
@@ -14,6 +15,10 @@ test('九项公开工具的描述、输入契约和错误码与整改前一致',
   const app = await createMediaApp({
     config: createConfig({}),
     storage: memoryStorage(),
+    imageClient: {
+      generate: async () =>
+        readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png'),
+    },
     platform: { id: 'mcp', name: 'test', version: 'test' },
     logger: console,
   })
@@ -21,14 +26,34 @@ test('九项公开工具的描述、输入契约和错误码与整改前一致',
     expect(toolContractVersion).toBe(baseline.schemaVersion)
     expect(describeTools(app.tools)).toEqual(baseline.tools)
     expect(errorCodes).toEqual(baseline.errorCodes)
-    for (const name of ['media_health_check', 'media_connection_test']) {
-      const result = await app.tools.execute(name, {})
-      expect(result.success).toBe(true)
-      if (result.success)
-        expect(Object.keys(result.data as object)).toEqual(
-          expect.arrayContaining(baseline.requiredResults[name].split(' ')),
-        )
+    async function check(name: string, args: unknown = {}) {
+      const { output } = await presentResult(
+        await app.tools.execute(name, args),
+      )
+      if (!output.success) throw Error(name + output.error.code)
+      expect(Object.keys(output.data as object)).toEqual(
+        expect.arrayContaining(baseline.requiredResults[name].split(' ')),
+      )
+      return output.data
     }
+    await check('media_health_check')
+    expect(baseline.connectionStatuses).toContain(
+      ((await check('media_connection_test')) as { code: string }).code,
+    )
+    const generated = (await check('image_generate', { prompt: '照片' })) as {
+      images: { assetId: string; versionId: string }[]
+    }
+    const { assetId, versionId } = generated.images[0]
+    const image = { assetId, versionId }
+    await check('image_edit', { images: [image], prompt: '换背景' })
+    await check('image_inspect', { image })
+    await check('asset_history', { assetId })
+    await check('asset_get', image)
+    await check('asset_restore', image)
+    await check('article_compose', {
+      markdown: '正文\n\n<!-- media:one -->',
+      images: [{ ...image, slot: 'one', alt: '第一张' }],
+    })
   } finally {
     await app.dispose()
   }
