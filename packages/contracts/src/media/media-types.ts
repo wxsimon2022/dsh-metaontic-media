@@ -11,7 +11,7 @@ export interface MediaGenerateInput<
 }
 
 export type MediaReference =
-  | { assetId: string; localPath?: never; url?: never }
+  | { assetId: string; versionId?: string; localPath?: never; url?: never }
   | { localPath: string; assetId?: never; url?: never }
   | { url: string; assetId?: never; localPath?: never }
 

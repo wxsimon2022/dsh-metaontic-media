@@ -100,7 +100,7 @@
         "type": "object",
         "properties": {
           "articleId": {
-            "description": "当前实例 article_compose 返回的文章 ID。",
+            "description": "当前工作空间 article_compose 返回的文章 ID。",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
@@ -225,7 +225,7 @@
         "type": "object",
         "properties": {
           "articleId": {
-            "description": "当前实例 article_compose 返回的文章 ID。",
+            "description": "当前工作空间 article_compose 返回的文章 ID。",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
@@ -256,8 +256,14 @@
             {
               "type": "object",
               "properties": {
+                "versionId": {
+                  "description": "指定作品的历史版本 ID，省略时读取当前版本。",
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
                 "assetId": {
-                  "description": "优先使用本次进程中已明确选择的图片素材 ID。",
+                  "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
@@ -320,8 +326,14 @@
           {
             "type": "object",
             "properties": {
+              "versionId": {
+                "description": "指定作品的历史版本 ID，省略时读取当前版本。",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
               "assetId": {
-                "description": "优先使用本次进程中已明确选择的图片素材 ID。",
+                "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
                 "type": "string",
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"

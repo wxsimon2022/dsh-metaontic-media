@@ -19,6 +19,7 @@ export interface Logger {
   error(message: string): void
 }
 export interface StorageProvider {
+  manifests?: import('./media/asset-version.js').ManifestStorage
   importImage?(path: string): Promise<Uint8Array>
   saveImage?(filename: string, data: Uint8Array): Promise<string>
   read(path: string): Promise<Uint8Array | undefined>
@@ -102,3 +103,4 @@ export * from './media/image.js'
 export * from './media/media-types.js'
 export * from './media/media-asset.js'
 export * from './media/media-task.js'
+export * from './media/asset-version.js'

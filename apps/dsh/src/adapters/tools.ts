@@ -53,7 +53,7 @@ export function toolAdapter(
           if (
             attachments &&
             result.success &&
-            (name === 'image_edit' || name === 'image_generate')
+            (name === 'image_edit' || name === 'image_generate'||name==='asset_get'||name==='asset_restore')
           ) {
             const payload =
               result.data as import('@metaontic/media-contracts').ImageGenerateResult & {
@@ -66,7 +66,7 @@ export function toolAdapter(
                 payload.attachment = await attachments.saveImage({
                   data,
                   mediaType: image.mimeType,
-                  name: image.assetId,
+                  name: image.versionId,
                 })
             } catch {
               payload.warning = [

@@ -91,7 +91,7 @@ const base = z.strictObject({
       articleId: z
         .string()
         .uuid()
-        .describe('当前实例 article_compose 返回的文章 ID。'),
+        .describe('当前工作空间 article_compose 返回的文章 ID。'),
       slot: z
         .string()
         .regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
@@ -112,11 +112,12 @@ export const imageSchema = base.meta({
   description:
     '从零生成一张图片。仅 prompt 必填，用户未指定其他参数时自动选择。',
 })
-const asset = z.strictObject({
+export const asset = z.strictObject({
+versionId:z.string().uuid().optional().describe("指定作品的历史版本 ID，省略时读取当前版本。"),
   assetId: z
     .string()
     .uuid()
-    .describe('优先使用本次进程中已明确选择的图片素材 ID。'),
+    .describe('优先使用本工作空间中已明确选择的图片素材 ID。'),
 })
 const file = z.strictObject({
   localPath: z

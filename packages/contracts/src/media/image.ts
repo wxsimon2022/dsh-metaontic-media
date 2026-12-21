@@ -44,11 +44,15 @@ export interface ArticleComposeInput {
   images: Array<{
     slot: string
     assetId: string
+    versionId?:string
     alt: string
   }>
   failedSlots?: string[]
 }
 export interface ComposedArticleImage {
+  versionId?:string
+  sectionId?:string
+  position?:number
   slot: string
   assetId: string
   purpose: 'cover' | 'illustration'
@@ -60,6 +64,10 @@ export interface ComposedArticleImage {
   height: number
 }
 export interface ArticleComposeResult {
+  assetId?:string
+  versionId?:string
+  version?:number
+  parentVersionId?:string|null
   articleId: string
   markdown: string
   articlePath: string

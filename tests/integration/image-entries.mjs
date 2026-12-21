@@ -24,10 +24,11 @@ function check(result) {
   assert.equal(result.success, true, JSON.stringify(result))
   const image = result.data.images[0]
   assert.match(image.assetId, /^[0-9a-f-]{36}$/)
+  assert.match(image.versionId,/^[0-9a-f-]{36}$/)
   assert.equal('path' in image, false)
   assert.deepEqual(
     readFileSync(
-      join(root, '.metaontic-media', 'images', image.assetId + '.png'),
+      join(root, '.metaontic-media', 'images', image.versionId + '.png'),
     ),
     png,
   )
@@ -37,8 +38,8 @@ function check(result) {
       {
         assetId: image.assetId,
         mediaType: 'image',
-        id: image.assetId,
-        rootId: image.assetId,
+        id: image.versionId,versionId:image.versionId,parentVersionId:null,operation:'generate',
+        rootId: image.versionId,
         parentId: null,
         version: 1,
         createdAt: new Date(image.createdAt).toISOString(),
@@ -49,7 +50,7 @@ function check(result) {
           root,
           '.metaontic-media',
           'images',
-          image.assetId + '.png',
+          image.versionId + '.png',
         ),
         fileSize: png.length,
         bytes: png.length,
@@ -105,7 +106,7 @@ assert.equal(
 )
 delete generated.data.attachment
 check(generated)
-for (const id of ['image_edit', 'image_inspect']) assert(tools.has(id))
+for (const id of ['image_edit', 'image_inspect','asset_history','asset_get','asset_restore']) assert(tools.has(id))
 const target = { assetId: generated.data.images[0].assetId }
 assert.equal(
   (await tools.get('image_inspect').execute({ image: target })).data.image
@@ -115,7 +116,7 @@ assert.equal(
 assert.equal(
   (await tools.get('image_edit').execute({ ...args, images: [target] })).data
     .images[0].parentId,
-  target.assetId,
+  generated.data.images[0].versionId,
 )
 const localArgs = {
   prompt: '只压缩到100KB以内',
@@ -170,7 +171,7 @@ try {
   assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent)
   check(reply.structuredContent)
   const image = { assetId: reply.structuredContent.data.images[0].assetId }
-  for (const id of ['image_edit', 'image_inspect'])
+  for (const id of ['image_edit', 'image_inspect','asset_history','asset_get','asset_restore'])
     assert.deepEqual(
       (await client.listTools()).tools.find((t) => t.name === id).inputSchema,
       tools.get(id).parameters,
@@ -179,7 +180,7 @@ try {
     name: 'image_edit',
     arguments: { ...args, images: [image] },
   })
-  assert.equal(edited.structuredContent.data.images[0].parentId, image.assetId)
+  assert.equal(edited.structuredContent.data.images[0].parentId, reply.structuredContent.data.images[0].versionId)
   assert.equal(edited.content[1].type, 'image')
   const inspected = await client.callTool({
     name: 'image_inspect',
@@ -264,13 +265,13 @@ try {
     name: 'image_edit',
     arguments: {
       prompt: '保留主体',
-      images: [{ assetId: previous.assetId }],
+      images: [{ assetId: previous.assetId,versionId:previous.versionId }],
       aspectRatio: 'auto',
     },
   })
   assert.equal(
     continued.structuredContent.data.images[0].parentId,
-    previous.assetId,
+    previous.versionId,
   )
   assert.equal(continued.structuredContent.data.images[0].ratio, previous.ratio)
   assert.equal(reply.content.filter((item) => item.type === 'image').length, 1)
@@ -281,6 +282,21 @@ try {
     ),
     png,
   )
+
+  const call=async(c,n,args)=>{const r=await c.callTool({name:n,arguments:args});assert.equal(r.isError,false,JSON.stringify(r.structuredContent));return r.structuredContent.data}
+  const before=await call(client,'asset_history',image)
+  const base={...image,versionId:before.versions[0].versionId}
+  await call(client,'asset_restore',base)
+  const peers=[1,2].map(i=>new Client({name:'peer'+i,version}))
+  try{
+  await Promise.all(peers.map(c=>c.connect(new StdioClientTransport({command:'npx',args:['-y','--offline','--package='+mcpPackage,'metaontic-media-mcp'],cwd:dir,env}))))
+  for(const c of peers)assert.equal((await call(c,'asset_get',image)).images[0].versionId,base.versionId)
+  const branches=await Promise.all(peers.map(c=>call(c,'image_edit',{...localArgs,images:[base]})))
+  assert.deepEqual(branches.map(b=>b.images[0].version).sort((a,b)=>a-b),[before.versions.length+1,before.versions.length+2])
+  const after=await call(client,'asset_history',image)
+  assert.equal(after.versions.length,before.versions.length+2)
+  assert(after.versions.slice(-2).every(v=>v.parentVersionId===base.versionId))
+  }finally{await Promise.all(peers.map(c=>c.close()))}
 } finally {
   await client.close()
 }

@@ -165,7 +165,7 @@ test('只修改指定第二张图并另存文章，其他引用不变', async ()
     const result = await a.call<ImageGenerateResult>('image_generate', {
       prompt: slot,
     })
-    images.push({ alt: slot, slot, assetId: result.images[0].id })
+    images.push({ alt: slot, slot, assetId: result.images[0].assetId })
   }
   const original = await a.call<ArticleComposeResult>('article_compose', {
     markdown: '第一段\n\n<!-- media:one -->\n\n第二段\n\n<!-- media:two -->',
@@ -180,9 +180,12 @@ test('只修改指定第二张图并另存文章，其他引用不变', async ()
   expect(output.article?.markdown).toBe(original.markdown)
   expect(output.article?.images.map((i) => i.assetId)).toEqual([
     images[0].assetId,
-    output.images[0].id,
+    output.images[0].assetId,
   ])
-  expect(a.generate).toHaveBeenCalledTimes(3)
+  expect(output.article?.images[1]).toMatchObject({versionId:output.images[0].versionId,position:2,sectionId:'two'})
+ expect(output.article).toMatchObject({assetId:original.assetId,parentVersionId:original.versionId,version:2})
+ expect(original.images[1].versionId).not.toBe(output.images[0].versionId)
+ expect(a.generate).toHaveBeenCalledTimes(3)
   await a.dispose()
 })
 test('编辑失败、未知状态与并发重复保护', async () => {

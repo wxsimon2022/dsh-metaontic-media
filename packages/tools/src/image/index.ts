@@ -8,14 +8,14 @@ import type {
 import { ImageService } from '@metaontic/media-core'
 import { imageSchema, editSchema, inspectSchema } from './schema.js'
 import { MediaError } from '@metaontic/media-shared'
-import { articleComposeTool } from '../article/index.js'
+import {articleTemplate,composeVersion} from '@metaontic/media-core'
 
 async function create(
   input: ImageGenerateInput | ImageEditInput,
   ctx: ToolContext,
 ) {
   const { replace } = input
-  const template = replace ? ctx.articles.get(replace.articleId) : undefined
+  const template = replace ? await articleTemplate(ctx,replace.articleId) : undefined
   const slot = template?.images.find((item) => item.slot === replace?.slot)
   if (replace && !slot) throw new MediaError('INVALID_ARGUMENT')
   const service = new ImageService(ctx.imageClient, ctx.storage, ctx.assets)
@@ -25,20 +25,20 @@ async function create(
       : await service.generate(input)
   if (replace && template && slot && !result.warning) {
     try {
-      result.article = await articleComposeTool.execute(
+      result.article = await composeVersion(
         {
           ...template,
           images: template.images.map((item) =>
             item === slot
               ? {
                   ...item,
-                  assetId: result.images[0].assetId,
+                  assetId: result.images[0].assetId,versionId:result.images[0].versionId,
                   alt: replace.alt ?? item.alt,
                 }
               : item,
           ),
         },
-        ctx,
+        ctx,template,
       )
     } catch {
       result.warning =

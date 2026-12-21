@@ -1,4 +1,6 @@
-import { imageImporter, imageSaver } from '@metaontic/media-shared'
+import {createHash} from 'node:crypto'
+import {link,rename} from 'node:fs/promises'
+import { manifestStorage,imageImporter, imageSaver } from '@metaontic/media-shared'
 import {
   lstat,
   open,
@@ -37,6 +39,7 @@ export function storageAdapter(
     }
   }
   return {
+    manifests:manifestStorage(root,createHash('sha256').update(JSON.stringify([process.getuid?.()??homedir(),process.cwd()])).digest('hex'),{join, mkdir,readFile,writeFile,link,rename,rm,realpath}),
     importImage: imageImporter(root, { join, lstat, open, realpath }),
     saveImage: imageSaver(images, {
       mkdir,
@@ -47,7 +50,7 @@ export function storageAdapter(
     async write(path, data) {
       const target = safePath(path)
       await mkdir(dirname(target), { recursive: true, mode: 0o700 })
-      await writeFile(target, data, { mode: 0o600 })
+      await writeFile(target, data, {flag:'wx', mode: 0o600 })
     },
     async exists(path) {
       try {
