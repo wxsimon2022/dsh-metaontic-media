@@ -9,6 +9,7 @@ import xiaohongshu from '../copywriter/platforms/xiaohongshu.md'
 import zhihu from '../copywriter/platforms/zhihu.md'
 import moments from '../copywriter/platforms/moments.md'
 import illustration from '../copywriter/illustration.md'
+import imageParameters from '../image/parameters.md'
 import imageRules from '../image/prompt-rules.md'
 import consistency from '../image/visual-consistency.md'
 import layout from '../copywriter/layout.md'
@@ -27,11 +28,11 @@ export const articleWritingPrompt = [
   .map((part) => part.trim())
   .join('\n\n')
 
-export const imageCreationPrompt = [imageRules, consistency]
+export const imageCreationPrompt = [imageParameters,imageRules, consistency]
   .map((part) => part.trim())
   .join('\n\n')
 
-export const articleIllustrationPrompt = [illustration, layout]
+export const articleIllustrationPrompt = [imageParameters,illustration, layout]
   .map((part) => part.trim())
   .join('\n\n')
 
@@ -43,6 +44,7 @@ export const copywriterPrompt = [
   xiaohongshu,
   zhihu,
   moments,
+  imageParameters,
   illustration,
   imageRules,
   consistency,

@@ -139,7 +139,7 @@ export class ImageService {
     await validatePixels(bytes)
     const output=await this.save(bytes,asset)
     if(output.width!==width||output.height!==height||(maxBytes&&output.bytes>maxBytes))throw new MediaError('IMAGE_INVALID')
-    return {images:[output],original:asset,purpose,count:1,outputSize:width+'x'+height,aspectRatio:aspectRatio??resolveParameters({},output).aspectRatio}
+    return {images:[output],original:asset,purpose,count:1,outputSize:width+'x'+height,aspectRatio:aspectRatio??resolveParameters({prompt:input.prompt},output).aspectRatio}
   }
   private async resolve(ref: ImageReference) {
     if ('assetId' in ref) {
@@ -248,7 +248,7 @@ export class ImageService {
     const original = await this.save(bytes, parent)
     const result = { purpose, aspectRatio, count: 1, images: [original],modelSize:size,outputSize:original.width+'x'+original.height }
     const inherit=parent&&!input.aspectRatio&&!target&&parent.width*original.height!==parent.height*original.width
-    const {width,height}=target??(inherit?parent:original)
+    const {width,height}=target??(inherit&&parent?parent:original)
     if(width>4096||height>4096)return {...result,warning:'无法在本地尺寸限制内保留底图比例，已保留模型原图。'}
     if (!width || (width === original.width && height === original.height))
       return result
