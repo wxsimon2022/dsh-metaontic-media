@@ -13,6 +13,27 @@ import consistency from '../image/visual-consistency.md'
 import layout from '../copywriter/layout.md'
 import quality from '../copywriter/quality-check.md'
 
+export const articleWritingPrompt = [
+  system,
+  rules,
+  '## 仅采用目标平台对应的写法',
+  wechat,
+  xiaohongshu,
+  zhihu,
+  moments,
+  quality,
+]
+  .map((part) => part.trim())
+  .join('\n\n')
+
+export const imageCreationPrompt = [imageRules, consistency]
+  .map((part) => part.trim())
+  .join('\n\n')
+
+export const articleIllustrationPrompt = [illustration, layout]
+  .map((part) => part.trim())
+  .join('\n\n')
+
 export const copywriterPrompt = [
   system,
   rules,

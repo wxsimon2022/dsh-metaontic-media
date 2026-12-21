@@ -1,15 +1,23 @@
 # MetaOntic创作助手
 
-面向自媒体创作者及日常内容创作用户，提供 AI 文章撰写、文案优化、标题设计、图片生成及智能配图。文章创作使用 WorkBuddy 宿主提供的大模型能力。图片生成通过 MetaOntic AI 模型服务实现，连接器使用用户配置的 API Key，生成操作可能产生模型服务费用。AI 生成内容发布前请审核。
+WorkBuddy Expert：`metaontic-creator`。这是一个独立的创作型专家，职责是理解用户需求、选择专业技能、完成文章和图片创作规划，并在当前会话提供合适工具时使用它们。
 
-## 试试这样问
+## 专家技能
 
-- 把这份产品资料写成一篇公众号文章，保留数据，重点讲使用场景。
-- 改成一篇小红书笔记，给三个标题，不编造亲身体验。
-- 正文不动，设计一张封面和两张正文图，只要方案与提示词。
+- `article-writing`：公众号文章、产品推广、小红书文案、改写润色和标题优化。
+- `image-creation`：图片创意理解、提示词优化和按用户授权实际生图。
+- `article-illustration`：文章结构分析、封面和正文配图规划、图文排版及交付。
 
-## 实际生成图片
+三个技能从 `packages/prompts/` 组装公共规则；专家包不携带 MCP Server、媒体 SDK、HTTP Client、图片生成 CLI 或密钥。现有独立 WorkBuddy Skill 仍由原构建流程单独发布，其兼容代码未随专家包移除。
 
-实际生成图片必须通过 MetaOntic AI Connector（`source: metaontic-ai`）调用 `image_generate`，并可能产生模型服务费用。所有图片生成后用 `article_compose` 按文章 slot 确定性组装，工具返回 Markdown 文件引用及 MCP 图片内容块。专家声明了该连接器依赖，由 WorkBuddy 按官方方式引导配置。连接器不可用时不会切换到其他生图入口。请勿在聊天中发送 API Key。
+## 工具和连接器
 
-未配置时仍可获得完整文章、配图位置和提示词。超时或结果不明时，先核对原任务和费用，避免重复提交。
+MetaOntic AI Connector 独立构建和发布。专家不声明强制连接器依赖，以确保用户没有配置 API Key 时仍能进入并使用文章写作、润色和图片提示词能力。WorkBuddy 官方依赖声明会在召唤专家前引导完成依赖连接，未提供可选依赖字段；因此只有当宿主在当前会话实际暴露 MetaOntic AI 工具时，专家才能调用图片生成工具。不能假定独立安装的连接器会自动对该专家可见。
+
+当前 npm 公布的 `metaontic-media-mcp@1.0.5` 实测工具为 `media_health_check`、`media_connection_test` 和 `image_generate`，其中没有 `article_compose`。专家按实际工具 Schema 识别工具，绝不假设文章组装工具一定存在。工具缺失时，保留文章与图片结果，并只用宿主真实支持的文件能力；若没有可用文件能力，则明确说明未生成合并文件。
+
+用户只要求写作、改写、润色或图片提示词时，不检查 API Key、不要求连接器、不主动宣传服务。用户要求实际图片但当前会话没有生图工具时，提示连接 MetaOntic AI Connector，并提供 https://ai.bileego.com/；不在聊天索取密钥。
+
+## 构建
+
+使用 `pnpm build:workbuddy:expert`、`pnpm pack:workbuddy:expert` 和 `pnpm verify:workbuddy:expert`。Expert ZIP 独立于 Connector 和独立 Skill ZIP。包结构由构建脚本从源文件重新组装。

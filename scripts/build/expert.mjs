@@ -7,46 +7,86 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { load, JSON_SCHEMA } from 'js-yaml'
 import { metadata } from './manifest.mjs'
-import { buildSkill, skillFiles } from './skill.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const source = join(root, 'apps/workbuddy/experts/copywriter')
 export const expertDist = join(root, 'dist/workbuddy/experts/copywriter')
 export const pluginFile = '.codebuddy-plugin/plugin.json'
 export const agentFile = 'agents/copywriter.md'
-export const skillDir = 'skills/metaontic-media'
 export const avatarFile = 'avatars/expert.png'
+export const skillSpecs = [
+  {
+    name: 'article-writing',
+    template: 'skills/article-writing.md',
+    prompt: 'articleWritingPrompt',
+  },
+  {
+    name: 'image-creation',
+    template: 'skills/image-creation.md',
+    prompt: 'imageCreationPrompt',
+  },
+  {
+    name: 'article-illustration',
+    template: 'skills/article-illustration.md',
+    prompt: 'articleIllustrationPrompt',
+  },
+]
+export const skillPaths = skillSpecs.map((skill) => './skills/' + skill.name)
 export const expertFiles = [
   pluginFile,
   agentFile,
   'README.md',
   avatarFile,
-  ...skillFiles.map((f) => skillDir + '/' + f),
+  ...skillSpecs.map((skill) => 'skills/' + skill.name + '/SKILL.md'),
 ].sort()
 
+function renderSkill(template, prompt, version) {
+  assert(template.split('{{PROMPT}}').length === 2, '技能提示词插槽必须唯一')
+  assert(!template.includes('{{VERSION}}') || version, '技能缺少版本')
+  const rendered = template
+    .replace('{{VERSION}}', version)
+    .replace('{{PROMPT}}', () => prompt.trim())
+  assert(!/\{\{|<%/.test(rendered), '技能模板未解析')
+  const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(rendered)
+  assert(match, '专家技能缺少 frontmatter')
+  const meta = load(match[1], { schema: JSON_SCHEMA })
+  assert.equal(meta.name, template.match(/^name: (.+)$/m)?.[1])
+  assert(meta.display_name && meta.display_name_en)
+  assert(meta.description_zh && meta.description_en)
+  return rendered
+}
+
 export async function buildExpert(output = expertDist) {
-  const { copywriterPrompt } =
-    await import('../../packages/prompts/dist/index.js')
+  const prompts = await import('../../packages/prompts/dist/index.js')
   const plugin = JSON.parse(readFileSync(join(source, pluginFile), 'utf8'))
   plugin.version = metadata('workbuddy').version
+  assert.deepEqual(plugin.skills, skillPaths, 'Expert 技能目录声明不一致')
   const agent = readFileSync(join(source, agentFile), 'utf8')
-  assert(
-    copywriterPrompt && agent.split('{{COPYWRITER}}').length === 2,
-    '公共写作插槽缺失或重复',
-  )
+  const agentMatch = /^---\r?\n([\s\S]+?)\r?\n---\r?\n/.exec(agent)
+  assert(agentMatch, 'Agent frontmatter 缺失')
+  const agentMeta = load(agentMatch[1], { schema: JSON_SCHEMA })
+  assert.deepEqual(agentMeta.skills, skillSpecs.map((skill) => skill.name))
+
   rmSync(output, { recursive: true, force: true })
-  for (const path of [pluginFile, agentFile, avatarFile])
+  const generated = new Map([
+    [pluginFile, JSON.stringify(plugin, null, 2) + '\n'],
+    [agentFile, agent],
+    ['README.md', readFileSync(join(source, 'README.md'), 'utf8')],
+  ])
+  for (const skill of skillSpecs) {
+    const prompt = prompts[skill.prompt]
+    assert(typeof prompt === 'string' && prompt.length, '公共技能规则缺失')
+    const template = readFileSync(join(source, skill.template), 'utf8')
+    generated.set(
+      'skills/' + skill.name + '/SKILL.md',
+      renderSkill(template, prompt, plugin.version),
+    )
+  }
+  for (const path of [...generated.keys(), avatarFile])
     mkdirSync(dirname(join(output, path)), { recursive: true })
-  writeFileSync(
-    join(output, pluginFile),
-    JSON.stringify(plugin, null, 2) + '\n',
-  )
-  writeFileSync(
-    join(output, agentFile),
-    agent.replace('{{COPYWRITER}}', () => copywriterPrompt),
-  )
+  for (const [path, content] of generated)
+    writeFileSync(join(output, path), content)
   copyFileSync(join(source, 'assets/expert.png'), join(output, avatarFile))
-  copyFileSync(join(source, 'README.md'), join(output, 'README.md'))
-  await buildSkill(join(output, skillDir))
 }

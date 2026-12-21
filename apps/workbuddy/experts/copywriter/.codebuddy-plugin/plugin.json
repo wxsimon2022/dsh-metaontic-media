@@ -2,10 +2,13 @@
   "name": "metaontic-creator",
   "version": "{{VERSION}}",
   "description": "Write and refine Chinese articles, product stories and social posts, plan illustrations and generate images when authorized.",
-  "author": { "name": "MetaOntic", "email": "simon@mybfs.cn" },
+  "author": { "name": "MetaOntic", "email": "metaonticai@bileego.com" },
   "agents": ["./agents/copywriter.md"],
-  "skills": ["./skills/metaontic-media"],
-  "dependencies": { "connectors": ["metaontic-ai"] },
+  "skills": [
+    "./skills/article-writing",
+    "./skills/image-creation",
+    "./skills/article-illustration"
+  ],
   "expertType": "agent",
   "agentName": "copywriter",
   "displayName": {
