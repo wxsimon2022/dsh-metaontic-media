@@ -6,6 +6,7 @@ import {
   lstatSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -67,7 +68,7 @@ try {
   inspect(expertDist)
   if (action === 'pack')
     execFileSync('zip', ['-Xq', archive, ...expertFiles], { cwd: expertDist })
-  else copyFileSync(join(out, filename), archive)
+  else copyFileSync(out, archive)
   const names = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' })
     .trimEnd()
     .split('\n')

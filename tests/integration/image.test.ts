@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-test('解包后 DSH、MCP、独立 Skill 和 Connector 的图片能力共享模拟服务', () => {
+test('解包后 DSH、MCP 与 Connector 图片能力共享模拟服务', () => {
   const dir = mkdtempSync(join(tmpdir(), 'metaontic-image-'))
   try {
     execFileSync(

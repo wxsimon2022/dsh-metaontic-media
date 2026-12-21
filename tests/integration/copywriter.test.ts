@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { version } from '../../package.json'
 import { copywriterBrand } from '../../packages/prompts/src/copywriter-brand'
+import { copywriterPrompt } from '../../packages/prompts/dist/index.js'
 
 const { load } = createRequire(import.meta.url)('js-yaml')
 const zip =
@@ -17,7 +18,7 @@ const tgz =
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { encoding: 'utf8' })
 const unpack = (name: string) => run('tar', '-xOzf', tgz, 'package/' + name)
-const body = run('unzip', '-p', zip, 'skills/article-writing/SKILL.md')
+const body = copywriterPrompt
 test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作预设并释放', () => {
   const pkg = JSON.parse(unpack('package.json'))
   expect(pkg.exports['./copywriter']).toBe('./copywriter.js')
