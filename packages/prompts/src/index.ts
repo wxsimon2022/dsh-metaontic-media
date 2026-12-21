@@ -1,5 +1,6 @@
 import text from './common.md'
 export const commonPrompt: string = text.trim()
+export { copywriterBrand } from './copywriter-brand.js'
 
 import system from '../copywriter/system.md'
 import rules from '../copywriter/writing-rules.md'
