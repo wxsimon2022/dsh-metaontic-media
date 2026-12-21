@@ -8,7 +8,10 @@ import {
   pluginFile,
   skillDir,
 } from '../scripts/build/expert.mjs'
-import { validateExpert, validateExpertNameLength } from '../scripts/release/validate-expert.mjs'
+import {
+  validateExpert,
+  validateExpertNameLength,
+} from '../scripts/release/validate-expert.mjs'
 
 const source = 'apps/workbuddy/experts/copywriter/'
 const read = (path) => readFileSync(source + path, 'utf8')
@@ -41,7 +44,7 @@ test.each([
   { skills: ['../other'] },
   { agents: ['./agents/extra.md'] },
   { defaultInitPrompt: plugin.quickPrompts[1] },
-  { dependencies: { connectors: ['anything'] } },
+  { dependencies: { connectors: ['other-connector'] } },
   { avatar: 'missing.png' },
   { expertType: 'team' },
 ])('拒绝无效专家清单 #%#', (change) => {
@@ -68,11 +71,16 @@ test.each([14, 15])('专家名称长度边界 %i 字符通过', (length) => {
   expect(() => validateExpertNameLength('a'.repeat(length))).not.toThrow()
 })
 test('专家名称长度边界 16 字符拒绝', () => {
-  expect(() => validateExpertNameLength('a'.repeat(16))).toThrow('专家名称不能超过 15 个字符')
+  expect(() => validateExpertNameLength('a'.repeat(16))).toThrow(
+    '专家名称不能超过 15 个字符',
+  )
 })
-test.each(['中'.repeat(14) + 'a', '中'.repeat(15)])('中英文名称按 Unicode 码点计算 %s', (value) => {
-  expect(() => validateExpertNameLength(value)).not.toThrow()
-})
+test.each(['中'.repeat(14) + 'a', '中'.repeat(15)])(
+  '中英文名称按 Unicode 码点计算 %s',
+  (value) => {
+    expect(() => validateExpertNameLength(value)).not.toThrow()
+  },
+)
 test.each(['', '   '])('拒绝空名称 %j', (value) => {
   expect(() => validateExpertNameLength(value)).toThrow('专家名称不能为空')
 })

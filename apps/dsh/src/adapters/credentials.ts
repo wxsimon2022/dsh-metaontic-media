@@ -77,9 +77,11 @@ export async function settingsAction(
     if (!unit && !input)
       return {
         configured,
-        message: (await testConnection(
-          draft || (await store.resolve(reference))?.value || '',
-        )).message,
+        message: (
+          await testConnection(
+            draft || (await store.resolve(reference))?.value || '',
+          )
+        ).message,
       }
     const cache = new Map<string, ReturnType<typeof testConnection>>()
     const labels = ['视频模型', '图片模型', '文本模型']

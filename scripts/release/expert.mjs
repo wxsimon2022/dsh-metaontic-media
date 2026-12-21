@@ -3,11 +3,11 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
+  readdirSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -65,6 +65,12 @@ try {
   inspect(unpacked)
   if (action === 'pack') {
     mkdirSync(out, { recursive: true })
+    for (const entry of readdirSync(out, { withFileTypes: true }))
+      if (
+        entry.isFile() &&
+        /^(?:metaontic-media|metaontic-copywriter)-.*\.zip$/.test(entry.name)
+      )
+        rmSync(join(out, entry.name))
     copyFileSync(archive, join(out, filename))
   }
   console.log(

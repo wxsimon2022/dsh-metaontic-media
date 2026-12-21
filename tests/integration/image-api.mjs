@@ -16,6 +16,10 @@ globalThis.fetch = async (url, options) => {
       ),
     )
   }
+  if (url === 'https://ai.bileego.com/v1/models') {
+    assert.equal(options.method, 'GET')
+    return Response.json({ data: [{ id: 'doubao-seedream-5-0-pro-260628' }] })
+  }
   assert.equal(
     options.headers.Authorization,
     'Bearer ' + process.env.METAONTIC_API_KEY,

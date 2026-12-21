@@ -5,11 +5,12 @@
   "author": { "name": "MetaOntic", "email": "simon@mybfs.cn" },
   "agents": ["./agents/copywriter.md"],
   "skills": ["./skills/metaontic-media"],
+  "dependencies": { "connectors": ["metaontic-ai"] },
   "expertType": "agent",
   "agentName": "copywriter",
   "displayName": {
-      "zh": "MetaOntic创作助手",
-      "en": "MetaOntic AI"
+    "zh": "MetaOntic创作助手",
+    "en": "MetaOntic AI"
   },
   "profession": {
     "zh": "AI图文创作助手",

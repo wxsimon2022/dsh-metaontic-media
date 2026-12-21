@@ -12,10 +12,7 @@ const {
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
 const dir = resolve(process.argv[2])
 const read = (name) => readFileSync(join(dir, name), 'utf8')
-assert.equal(
-  JSON.parse(read('connector-meta.json')).name,
-  'MetaOntic AI',
-)
+assert.equal(JSON.parse(read('connector-meta.json')).name, 'MetaOntic AI')
 const spec = JSON.parse(read('mcp.json')).mcpServers['metaontic-ai']
 assert.deepEqual(spec, {
   type: 'stdio',
@@ -66,8 +63,16 @@ for (const key of ['', randomUUID()]) {
       assert(missing.isError)
       assert.equal(missing.structuredContent.error.code, 'CONFIG_MISSING')
     }
-    const connection = await client.callTool({ name: 'media_connection_test', arguments: {} })
-    assert.equal(connection.isError, !Boolean(key))
+    const connection = await client.callTool({
+      name: 'media_connection_test',
+      arguments: {},
+    })
+    assert.equal(connection.isError, false)
+    assert.equal(connection.structuredContent.success, true)
+    assert.equal(
+      connection.structuredContent.data.code,
+      key ? 'NETWORK_ERROR' : 'CONFIG_MISSING',
+    )
     const result = await client.callTool({ name, arguments: {} })
     const runtimeStatus = key ? 'ready' : 'unconfigured'
     assert.deepEqual(result.structuredContent, {

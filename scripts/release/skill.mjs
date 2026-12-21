@@ -74,6 +74,9 @@ try {
   inspect(skillDist)
   if (action === 'pack') {
     mkdirSync(out, { recursive: true })
+    for (const entry of readdirSync(out, { withFileTypes: true }))
+      if (entry.isFile() && /^metaontic-media-skill-.*\.zip$/.test(entry.name))
+        rmSync(join(out, entry.name))
     const zip = join(temp, filename)
     execFileSync('zip', ['-X', '-q', zip, ...skillFiles], { cwd: skillDist })
     copyFileSync(zip, archive)

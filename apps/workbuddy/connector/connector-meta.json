@@ -9,5 +9,8 @@
   "auth_mode": "token",
   "minWorkbuddyVersion": "4.23.0",
   "examples_zh": ["检查 MetaOntic AI 连接状态", "生成一张文章封面图片"],
-  "examples_en": ["Check MetaOntic AI connection status", "Generate an article cover image"]
+  "examples_en": [
+    "Check MetaOntic AI connection status",
+    "Generate an article cover image"
+  ]
 }

@@ -59,7 +59,8 @@ export function validateExpert(read, prompt, version) {
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)
-  for (const field of ['dependencies', 'tools', 'teamInfo'])
+  assert.deepEqual(plugin.dependencies, { connectors: ['metaontic-ai'] })
+  for (const field of ['tools', 'teamInfo'])
     assert(!Object.hasOwn(plugin, field))
   for (const group of [plugin.tags, plugin.quickPrompts]) {
     assert(Array.isArray(group) && group.length === 3)

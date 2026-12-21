@@ -4,6 +4,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -51,6 +52,9 @@ try {
     metadata,
   })
   mkdirSync('releases/skillhub', { recursive: true })
+  for (const entry of readdirSync('releases/skillhub', { withFileTypes: true }))
+    if (entry.isFile() && /^metaontic-media-.*\.zip$/.test(entry.name))
+      rmSync(join('releases/skillhub', entry.name))
   copyFileSync(archive, join('releases/skillhub', filename))
   console.log(filename)
 } finally {

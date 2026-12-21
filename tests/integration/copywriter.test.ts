@@ -49,7 +49,7 @@ test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作�
     name: pkg.name + '/copywriter',
   })
   const source = unpack('copywriter.js')
-  expect(source).toContain('MetaOntic媒体创作助手')
+  expect(source).toContain('MetaOntic全能创作助手')
   expect(source.split('\n').length).toBeGreaterThan(5)
   expect(source).not.toMatch(
     /\{\{|\$\{|<%|fetch\(|METAONTIC_API_KEY|node:|https?:/,
@@ -78,7 +78,7 @@ test('DSH 归档在无凭证、工具和网络的模拟宿主注册单个写作�
     rows: [
       {
         id: 'copywriter',
-        name: 'MetaOntic媒体创作助手',
+        name: 'MetaOntic全能创作助手',
         description: expect.stringContaining('品牌宣传'),
         plugins: [
           {
@@ -202,7 +202,7 @@ test('专家归档仅含一个 Agent，内嵌技能与独立包逐字节一致',
     expertType: 'agent',
     skills: ['./skills/metaontic-media'],
   })
-  expect(manifest).not.toHaveProperty('dependencies')
+  expect(manifest.dependencies).toEqual({ connectors: ['metaontic-ai'] })
   expect(entries.filter((p) => p.startsWith('agents/'))).toEqual([
     'agents/copywriter.md',
   ])

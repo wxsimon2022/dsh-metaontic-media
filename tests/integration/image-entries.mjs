@@ -75,7 +75,7 @@ for (const prefix of [
         : prefix === 'metaontic-creator'
           ? 'releases/workbuddy/experts/'
           : 'releases/workbuddy/') +
-      prefix +
+      (prefix === 'metaontic-creator' ? 'metaontic-media' : prefix) +
       '-' +
       version +
       '.zip',
@@ -92,6 +92,11 @@ for (const prefix of [
     })
     try {
       await client.connect(transport, { timeout: 5000 })
+      const connection = await client.callTool({
+        name: 'media_connection_test',
+        arguments: {},
+      })
+      assert.equal(connection.structuredContent.data.code, 'SUCCESS')
       const tool = (await client.listTools()).tools.find((t) => t.name === name)
       assert.deepEqual(tool.inputSchema, tools.get(name).parameters)
       const reply = await client.callTool({ name, arguments: args })

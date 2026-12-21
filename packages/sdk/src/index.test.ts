@@ -20,11 +20,14 @@ test.each([
   [503, {}, 'SERVICE_UNAVAILABLE'],
   [302, {}, 'INVALID_RESPONSE'],
 ])('连接测试 HTTP %i 返回 %s', async (status, body, code) => {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }))
+  const fetchMock = vi.fn(
+    async () => new Response(JSON.stringify(body), { status }),
+  )
   vi.stubGlobal('fetch', fetchMock)
   const result = await testConnection('test-key')
   expect(result.code).toBe(code)
-  if (status === 200 && code === 'SUCCESS') expect(result.models).toEqual(['model-a'])
+  if (status === 200 && code === 'SUCCESS')
+    expect(result.models).toEqual(['model-a'])
   expect(fetchMock).toHaveBeenCalledOnce()
   vi.unstubAllGlobals()
 })
@@ -35,7 +38,10 @@ test('空白密钥不发送请求', async () => {
   expect(fetchMock).not.toHaveBeenCalled()
   vi.unstubAllGlobals()
 })
-test.each([new Error('offline'), Object.assign(new Error('late'), { name: 'TimeoutError' })])('连接异常不泄露凭证', async (error) => {
+test.each([
+  new Error('offline'),
+  Object.assign(new Error('late'), { name: 'TimeoutError' }),
+])('连接异常不泄露凭证', async (error) => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(error))
   const result = await testConnection('private-key')
   expect(['NETWORK_ERROR', 'TIMEOUT']).toContain(result.code)

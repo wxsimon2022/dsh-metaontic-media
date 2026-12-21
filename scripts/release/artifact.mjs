@@ -106,6 +106,13 @@ function checkDist() {
 }
 
 function pack() {
+  mkdirSync(out, { recursive: true })
+  const oldPackage = dsh
+    ? /^dsh-metaontic-media-.*\.tgz$/
+    : /^metaontic-media-connector-.*\.zip$/
+  for (const entry of readdirSync(out, { withFileTypes: true }))
+    if (entry.isFile() && oldPackage.test(entry.name))
+      rmSync(join(out, entry.name))
   if (dsh) {
     for (const dry of [true, false]) {
       const [result] = JSON.parse(

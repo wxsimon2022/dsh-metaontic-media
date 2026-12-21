@@ -42,8 +42,14 @@ export type Result<T> =
 export type MediaResult<T> = Result<T>
 export type ToolResult<T = unknown> = MediaResult<T>
 export type ConnectionStatus =
-  | 'SUCCESS' | 'CONFIG_MISSING' | 'INVALID_API_KEY' | 'PERMISSION_DENIED'
-  | 'RATE_LIMITED' | 'NETWORK_ERROR' | 'TIMEOUT' | 'SERVICE_UNAVAILABLE'
+  | 'SUCCESS'
+  | 'CONFIG_MISSING'
+  | 'INVALID_API_KEY'
+  | 'PERMISSION_DENIED'
+  | 'RATE_LIMITED'
+  | 'NETWORK_ERROR'
+  | 'TIMEOUT'
+  | 'SERVICE_UNAVAILABLE'
   | 'INVALID_RESPONSE'
 export interface ConnectionTestResult {
   success: boolean
