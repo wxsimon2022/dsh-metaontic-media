@@ -1,4 +1,6 @@
-# MetaOntic创作助手
+# MetaOntic自媒体助手
+
+**一个人，也能拥有自己的创作团队。**
 
 WorkBuddy Expert：`metaontic-creator`。这是一个独立的创作型专家，职责是理解用户需求、选择专业技能、完成文章和图片创作规划，并在当前会话提供合适工具时使用它们。
 

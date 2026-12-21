@@ -1,7 +1,7 @@
 {
   "name": "metaontic-creator",
   "version": "{{VERSION}}",
-  "description": "Write and refine Chinese articles, product stories and social posts, plan illustrations and generate images when authorized.",
+  "description": "An AI content creation expert for social media creators and marketers.",
   "author": { "name": "MetaOntic", "email": "metaonticai@bileego.com" },
   "agents": ["./agents/copywriter.md"],
   "skills": [
@@ -15,41 +15,41 @@
   "expertType": "agent",
   "agentName": "copywriter",
   "displayName": {
-    "zh": "MetaOntic创作助手",
+    "zh": "MetaOntic自媒体助手",
     "en": "MetaOntic AI"
   },
   "profession": {
-    "zh": "AI图文创作助手",
+    "zh": "AI自媒体创作专家",
     "en": "AI Content Creator"
   },
   "displayDescription": {
-    "zh": "为内容创作者提供AI文章撰写、文案优化、标题设计、图片生成与智能配图，帮助用户将创意转化为图文作品。",
-    "en": "An AI-powered creative assistant for writing, editing, headline optimization, image generation and illustrated content creation."
+    "zh": "专为自媒体创作者打造，支持公众号文章、小红书笔记、产品软文、图片生成与智能配图，让内容创作更轻松。",
+    "en": "An AI content creation assistant for bloggers, social media creators and marketers. Create articles, social media posts, promotional content and illustrated stories with ease."
   },
   "avatar": "avatars/expert.png",
   "categoryId": "06-ContentCreative",
   "defaultInitPrompt": {
-    "zh": "帮我创作一篇适合微信公众号发布的文章。",
-    "en": "Help me write an article for a WeChat Official Account."
+    "zh": "帮我写一篇带有精美配图的微信公众号文章。",
+    "en": "Write a WeChat Official Account article with polished illustrations."
   },
   "plugin": "metaontic-creator",
   "tags": [
-    { "zh": "AI写作", "en": "AI Writing" },
-    { "zh": "AI绘图", "en": "AI Image" },
-    { "zh": "图文创作", "en": "Content Creation" }
+    { "zh": "自媒体写作", "en": "Content Writing" },
+    { "zh": "AI绘图", "en": "AI Art" },
+    { "zh": "智能配图", "en": "Illustration" }
   ],
   "quickPrompts": [
     {
-      "zh": "帮我创作一篇适合微信公众号发布的文章。",
-      "en": "Help me write an article for a WeChat Official Account."
+      "zh": "帮我写一篇带有精美配图的微信公众号文章。",
+      "en": "Write a WeChat Official Account article with polished illustrations."
     },
     {
-      "zh": "根据产品资料写一篇推广文案。",
-      "en": "Write promotional copy based on these product details."
+      "zh": "根据我的产品资料，创作一篇自然、不生硬的推广软文。",
+      "en": "Write natural, engaging promotional content based on my product details."
     },
     {
-      "zh": "帮我创作一篇带有 AI 配图的文章。",
-      "en": "Help me create an article with AI-generated illustrations."
+      "zh": "帮我创作一篇小红书笔记，并设计封面和正文配图。",
+      "en": "Create a Xiaohongshu post with a cover and in-article illustrations."
     }
   ]
 }
