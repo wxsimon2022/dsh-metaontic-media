@@ -28,7 +28,13 @@ async function run(apiKey, configured) {
       'metaontic-media-mcp',
     ],
     cwd,
-    env: { ...process.env, METAONTIC_API_KEY: apiKey },
+    env: {
+      ...process.env,
+      METAONTIC_API_KEY: apiKey,
+      npm_config_cache: join(cwd, '.npm-cache'),
+      NPM_CONFIG_CACHE: join(cwd, '.npm-cache'),
+      npm_config_offline: 'true',
+    },
   })
   try {
     await client.connect(transport, { timeout: 60000 })

@@ -7,6 +7,7 @@ export default {
   dts: false,
   splitting: false,
   bundle: true,
+  minifyWhitespace: true,
   noExternal: [/.*/],
   banner: { js: '#!/usr/bin/env node' },
 }
