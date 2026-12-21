@@ -80,6 +80,9 @@ function checkDist() {
     const meta = JSON.parse(read('connector-meta.json'))
     assert(
       meta.version === pkg.version &&
+        meta.name === 'MetaOntic' &&
+        meta.name_zh === 'MetaOntic' &&
+        meta.name_en === 'MetaOntic' &&
         meta.type === 'mcp' &&
         meta.auth_mode === 'token' &&
         meta.source === 'metaontic-ai',

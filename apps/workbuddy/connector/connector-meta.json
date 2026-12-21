@@ -1,6 +1,7 @@
 {
-  "name": "MetaOntic AI",
-  "name_en": "MetaOntic AI",
+  "name": "MetaOntic",
+  "name_zh": "MetaOntic",
+  "name_en": "MetaOntic",
   "description": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
   "description_zh": "连接 MetaOntic AI，使用图片生成及智能配图能力。",
   "description_en": "Connect to MetaOntic AI for image generation and article illustrations.",
