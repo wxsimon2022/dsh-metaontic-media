@@ -54,6 +54,10 @@ tools 维护公共工具定义、校验和执行入口，调用 core。apps 只�
 
 scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检查越界、宿主 API、平台分支及循环。core 通过 ConnectionClient 接收 SDK，旧健康服务通过 LegacyContext 接收提示词。应用加载同一份 common.md，构建时分别生成 AGENT.md 与 Skill。公共工具由 publicTools 统一注册。DSH 按 tools.register 注册；WorkBuddy Expert/Skill 复用公共创作规则；独立 apps/mcp 通过官方 MCP SDK stdio Server 暴露公共工具，Connector 只负责 Token 表单和 npx 启动配置。见[双端验收](compatibility.md)。
 
+## 通用 MCP 服务
+
+`apps/mcp` 是面向 stdio MCP 客户端的通用入口，仅初始化 MCP Server、转换参数与结果、注册公共工具、读取环境变量、注入本地存储适配器并管理进程生命周期。它以 `mcp` 作为 Runtime 平台标识，不冒用 WorkBuddy/DSH 名称，不加载专家身份或公共创作提示词，不依赖其他 apps 的源码或产物。密钥通过 `METAONTIC_API_KEY` 注入；`METAONTIC_OUTPUT_DIR` 可选且必须是绝对路径。工具能力、参数和业务来自 `packages/tools`、`core`、`sdk` 与 `shared`。客户端文档见 [MCP 接入说明](mcp/README.md)，具体客户端兼容性须以逐项实测为准。
+
 ## 平台交付边界
 
 两个应用分别从源码和所需公共模块生成完整运行目录，再从各自目录生成独立安装包。公共模块由构建过程自动处理，运行时不得引用工作区源码。根目录 dist 与 releases 按平台隔离，现有模块内 dist 不代表完整平台交付物。详见[双端构建规范](build.md)。

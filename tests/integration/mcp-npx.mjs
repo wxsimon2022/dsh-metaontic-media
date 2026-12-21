@@ -37,12 +37,13 @@ async function run(apiKey, configured) {
   try {
     await client.connect(transport, { timeout: 60000 })
     const tools = await client.listTools()
-    assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), [
-      'article_compose',
-      'image_generate',
-      'media_connection_test',
-      'media_health_check',
-    ])
+    assert.deepEqual(
+      tools.tools.map((tool) => tool.name).sort(),
+      JSON.parse(
+        process.env.MCP_EXPECTED_TOOLS ??
+          '["article_compose","image_generate","media_connection_test","media_health_check"]',
+      ),
+    )
     const health = await client.callTool({
       name: 'media_health_check',
       arguments: {},
@@ -50,7 +51,10 @@ async function run(apiKey, configured) {
     assert.equal(health.isError, false)
     assert.equal(health.structuredContent.success, true)
     assert.equal(health.structuredContent.data.configured, configured)
-    assert.equal(health.structuredContent.data.platform, 'mcp')
+    assert.equal(
+      health.structuredContent.data.platform,
+      process.env.MCP_EXPECTED_PLATFORM ?? 'mcp',
+    )
     assert.equal(
       health.structuredContent.data.status,
       configured ? 'ready' : 'unconfigured',

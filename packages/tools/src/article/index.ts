@@ -8,20 +8,39 @@ import { MediaError } from '@metaontic/media-shared'
 import { z } from 'zod/v4'
 
 export const articleComposeSchema = z.strictObject({
-  markdown: z.string().trim().min(1).max(100_000),
+  markdown: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100_000)
+    .describe(
+      'Article Markdown, 1–100000 characters; use <!-- media:slot --> markers.',
+    ),
   images: z
     .array(
       z.strictObject({
-        slot: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
-        assetId: z.string().uuid(),
-        alt: z.string().trim().min(1).max(240),
+        slot: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+          .describe('Marker name matching media:slot in Markdown.'),
+        assetId: z
+          .string()
+          .uuid()
+          .describe('assetId returned by image_generate in this MCP process.'),
+        alt: z
+          .string()
+          .trim()
+          .min(1)
+          .max(240)
+          .describe('Accessible image alt text, 1–240 characters.'),
       }),
     )
     .max(10),
   failedSlots: z
     .array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/))
     .max(10)
-    .optional(),
+    .optional()
+    .describe('Slots whose image generation failed; removes those markers.'),
 })
 
 export const articleComposeTool = Object.freeze({

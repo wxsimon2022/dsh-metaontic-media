@@ -25,11 +25,16 @@ export interface McpOptions {
 export async function createMcpServer(options: McpOptions) {
   const config: ConfigProvider = configAdapter(options.env)
   const storage =
-    options.storage ?? storageAdapter(options.env?.METAONTIC_OUTPUT_DIR)
+    options.storage ??
+    storageAdapter((options.env ?? process.env).METAONTIC_OUTPUT_DIR)
   const app = await createMediaApp({
     client: { testConnection },
     imageClient: createImageClient(async () => ({ config })),
-    platform: { id: 'mcp', name: 'MetaOntic Media MCP', version: options.version },
+    platform: {
+      id: 'mcp',
+      name: 'MetaOntic Media MCP',
+      version: options.version,
+    },
     config,
     logger: options.logger ?? loggerAdapter(config),
     storage,

@@ -20,10 +20,24 @@ const sizes = {
   '9:16': '800x1424',
 } satisfies Record<ImageRatio, string>
 export const imageSchema = z.strictObject({
-  prompt: z.string().trim().min(1),
-  aspectRatio: z.enum(Object.keys(sizes) as ImageRatio[]).optional(),
-  count: z.literal(1).optional(),
-  purpose: z.enum(['cover', 'illustration', 'general']).optional(),
+  prompt: z
+    .string()
+    .trim()
+    .min(1)
+    .max(12_000)
+    .describe('Image description, 1–12000 characters.'),
+  aspectRatio: z
+    .enum(Object.keys(sizes) as ImageRatio[])
+    .optional()
+    .describe('Image ratio: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, or 9:16.'),
+  count: z
+    .literal(1)
+    .optional()
+    .describe('Number of images. Currently only 1 is supported.'),
+  purpose: z
+    .enum(['cover', 'illustration', 'general'])
+    .optional()
+    .describe('Intended use; cover defaults to 16:9, other uses to 1:1.'),
 })
 export class ImageService {
   constructor(

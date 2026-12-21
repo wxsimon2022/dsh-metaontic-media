@@ -6,12 +6,12 @@
 
 ### 能力
 
-| 工具 | 用途 | 费用 |
-| --- | --- | --- |
-| `media_health_check` | 读取本地运行状态和密钥是否已配置；不访问网络 | 免费 |
-| `media_connection_test` | 请求 `GET https://ai.bileego.com/v1/models` 检查鉴权与服务连通性；不验证生图权限 | 不发起图片生成 |
-| `image_generate` | 生成一张图片并保存到本机，返回素材信息及 MCP image 内容块 | 可能产生模型服务费用 |
-| `article_compose` | 将已生成图片素材插入 Markdown，输出 Markdown 和离线 HTML；不生成图片 | 免费 |
+| 工具                    | 用途                                                                             | 费用                 |
+| ----------------------- | -------------------------------------------------------------------------------- | -------------------- |
+| `media_health_check`    | 读取本地运行状态和密钥是否已配置；不访问网络                                     | 免费                 |
+| `media_connection_test` | 请求 `GET https://ai.bileego.com/v1/models` 检查鉴权与服务连通性；不验证生图权限 | 不发起图片生成       |
+| `image_generate`        | 生成一张图片并保存到本机，返回素材信息及 MCP image 内容块                        | 可能产生模型服务费用 |
+| `article_compose`       | 将已生成图片素材插入 Markdown，输出 Markdown 和离线 HTML；不生成图片             | 免费                 |
 
 `article_compose` 的素材 `assetId` 仅在生成它的同一 MCP 进程生命周期内有效。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
 
@@ -65,19 +65,19 @@ MCP 工具结果包括结构化结果和文本内容；图片生成成功时还�
 
 ### 错误码
 
-| 错误码 | 含义 |
-| --- | --- |
-| `CONFIG_MISSING` | 未配置 `METAONTIC_API_KEY` |
-| `INVALID_ARGUMENT` | 输入参数不符合工具 Schema |
-| `IMAGE_AUTH` | 服务端鉴权失败或无生图权限 |
-| `IMAGE_TIMEOUT` | 生成等待超时；先检查服务端任务，不要重复提交 |
-| `IMAGE_FAILED` | 图片任务失败或取消 |
-| `IMAGE_UNKNOWN` | 任务状态不明确；不要自动重试 |
-| `IMAGE_INVALID` | 上游未返回有效图片 |
-| `IMAGE_SAVE_FAILED` | 图片已生成但本地保存失败 |
-| `RUNTIME_NOT_READY` / `RUNTIME_DISPOSED` | 本地 MCP Runtime 状态异常 |
-| `TOOL_NOT_FOUND` | 工具名称未知 |
-| `TOOL_EXECUTION_FAILED` | 未分类工具执行错误 |
+| 错误码                                   | 含义                                         |
+| ---------------------------------------- | -------------------------------------------- |
+| `CONFIG_MISSING`                         | 未配置 `METAONTIC_API_KEY`                   |
+| `INVALID_ARGUMENT`                       | 输入参数不符合工具 Schema                    |
+| `IMAGE_AUTH`                             | 服务端鉴权失败或无生图权限                   |
+| `IMAGE_TIMEOUT`                          | 生成等待超时；先检查服务端任务，不要重复提交 |
+| `IMAGE_FAILED`                           | 图片任务失败或取消                           |
+| `IMAGE_UNKNOWN`                          | 任务状态不明确；不要自动重试                 |
+| `IMAGE_INVALID`                          | 上游未返回有效图片                           |
+| `IMAGE_SAVE_FAILED`                      | 图片已生成但本地保存失败                     |
+| `RUNTIME_NOT_READY` / `RUNTIME_DISPOSED` | 本地 MCP Runtime 状态异常                    |
+| `TOOL_NOT_FOUND`                         | 工具名称未知                                 |
+| `TOOL_EXECUTION_FAILED`                  | 未分类工具执行错误                           |
 
 ### 常见问题
 

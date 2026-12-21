@@ -72,7 +72,9 @@ writeFileSync(
         type: 'git',
         url: 'https://github.com/wxsimon2022/dsh-metaontic-media.git',
       },
-      bugs: { url: 'https://github.com/wxsimon2022/dsh-metaontic-media/issues' },
+      bugs: {
+        url: 'https://github.com/wxsimon2022/dsh-metaontic-media/issues',
+      },
       license: 'UNLICENSED',
       publishConfig: { access: 'public' },
     },

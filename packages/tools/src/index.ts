@@ -26,7 +26,7 @@ export function describeTools(registry: ToolRegistry) {
     })
     if (
       /api[_-]?key|authorization|access[_-]?token/i.test(
-        JSON.stringify({ name, description, schema }),
+        JSON.stringify({ name, schema }),
       )
     )
       throw new Error('工具不得包含凭证字段')

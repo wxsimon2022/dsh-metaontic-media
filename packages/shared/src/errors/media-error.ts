@@ -1,6 +1,7 @@
 const messages = {
-  CONFIG_MISSING: '缺少配置',
-  IMAGE_AUTH: '图片服务鉴权失败，请检查本机凭证和模型权限',
+  CONFIG_MISSING:
+    '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/ 获取 API Key。',
+  IMAGE_AUTH: '图片服务鉴权失败，请检查 API Key 和账户图片权限',
   IMAGE_TIMEOUT: '图片任务等待超时，请先核对任务记录，不要重复提交',
   IMAGE_FAILED: '图片任务已失败或取消',
   IMAGE_UNKNOWN: '图片任务状态不明，请核对服务端记录，不要重复提交',

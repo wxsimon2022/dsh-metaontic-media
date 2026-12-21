@@ -11,7 +11,8 @@ export const connectionTest = Object.freeze({
       return {
         success: false,
         code: 'CONFIG_MISSING',
-        message: '未配置 API Key',
+        message:
+          '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/ 获取 API Key。',
       }
     if (!context.testConnection)
       return {
