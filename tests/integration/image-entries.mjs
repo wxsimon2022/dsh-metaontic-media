@@ -33,6 +33,7 @@ function check(result) {
     png,
   )
   assert(!JSON.stringify(result).includes(key))
+  assert(!JSON.stringify(result).includes(root))
   assert.deepEqual(result.data, {
     images: [
       {
@@ -49,12 +50,10 @@ function check(result) {
         ratio: '1:1',
         format: 'png',
         hasAlpha: true,
-        localPath: join(
-          root,
-          '.metaontic-media',
-          'images',
-          image.versionId + '.png',
-        ),
+        localPath: 'images/' + image.versionId + '.png',
+        type: 'image',
+        filename: image.versionId + '.png',
+        size: png.length,
         fileSize: png.length,
         bytes: png.length,
         width: 512,
@@ -140,7 +139,9 @@ assert.equal(compressed.success, true)
 assert.equal(compressed.data.attachment.attachmentId, 'compressed')
 assert(compressed.data.images[0].bytes <= 100000)
 assert.equal(
-  readFileSync(compressed.data.images[0].localPath).length,
+  readFileSync(
+    join(root, '.metaontic-media', compressed.data.images[0].localPath),
+  ).length,
   compressed.data.images[0].bytes,
 )
 for (const stop of cleanup.reverse()) stop()
@@ -220,7 +221,13 @@ try {
   assert(raw.length <= 100000)
   assert.deepEqual(
     raw,
-    readFileSync(local.structuredContent.data.images[0].localPath),
+    readFileSync(
+      join(
+        root,
+        '.metaontic-media',
+        local.structuredContent.data.images[0].localPath,
+      ),
+    ),
   )
   const conflict = await client.callTool({
     name: 'image_generate',
@@ -278,7 +285,9 @@ try {
       reply.structuredContent.data
     assert.equal(requestedCount, 1)
     assert.equal(generatedCount, images.length)
-    const bytes = readFileSync(images[0].localPath)
+    const bytes = readFileSync(
+      join(root, '.metaontic-media', images[0].localPath),
+    )
     assert.equal(bytes.length, images[0].fileSize)
     assert.equal(bytes.readUInt32BE(16), options.width ?? 512)
     assert.equal(bytes.readUInt32BE(20), options.height ?? 512)

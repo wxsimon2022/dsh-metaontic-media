@@ -1,3 +1,4 @@
+import { boundedReader } from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
 import { link, rename } from 'node:fs/promises'
 import type { StorageProvider } from '@metaontic/media-contracts'
@@ -38,6 +39,7 @@ export function storageAdapter(outputDirectory?: string): StorageProvider {
     return target
   }
   return {
+    readPreview: boundedReader(open, safePath),
     manifests: manifestStorage(
       root,
       createHash('sha256')

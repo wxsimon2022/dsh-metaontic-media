@@ -21,6 +21,14 @@ export type MediaAsset = ImageAsset | VideoAsset
 
 export interface ImageAsset
   extends AssetVersion, GeneratedImage, MediaAssetBase<'image'> {
+  parameters?: {
+    requestedSize?: string
+    requestedRatio?: string
+    requestedResolution?: string
+    providerSize: string
+    modelSize: string
+    outputSize: string
+  }
   id: string
   rootId: string
   parentId: string | null
@@ -36,4 +44,18 @@ export interface GeneratedImage {
   width: number
   height: number
   bytes: number
+}
+
+// 面向宿主的资源描述，不含存储根目录与内部读写路径。
+export interface MediaResource {
+  assetId: string
+  versionId: string
+  type: GeneratedMediaType
+  filename: string
+  mimeType: string
+  size: number
+  createdAt: string
+  width: number
+  height: number
+  duration?: number
 }

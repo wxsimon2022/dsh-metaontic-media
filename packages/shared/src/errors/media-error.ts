@@ -31,6 +31,7 @@ const messages = {
   TOOL_EXECUTION_FAILED: '工具执行失败',
   DISPOSE_FAILED: '资源释放失败',
 }
+export const errorCodes = Object.freeze(Object.keys(messages))
 export type ErrorCode = keyof typeof messages
 export class MediaError extends Error {
   constructor(

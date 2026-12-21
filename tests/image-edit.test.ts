@@ -353,6 +353,10 @@ test('磁盘重启、V1 分支、恢复、失败回滚与作品隔离', async ()
     const v5 = (await edit(lostSnapshot)).images[0]
     expect(v5).toMatchObject({ version: 5, parentVersionId: v2.versionId })
     expect((await restarted.get(ref.assetId)).versionId).toBe(v5.versionId)
+    await storage.manifests!.snapshot(ref.assetId, '{')
+    const recovered = new ImageService(undefined, storage)
+    expect((await recovered.get(ref.assetId)).versionId).toBe(v5.versionId)
+    expect((await recovered.get(v1.versionId)).version).toBe(1)
     expect(await storage.manifests!.read(ref.assetId)).not.toContain('敏感描述')
     expect(await readFile(v1.path)).toEqual(png)
   } finally {
@@ -394,4 +398,37 @@ test('重启后文章仍固定图片版本，替换单个插槽另存文章', as
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('仅补失败插槽，其他段落固定原版本和位置，错误目标不计费', async () => {
+  const a = await app()
+  const {
+    images: [image],
+  } = await a.call<ImageGenerateResult>('image_generate', { prompt: 'two' })
+  const article = await a.call<ArticleComposeResult>('article_compose', {
+    markdown: '第一段\n\n<!-- media:one -->\n\n第二段\n\n<!-- media:two -->',
+    images: [{ assetId: image.assetId, slot: 'two', alt: '图二' }],
+    failedSlots: ['one'],
+  })
+  expect(article.images[0]).toMatchObject({
+    position: 2,
+    versionId: image.versionId,
+  })
+  const retry = (slot: string) =>
+    a.call<ImageGenerateResult>('image_generate', {
+      prompt: '补图',
+      replace: { articleId: article.articleId, slot },
+    })
+  await expect(retry('bad')).rejects.toThrow('INVALID_ARGUMENT')
+  const result = await retry('one')
+  expect(result.article).toMatchObject({
+    version: 2,
+    failedSlots: [],
+    images: [
+      { slot: 'one', position: 1 },
+      { slot: 'two', position: 2, versionId: image.versionId },
+    ],
+  })
+  expect(article.failedSlots).toEqual(['one'])
+  expect(a.generate).toHaveBeenCalledTimes(2)
 })

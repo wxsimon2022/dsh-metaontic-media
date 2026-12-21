@@ -1,7 +1,7 @@
-import { defaults, type Preferences } from '../settings.js'
+import { migratePreferences, type Preferences } from '../settings.js'
 import { commonPrompt } from '@metaontic/media-prompts'
 import { toolAdapter } from '../adapters/tools.js'
-import { refs, reference, type Credentials } from '../adapters/credentials.js'
+import { resolveCredential, type Credentials } from '../adapters/credentials.js'
 import { MediaError } from '@metaontic/media-shared'
 import { createImageClient, testConnection } from '@metaontic/media-sdk'
 import { createMediaApp } from '@metaontic/media-tools'
@@ -11,6 +11,7 @@ import { loggerAdapter } from '../adapters/logger-adapter.js'
 import { storageAdapter } from '../adapters/storage-adapter.js'
 import type {
   RuntimeConfig,
+  CredentialProvider,
   Logger,
   StorageProvider,
 } from '@metaontic/media-contracts'
@@ -24,31 +25,38 @@ export interface DshHost {
   dispose?(): void | Promise<void>
 }
 export async function createDshApp(host: DshHost) {
-  let saved: string | undefined
-  try {
-    saved = (await host.credentials?.resolve(reference))?.value
-  } catch {
-    throw new MediaError('INVALID_CONFIG')
-  }
   const config = configAdapter(() =>
-    host.credentials ? { apiKey: saved } : (host.readConfig?.() ?? {}),
+    host.credentials ? {} : (host.readConfig?.() ?? {}),
   )
+  async function preferences() {
+    try {
+      const result = migratePreferences(await host.preferences?.())
+      if (result.message) throw new MediaError('INVALID_CONFIG')
+      return result.value
+    } catch {
+      throw new MediaError('INVALID_CONFIG')
+    }
+  }
+  const credentials: CredentialProvider = {
+    async resolve(capability) {
+      const value = await preferences()
+      if (host.credentials)
+        return resolveCredential(host.credentials, value, capability)
+      if (!value.imageUseVideoKey && capability !== 'video') return undefined
+      return config.read().apiKey
+    },
+  }
   const app = await createMediaApp({
+    credentials,
     client: { testConnection },
-    imageClient: createImageClient(async () => {
-      const value = (await host.preferences?.()) ?? defaults
-      const ref = value.imageUseVideoKey ? reference : refs.imageApiKey
-      const current = host.credentials
-        ? (await host.credentials.resolve(ref))?.value
-        : config.read().apiKey
-      return {
-        config: configAdapter(() => ({ apiKey: current })),
-        model: value.imageModel,
-      }
-    }),
+    imageClient: createImageClient(async () => ({
+      config,
+      credentials,
+      model: (await preferences()).imageModel,
+    })),
     platform: { id: 'dsh', name: 'DSH', version },
     config,
-    logger: loggerAdapter(host.logger, config),
+    logger: loggerAdapter(host.logger, config, !!host.credentials),
     storage: storageAdapter(host.storage),
     dispose: host.dispose?.bind(host),
   })

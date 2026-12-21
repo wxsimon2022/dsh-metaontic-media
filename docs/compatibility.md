@@ -45,3 +45,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 ## 发版验证
 
 四个产品共享根版本，宿主协议与依赖版本独立。专项测试覆盖版本进位、临时仓库提交、Mock npm 中断、摘要冲突、锁与标签恢复。正式验收还需官方 npm 精确版本下载和 npx 验证。真实宿主安装及 WorkBuddy 审核单独记录。
+
+## 架构整改回归
+
+基线 1f7d216 的 typecheck、lint、check:boundaries、test、verify 通过。回归覆盖 tests/settings.test.mjs 的凭证切换和旧配置，tests/presentation.test.ts 的多附件、读取失败和预算，tests/image-edit.test.ts 的版本重放及失败插槽，tests/contracts/architecture.test.ts 和 tests/integration/mcp-npx.mjs 的九工具契约。图片 localPath 现在相对于输出根目录，外部文件读取方须显式解析。DSH 附件与 WorkBuddy 客户端显示仍需在真实宿主验证，Mock 不代表渠道能力或账户权限。

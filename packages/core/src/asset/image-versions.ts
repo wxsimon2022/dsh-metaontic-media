@@ -50,6 +50,7 @@ export class ImageVersions {
         Object.defineProperty(v, hash, { value: sha256 })
         return v
       })
+      for (const version of versions) this.cache.set(version.versionId, version)
       return { assetId, versions, currentVersionId: m.currentVersionId }
     }
     const current = this.cache.get(assetId)

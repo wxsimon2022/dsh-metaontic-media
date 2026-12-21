@@ -97,6 +97,15 @@ test('音乐封面 1440×1440 读盘验证，原始分辨率单独记录', async
   expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1440, 1440])
   expect(result).toMatchObject({
     modelSize: '512x512',
+    images: [
+      {
+        parameters: {
+          providerSize: '1024x1024',
+          modelSize: '512x512',
+          outputSize: '1440x1440',
+        },
+      },
+    ],
     outputSize: '1440x1440',
   })
 })

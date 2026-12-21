@@ -110,6 +110,49 @@ for (const manifest of globSync([
       throw Error(file + ' → ' + path + ' 越界依赖、内部源码或未声明的包')
     }
     function visit(node) {
+      if (!file.endsWith('.test.ts')) {
+        if (
+          ts.isStringLiteralLike(node) &&
+          node.text.includes('https://ai.bileego.com/v1') &&
+          file !== 'packages/shared/src/constants/api.ts'
+        )
+          throw Error(file + ' 必须引用统一 API 地址')
+        if (
+          dir.startsWith('packages/') &&
+          ts.isIdentifier(node) &&
+          ['XMLHttpRequest', 'WebSocket', 'EventSource', 'navigator'].includes(
+            node.text,
+          )
+        )
+          throw Error(file + ' 禁止绕过 SDK 访问网络')
+        if (
+          ['contracts', 'shared', 'prompts'].includes(id) &&
+          ts.isClassDeclaration(node) &&
+          /(Service|Client|Controller|ToolRegistry)$/.test(
+            node.name?.text ?? '',
+          )
+        )
+          throw Error(file + ' 禁止在基础模块编排业务')
+        if (
+          id === 'contracts' &&
+          (ts.isClassDeclaration(node) ||
+            (ts.isFunctionDeclaration(node) && node.body))
+        )
+          throw Error(file + ' 契约禁止服务实现')
+        if (
+          id === 'sdk' &&
+          ts.isStringLiteralLike(node) &&
+          /^doubao-(seedream|seedance)-/.test(node.text)
+        )
+          throw Error(file + ' 请复用公共模型配置')
+        if (
+          dir.startsWith('apps/') &&
+          ts.isCallExpression(node) &&
+          node.expression.getText(source) === 'fetch' &&
+          node.arguments[0]?.getText(source).includes('METAONTIC_BASE_URL')
+        )
+          throw Error(file + ' 模型请求必须通过 SDK')
+      }
       if (node.moduleSpecifier) check(node.moduleSpecifier)
       if (ts.isImportTypeNode(node)) check(node.argument.literal)
       if (ts.isExternalModuleReference(node)) check(node.expression)

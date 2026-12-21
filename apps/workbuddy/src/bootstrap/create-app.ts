@@ -1,3 +1,4 @@
+import { credentialsFrom } from '@metaontic/media-shared'
 import { commonPrompt } from '@metaontic/media-prompts'
 import { toolAdapter } from '../adapters/tools.js'
 import { createImageClient, testConnection } from '@metaontic/media-sdk'
@@ -14,8 +15,11 @@ export interface WorkBuddyOptions {
 }
 export async function createWorkBuddyApp(options: WorkBuddyOptions = {}) {
   const config = configAdapter(options.env)
+  const credentials = credentialsFrom(config)
+  const storage = options.storage ?? storageAdapter()
   const app = await createMediaApp({
-    imageClient: createImageClient(async () => ({ config })),
+    credentials,
+    imageClient: createImageClient(async () => ({ config, credentials })),
     client: { testConnection },
     platform: {
       id: 'workbuddy',
@@ -24,13 +28,13 @@ export async function createWorkBuddyApp(options: WorkBuddyOptions = {}) {
     },
     config,
     logger: loggerAdapter(config),
-    storage: options.storage ?? storageAdapter(),
+    storage,
     dispose: options.dispose?.bind(options),
   })
   return {
     ...app,
     prompt: { text: commonPrompt, version },
-    adapter: toolAdapter(app.tools),
+    adapter: toolAdapter(app.tools, storage),
     testConnection: () => app.runtime.testConnection(),
   }
 }

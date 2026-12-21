@@ -1,3 +1,4 @@
+import { enabledOperations } from '@metaontic/media-shared'
 import { useState, useEffect } from 'react'
 import {
   settingsPath,
@@ -235,8 +236,9 @@ function VersionCard({ client }: { client?: Client }) {
 }
 
 const labels: Record<keyof Preferences, string> = {
+  schemaVersion: '设置格式版本',
   imageUseVideoKey: '视频 / 图片 / 文本模型共用 API密钥',
-  model: '视频模型',
+  model: '视频模型（尚未开放）',
   imageModel: '图片模型',
   textModel: '文本模型（写脚本）',
   ratio: '画面比例',
@@ -252,7 +254,7 @@ const labels: Record<keyof Preferences, string> = {
   sidebarAssistantEnabled: '显示左侧视频创作助手',
 }
 const hints: Partial<typeof labels> = {
-  model: 'mini 侧重成本，fast 侧重生成速度。实际价格以所选渠道为准。',
+  model: '保留历史偏好，当前不能生成视频。',
   imageModel: '图片单独计费，生成结果需审核。',
   textModel:
     '用于脚本与分镜，按文本用量计费，不单独弹审批。验证密钥后可刷新候选模型，实际可用性以调用为准。',
@@ -419,7 +421,27 @@ export function Settings({
     if (name === 'textModel')
       for (const item of [value.textModel, ...(feedback?.models ?? [])])
         if (!options.includes(item)) options.push(item)
-    const attributes = { id, 'data-field': name, disabled: busy || readonly }
+    const attributes = {
+      id,
+      'data-field': name,
+      disabled:
+        busy ||
+        readonly ||
+        (!enabledOperations.videoGeneration &&
+          [
+            'model',
+            'ratio',
+            'generateAudio',
+            'watermark',
+            'seamTrimSeconds',
+            'mergeMode',
+            'pollIntervalMs',
+            'maxWaitMs',
+            'ffmpegBinary',
+            'ffprobeBinary',
+            'sidebarAssistantEnabled',
+          ].includes(name)),
+    }
     function change(next: string | number | boolean) {
       if (name === 'imageUseVideoKey') {
         setVisible(undefined)
@@ -661,7 +683,7 @@ export function Settings({
       <details className="mom-section mom-advanced">
         <summary className="mom-advanced-toggle">
           <span>更多设置</span>
-          <span className="mom-hint">画面 · 合并 · 等待 · 本地工具</span>
+          <span className="mom-hint">视频功能尚未开放 · 保留历史偏好</span>
         </summary>
         <div className="mom-advanced-body">
           <div className="mom-advanced-group" data-group="sectionVideo">

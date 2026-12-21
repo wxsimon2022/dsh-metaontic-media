@@ -130,3 +130,7 @@ Set `METAONTIC_API_KEY` in the client process environment. The optional `METAONT
 The API key is read from `METAONTIC_API_KEY`, sent only to `https://ai.bileego.com/v1`, and is not exposed as a tool argument or returned in results. Prompts and generation parameters are sent to MetaOntic AI only when a tool requiring the service is called. Generated files are saved locally. See [GitHub Issues](https://github.com/wxsimon2022/dsh-metaontic-media/issues) for support; never include credentials in reports.
 
 The project currently declares `UNLICENSED`; no open-source license is implied by this package.
+
+## 图片位置和预览
+
+图片返回的 localPath 为输出根目录下的相对位置（images/文件名）。旧客户端若直接读取绝对路径，需先拼接配置的输出根目录。继续编辑请传 assetId，固定历史版本时加 versionId。输入 localPath 仍只用于授权的 imports 目录。每次最多预览前四项，原始字节合计不超过 8 MiB。预览缺失时查看 warning，已保存的素材可通过 asset_get 取回元数据。

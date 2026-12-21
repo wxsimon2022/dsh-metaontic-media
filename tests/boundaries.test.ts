@@ -4,6 +4,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 test.each([
+  'new XMLHttpRequest()',
+  "fetch('/models')",
+  "const url='https://ai.bileego.com/v1/tasks'",
+  "import '@metaontic/media-sdk'",
   "import 'node:fs'",
   "import '../../sdk/src/index'",
   "import 'dsh-metaontic-media'",

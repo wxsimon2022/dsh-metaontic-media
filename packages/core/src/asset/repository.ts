@@ -10,6 +10,7 @@ interface Manifest<T> extends Asset {
   versions: T[]
 }
 interface Change<T> {
+  type?: Asset['type']
   currentVersionId: string
   updatedAt: string
   entry?: T
@@ -26,18 +27,24 @@ export class AssetRepository<T extends AssetVersion> {
   ) {}
   private async load(id: string) {
     const snapshot = await this.store.read(id)
-    const state: Manifest<T> = snapshot
-      ? JSON.parse(snapshot)
-      : {
-          id,
-          type: this.type,
-          title: this.type === 'image' ? '图片' : '文章',
-          createdAt: '',
-          updatedAt: '',
-          currentVersionId: '',
-          revision: 0,
-          versions: [],
-        }
+    let parsed: Manifest<T> | undefined
+    if (snapshot)
+      try {
+        parsed = JSON.parse(snapshot)
+      } catch {
+        // 快照只是加速读取的副本。只有存在首条提交日志时才允许从头重放。
+        if (!(await this.store.read(id, 1))) invalid()
+      }
+    const state: Manifest<T> = parsed ?? {
+      id,
+      type: this.type,
+      title: this.type === 'image' ? '图片' : '文章',
+      createdAt: '',
+      updatedAt: '',
+      currentVersionId: '',
+      revision: 0,
+      versions: [],
+    }
     if (
       state.id !== id ||
       state.type !== this.type ||
@@ -51,6 +58,7 @@ export class AssetRepository<T extends AssetVersion> {
       const raw = await this.store.read(id, state.revision + 1)
       if (!raw) break
       const change: Change<T> = JSON.parse(raw)
+      if (change.type && change.type !== this.type) invalid()
       if (change.entry) {
         if (
           change.entry.assetId !== id ||
@@ -63,6 +71,18 @@ export class AssetRepository<T extends AssetVersion> {
       state.updatedAt = change.updatedAt
       state.createdAt ||= change.updatedAt
       state.revision++
+    }
+    const seen = new Set<string>()
+    for (const v of state.versions) {
+      if (
+        !v.versionId ||
+        seen.has(v.versionId) ||
+        (seen.size === 0
+          ? v.parentVersionId !== null
+          : !v.parentVersionId || !seen.has(v.parentVersionId))
+      )
+        invalid()
+      seen.add(v.versionId)
     }
     if (
       state.versions.some((v, i) => v.assetId !== id || v.version !== i + 1) ||
@@ -89,6 +109,7 @@ export class AssetRepository<T extends AssetVersion> {
         invalid()
       if (entry) entry.version = state.versions.length + 1
       const change: Change<T> = {
+        type: this.type,
         currentVersionId: target,
         updatedAt: new Date().toISOString(),
         entry,

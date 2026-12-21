@@ -28,3 +28,10 @@
 13. WorkBuddy Expert 声明 `dependencies.connectors: ["metaontic-ai"]`，Expert 提交审核前确认依赖 Connector 已上架且协议匹配。修改 Expert 或 Connector 不应重复发布无关 npm 包。
 14. 仅允许发布通过验收的最终 tgz。发布成功、镜像请求成功和真实宿主验证是不同状态，必须分别记录。禁止未经授权真实发布、同步镜像、提交市场审核、递增版本、提交 Git 或创建 tag。
 15. 禁止通过删测试、放宽断言或跳过命令完成验收。双端公共能力变更须更新兼容性清单并运行 `pnpm verify`。
+
+## 长期架构约束
+
+- 凭证通过 CredentialProvider 在请求时解析，独立账户缺失时禁止回退。配置按 schemaVersion 迁移，禁止把凭证、绝对存储路径或内部记录发给模型。
+- 公开工具共用 tools 的注册表、Schema 与结果转换，变更前后对照 docs/mcp/tool-contract.json。预览须限制数量和总字节，单项失败保留其他素材与警告。
+- 模型规格只在 contracts/src/media/models.ts 维护，core 不直接引用 SDK、宿主或 prompts。渠道请求尺寸和实际文件尺寸分别验证。
+- 产品、设置、工具契约、图片、文章版本分别管理。配图引用固定到 slot、assetId 和 versionId，失败只补目标插槽。异步视频设计见 docs/architecture.md，未经实现验收不得注册。

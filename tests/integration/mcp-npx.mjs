@@ -71,6 +71,16 @@ async function run(apiKey, configured) {
       'npm README 能力表与 MCP tools/list 不一致',
     )
     const toolMap = new Map(tools.tools.map((tool) => [tool.name, tool]))
+    const baseline = JSON.parse(
+      (await import('node:fs')).readFileSync(
+        new URL('../../docs/mcp/tool-contract.json', import.meta.url),
+        'utf8',
+      ),
+    )
+    for (const { name, description, schema } of baseline.tools) {
+      assert.equal(toolMap.get(name)?.description, description)
+      assert.deepEqual(toolMap.get(name)?.inputSchema, schema)
+    }
     const schemas = JSON.parse(
       (await import('node:fs')).readFileSync(
         new URL('../../docs/mcp/image-schemas.json', import.meta.url),

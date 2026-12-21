@@ -1,5 +1,7 @@
 import type {
   ArticleComposeInput,
+  ImageGenerateInput,
+  ImageEditInput,
   AssetVersion,
   ToolContext,
 } from '@metaontic/media-contracts'
@@ -30,7 +32,8 @@ export async function articleTemplate(ctx: ToolContext, id: string) {
     store,
     'article',
   ).get(template.assetId)
-  if (manifest.versions.some((v) => v.versionId === id)) return template
+  const entry = manifest.versions.find((v) => v.versionId === id)
+  if (entry) return { ...template, version: entry.version }
 }
 export async function composeVersion(
   input: ArticleComposeInput,
@@ -91,4 +94,58 @@ export async function composeVersion(
     version: entry.version,
     parentVersionId: entry.parentVersionId,
   }
+}
+
+export async function createIllustration(
+  input: ImageGenerateInput | ImageEditInput,
+  ctx: ToolContext,
+) {
+  const { replace } = input
+  const template = replace
+    ? await articleTemplate(ctx, replace.articleId)
+    : undefined
+  const slot = template?.images.find((item) => item.slot === replace?.slot)
+  const retry = replace && template?.failedSlots?.includes(replace.slot)
+  if (replace && !slot && !retry) throw new MediaError('INVALID_ARGUMENT')
+  const service = new ImageService(ctx.imageClient, ctx.storage, ctx.assets)
+  const result =
+    'images' in input
+      ? await service.edit(input)
+      : await service.generate(input)
+  if (replace && template && (slot || retry) && !result.warning) {
+    try {
+      result.article = await composeVersion(
+        {
+          ...template,
+          failedSlots: template.failedSlots?.filter((s) => s !== replace.slot),
+          images: slot
+            ? template.images.map((item) =>
+                item === slot
+                  ? {
+                      ...item,
+                      assetId: result.images[0].assetId,
+                      versionId: result.images[0].versionId,
+                      alt: replace.alt ?? item.alt,
+                    }
+                  : item,
+              )
+            : [
+                ...template.images,
+                {
+                  slot: replace.slot,
+                  alt: replace.alt ?? replace.slot,
+                  assetId: result.images[0].assetId,
+                  versionId: result.images[0].versionId,
+                },
+              ],
+        },
+        ctx,
+        template,
+      )
+    } catch {
+      result.warning =
+        '图片已保存，文章更新失败。请用新素材重新组装文章，不要重复生图。'
+    }
+  }
+  return result
 }

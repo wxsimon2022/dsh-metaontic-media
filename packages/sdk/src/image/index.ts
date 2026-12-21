@@ -1,8 +1,13 @@
 import { downloadArtifact } from './artifact.js'
-import type { ConfigProvider, ImageClient } from '@metaontic/media-contracts'
+import type {
+  ConfigProvider,
+  CredentialProvider,
+  ImageClient,
+} from '@metaontic/media-contracts'
 import {
   imageCapabilities,
-  mediaModels,
+  defaultModels,
+  imageLimits,
   MediaError,
   METAONTIC_BASE_URL,
   toMediaError,
@@ -24,7 +29,7 @@ const failure = new Set([
   'canceled',
   'expired',
 ])
-const limit = 24 * 1024 * 1024
+const limit = imageLimits.referenceBytes
 
 async function download(value: unknown, signal: AbortSignal) {
   if (typeof value !== 'string' || !URL.canParse(value))
@@ -80,7 +85,11 @@ async function download(value: unknown, signal: AbortSignal) {
 }
 
 export function createImageClient(
-  settings: () => Promise<{ config: ConfigProvider; model?: string }>,
+  settings: () => Promise<{
+    config: ConfigProvider
+    credentials?: CredentialProvider
+    model?: string
+  }>,
 ): ImageClient {
   return {
     async downloadReference(value, remaining) {
@@ -111,14 +120,23 @@ export function createImageClient(
       }
     },
     async generate({ prompt, size, count, references }) {
-      const { config, model = mediaModels.imageModel[0] } = await settings()
-      const key = config.read().apiKey
+      const {
+        config,
+        credentials,
+        model = defaultModels.image,
+      } = await settings()
+      const resolveKey = async () =>
+        credentials ? credentials.resolve('image') : config.read().apiKey
+      const key = await resolveKey()
       if (!key) throw new MediaError('CONFIG_MISSING')
-      if (!mediaModels.imageModel.some((id) => id === model))
+      if (!Object.hasOwn(imageCapabilities, model))
         throw new MediaError('INVALID_CONFIG')
       const capability = imageCapabilities[model]
       if (
-        count !== 1 ||
+        count !== capability.maxOutputCount ||
+        !prompt.trim() ||
+        prompt.length > imageLimits.prompt ||
+        !capability.operations.includes(references ? 'edit' : 'generate') ||
         !capability.supportedSizes.some((value) => value === size)
       )
         throw new MediaError('IMAGE_UNSUPPORTED')
@@ -132,6 +150,9 @@ export function createImageClient(
         throw new MediaError('IMAGE_UNSUPPORTED')
       const budget = AbortSignal.timeout(300_000)
       async function request(path: string, body?: object) {
+        // 任务归属提交时的账户，换账号后不能用新凭证轮询旧任务。
+        if (!body && (await resolveKey()) !== key)
+          throw new MediaError('IMAGE_UNKNOWN')
         const response = await fetch(METAONTIC_BASE_URL + path, {
           method: body ? 'POST' : 'GET',
           headers: {

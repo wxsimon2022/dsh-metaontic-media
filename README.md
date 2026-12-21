@@ -116,3 +116,7 @@ AI 生成内容可能存在错误。发布文章、宣传文案或图片前，�
 ## 维护与发版
 
 用 `pnpm release:status` 查阅版本和归档，`pnpm release --dry-run` 预览计划。详见[发布、续发和回滚手册](docs/release.md)与[版本规则](docs/version.md)。
+
+## 图片位置和预览
+
+图片返回的 localPath 为输出根目录下的相对位置（images/文件名）。旧客户端若直接读取绝对路径，需先拼接配置的输出根目录。继续编辑请传 assetId，固定历史版本时加 versionId。输入 localPath 仍只用于授权的 imports 目录。每次最多预览前四项，原始字节合计不超过 8 MiB。预览缺失时查看 warning，已保存的素材可通过 asset_get 取回元数据。

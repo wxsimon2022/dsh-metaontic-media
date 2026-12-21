@@ -46,8 +46,9 @@ export class ToolRegistry {
   async execute(name: string, input: unknown = {}): Promise<ToolResult> {
     let fingerprint: string | undefined
     try {
-      const { platform, config, storage, logger, imageClient, client } =
+      const { platform, storage, logger, imageClient, client } =
         this.runtime.getContext()
+      const secret = await this.runtime.credential()
       const status = this.runtime.getStatus()
       if (status !== 'ready' && status !== 'unconfigured')
         throw new MediaError('RUNTIME_NOT_READY')
@@ -63,7 +64,6 @@ export class ToolRegistry {
         if (this.#unknown.size && this.#unknown.has(await requestDigest(key)))
           throw new MediaError('IMAGE_BUSY')
       }
-      const secret = config.read().apiKey
       if (
         secret &&
         (name === 'article_compose' ||
@@ -81,9 +81,9 @@ export class ToolRegistry {
         articles: this.#articles,
         assets: this.#images,
         resolveImage: (assetId) => this.#images.get(assetId),
-        config: config.summary(),
+        config: { configured: !!secret },
         testConnection: client
-          ? () => client.testConnection(config.read().apiKey ?? '')
+          ? () => this.runtime.testConnection()
           : undefined,
       })
       this.runtime.getContext()

@@ -5,6 +5,8 @@ import type {
 } from '@metaontic/media-contracts'
 import {
   MediaError,
+  imageLimits,
+  imageProfile,
   imageSizes,
   imageRatios,
   imageResolutions,
@@ -57,8 +59,8 @@ export function normalizeInput<T extends ImageGenerateInput>(input: T) {
   const { width, height, resolution = 'auto', aspectRatio, quality } = input
   if (
     !input.prompt?.trim() ||
-    input.prompt.trim().length > 12000 ||
-    (input.count !== undefined && input.count !== 1)
+    input.prompt.trim().length > imageLimits.prompt ||
+    (input.count !== undefined && input.count !== imageProfile.maxOutputCount)
   )
     throw new MediaError('INVALID_ARGUMENT')
   if (
@@ -76,7 +78,9 @@ export function normalizeInput<T extends ImageGenerateInput>(input: T) {
     if (
       !width ||
       !height ||
-      ![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 4096)
+      ![width, height].every(
+        (n) => Number.isInteger(n) && n > 0 && n <= imageLimits.outputEdge,
+      )
     )
       throw new MediaError('INVALID_ARGUMENT')
     if (size !== undefined) {
@@ -102,7 +106,8 @@ export function explicitSize(input: ImageGenerateInput) {
   if (!input.size) return
   if (!sizePattern.test(input.size)) throw new MediaError('INVALID_ARGUMENT')
   const [width, height] = input.size.match(/\d+/g)!.map(Number)
-  if (width > 4096 || height > 4096) throw new MediaError('IMAGE_SIZE_LIMIT')
+  if (width > imageLimits.outputEdge || height > imageLimits.outputEdge)
+    throw new MediaError('IMAGE_SIZE_LIMIT')
   if (input.aspectRatio && input.aspectRatio !== 'auto') {
     const [x, y] = units(input.aspectRatio)
     if (width * y !== height * x) throw new MediaError('IMAGE_SIZE_CONFLICT')
@@ -146,7 +151,7 @@ export function resizeTarget(input: ImageGenerateInput, source: ImageAsset) {
     input.fit === 'cover'
       ? Math.floor(Math.min(source.width / w, source.height / h))
       : Math.ceil(Math.max(source.width / w, source.height / h))
-  if (!factor || Math.max(w, h) * factor > 4096)
+  if (!factor || Math.max(w, h) * factor > imageLimits.outputEdge)
     throw new MediaError('IMAGE_SIZE_LIMIT')
   return { width: w * factor, height: h * factor }
 }

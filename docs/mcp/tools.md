@@ -96,3 +96,7 @@
 不改文章时省略 replace。底图排第一，后续逐张注明用途。编辑后沿用 images[0].assetId，若更新文章则使用 article.articleId。image_inspect 输入为 `{"image":{"assetId":"81f04778-670c-4376-a17f-aaf7c6ae69eb"}}`，返回 image、history 和 latestAssetId。版本按保存顺序编号，历史分支看 parentId。跨进程使用作品 assetId 和可选 versionId，恢复时必须同时提供两者。
 
 本地改尺寸用 `mode=resize`，传一张底图、prompt 和 size 或 aspectRatio，不传 quality；默认 contain 保留整图并补透明边，cover 居中裁切。模型模式默认 preview，high 只在用户明确授权后选择。size 为最终文件尺寸，单边 1–4096；original 是转换前文件，最终尺寸查 images[0] 的 width、height，失败时先核对 warning。本地压缩用 `mode=compress` 和 `maxBytes`（100KB 用 100000），保留像素尺寸，必要时将不透明图转为有损 JPEG。无法保留透明度或无法达标会明确失败。获准模型编辑时可以使用公网 HTTPS 图片直链。禁止直接提交内网 URL、Base64 或 API Key。
+
+## 图片位置和预览
+
+图片返回的 localPath 为输出根目录下的相对位置（images/文件名）。旧客户端若直接读取绝对路径，需先拼接配置的输出根目录。继续编辑请传 assetId，固定历史版本时加 versionId。输入 localPath 仍只用于授权的 imports 目录。每次最多预览前四项，原始字节合计不超过 8 MiB。预览缺失时查看 warning，已保存的素材可通过 asset_get 取回元数据。

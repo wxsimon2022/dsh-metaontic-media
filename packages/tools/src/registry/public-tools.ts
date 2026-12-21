@@ -1,0 +1,22 @@
+import { assetTools } from '../asset/index.js'
+import {
+  imageGenerateTool,
+  imageEditTool,
+  imageInspectTool,
+} from '../image/index.js'
+import { articleComposeTool } from '../article/index.js'
+export { imageGenerateTool, imageEditTool, imageInspectTool }
+export { articleComposeTool }
+import { healthCheck } from '../health-check.js'
+import { connectionTest } from '../connection-test.js'
+export { healthCheck }
+
+export const publicTools = Object.freeze([
+  healthCheck,
+  connectionTest,
+  imageGenerateTool,
+  imageEditTool,
+  imageInspectTool,
+  articleComposeTool,
+  ...assetTools,
+])

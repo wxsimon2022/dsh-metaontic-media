@@ -4,11 +4,11 @@
 
 ## 目标依赖关系
 
-箭头表示允许的直接内部依赖。两个应用各自可引用全部公共模块。图中为简洁起见合并显示两个应用。
+箭头表示允许的直接内部依赖。三个应用各自可引用全部公共模块。图中为简洁起见合并显示三个应用。
 
 ```mermaid
 flowchart TD
- A["apps/dsh 或 apps/workbuddy"] --> tools
+ A["apps/dsh、apps/workbuddy 或 apps/mcp"] --> tools
  A --> core
  A --> prompts
  A --> sdk
@@ -64,11 +64,11 @@ DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录�
 
 ## 当前运行时
 
-两个 bootstrap 将平台配置、日志和存储映射为 RuntimeContext。公共工厂 createMediaApp 位于 tools，按实例创建 MediaRuntime 和 ToolRegistry，完成初始化后注册 media_health_check 和 image_generate。运行时本身不导入工具、SDK 或提示词。旧版 HealthCheckService 保留兼容，新入口不调用它。
+三个应用入口 将平台配置、日志和存储映射为 RuntimeContext。公共工厂 createMediaApp 位于 tools，按实例创建 MediaRuntime 和 ToolRegistry，完成初始化后注册 publicTools 中的九项公开工具。运行时本身不导入工具、SDK 或提示词。旧版 HealthCheckService 保留兼容，新入口不调用它。
 
-- created → initializing → ready 或 unconfigured。用户仅填写 API Key。地址由 shared 固定，SDK 禁止跟随重定向。未配置仍可检查健康状态。变更配置后创建新实例。
+- created → initializing → ready 或 unconfigured。用户仅填写 API Key。地址由 shared 固定，SDK 禁止跟随重定向。未配置仍可检查健康状态。每次调用按 CredentialProvider 刷新状态，初始化只记布尔值。
 - 已初始化时重复调用无副作用，初始化期间并发调用及失败后重试返回 RUNTIME_NOT_READY。应用 dispose 清空注册表，释放注入资源，状态变为 disposed。此后获取上下文或执行工具返回 RUNTIME_DISPOSED。
-- 配置原文限可信初始化代码使用。工具只接收布尔摘要，日志经过脱敏，错误只返回安全错误码和消息。平台版本只读取根工程清单。
+- 配置原文限可信凭证适配器与请求代码使用。工具只接收布尔摘要，日志经过脱敏，错误只返回安全错误码和消息。平台版本只读取根工程清单。
 
 ## 发布单元
 
@@ -107,7 +107,7 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 | doubao-seedream-5-0-pro-260628 | 默认     | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
 | doubao-seedream-5-5-261028     | DSH 可选 | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
 
-以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/shared/src/constants/api.ts 维护。quality 只选择 size，不向渠道发送同名字段。21:9 和 2.35:1 属于本地输出，使用 16:9 模型档。
+以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/contracts/src/media/models.ts 维护。quality 只选择 size，不向渠道发送同名字段。21:9 和 2.35:1 属于本地输出，使用 16:9 模型档。
 
 每个 ToolRegistry 维护独立素材索引、文章模板和请求去重状态。每次读图按指定 UUID 解析，编辑前核对摘要。文件与 ID 不覆盖；版本按同一根图的实际保存顺序递增，parentId 标记分支。文章只替换指定 slot 后另存。宿主没有稳定会话标识时只接受明确引用，不按时间猜目标。重启后通过本地清单重建索引。独立用户和项目使用独立实例和目录。
 
@@ -127,10 +127,32 @@ contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、reso
 
 文章通过 ArticleComposeInput 和 ArticleComposeResult 独立编排。GeneratedMediaType 限定生成结果与任务为图片或视频。MediaAsset 以 mediaType 区分图片和视频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
 
-shared/src/constants/api.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。ReferenceMediaType 允许未来视频模型按需声明音频输入。图片模型只接收图片参考。视频模型与工具尚未注册，音频不能作为独立生成结果或任务。
+contracts/src/media/models.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。ReferenceMediaType 允许未来视频模型按需声明音频输入。图片模型只接收图片参考。视频模型与工具尚未注册，音频不能作为独立生成结果或任务。
 
 ## 创作版本
 
-作品 assetId 固定，versionId 标识一次交付。图片 id 是版本别名，rootId 指向首版 id。当前指针与最新追加版本可以不同。每个作品的 assets/<用户与工作目录摘要>/<assetId>/manifest.json 是快照，数字 JSON 是按修订号独占发布的增量记录。临时文件写完后通过同目录硬链接提交，竞争失败重新计算版本号，快照用原子重命名刷新。中断后按序重放，孤立临时文件不参与读取。需要支持硬链接的本地磁盘。图片保存在 images/<versionId>.<格式>，读取时检查摘要。只记录操作类别和实际尺寸，不记录生图提示词或凭证。
+作品 assetId 固定，versionId 标识一次交付。图片 id 是版本别名，rootId 指向首版 id。当前指针与最新追加版本可以不同。每个作品的 assets/<用户与工作目录摘要>/<assetId>/manifest.json 是快照，数字 JSON 是按修订号独占发布的增量记录。临时文件写完后通过同目录硬链接提交，竞争失败重新计算版本号，快照用原子重命名刷新。中断后按序重放，孤立临时文件不参与读取。需要支持硬链接的本地磁盘。图片保存在 images/<versionId>.<格式>，读取时检查摘要。记录操作类别、请求规格、渠道规格和实测尺寸，不记录生图提示词或凭证。
 
 文章每次排版写入 articles/<articleId>/，articleId 同时是文章版本号对应的 UUID。独立模板记录按文章版本查找，清单按作品聚合，图片固定到 assetId、versionId、sectionId 和从 1 开始的位置。无持久化接口的自定义内存宿主仅支持实例内历史。多租户须为各用户设置独立受保护的输出根，工作目录由宿主启动位置决定。创作版本与 npm 版本互不影响。
+
+## 运行时审计与边界
+
+基线为 1f7d216，工作区初始干净，产品 1.0.6。原有依赖图没有检测到跨层或循环，已具备独占日志、固定图片版本、四产物构建及发布恢复。整改继续沿用这些机制。发布脚本与创作版本独立，见[构建规范](build.md)。
+
+|原有风险|现在的处理|
+|---|---|
+|DSH 初始化保存密钥，连接检查与生图可能使用不同账户|凭证服务按能力解析，独立凭证缺失时明确报错。MCP 读取进程环境，WorkBuddy 由 Connector 注入 Token。SDK 轮询期间凭证变化时停止并提示状态未知，不跨账户续查|
+|历史设置依赖完整字段，新增字段可能导致整体失效|DSH schemaVersion 1 接受无版本和 0 的旧数据，逐字段校验、补缺、提示异常。遇到未来版本禁止直接覆盖，用户明确重置后再写入。未上线视频配置保留并限制交互|
+|DSH 只取首图，MCP 顺序读完整文件且仅清理顶层路径|tools/result 统一投影图片字段，递归清除存储细节，保留相对 localPath。最多前四项且总计 8 MiB，跳过失败项并追加 warning。DSH 保存附件，MCP 使用标准图片块和结构化结果|
+|工具入口承担装配、描述和执行，模型参数散落|tools 的 bootstrap、registry、schema、system 分工。contracts 提供能力数据，shared 保留兼容导出。core 解析意图并记录 requestedSize、providerSize、modelSize、outputSize。SDK 只映射受支持的请求|
+|只允许替换成功插槽，缺图导致后续位置漂移|专家规划文章、提示词与独占标记。core 在生成前校验 replace，允许仅补 failedSlots 中的目标。按标记排序、区分 cover、校验文件、固定版本并另存 Markdown 和 HTML。文章合成不调用模型|
+|快照截断会中断历史读取|有首条提交日志才从头重放，校验作品、版本顺序、父链和当前指针。损坏的日志不可跳过，恢复指针不删除分支|
+
+## 视频异步任务设计（尚未实现）
+
+任务记录包括 taskId、providerTaskId、type、status、progress、createdAt、updatedAt、resultAssetIds、errorCode、errorMessage。按用户和工作区隔离，另存输入素材版本、操作幂等键和可选的上游查询标识。只记录上游真实进度。错误使用安全枚举和脱敏消息，禁止保存令牌、请求头和签名链接。
+
+1. 用户授权后原子占用幂等键并落盘 pending。提交前写 submitting，同一请求只允许一个进程提交。上游受理后持久化 providerTaskId 和 running，MCP 立即返回本地 taskId，无需等待成片。
+2. 关闭宿主后仍可按 ID 查询。重启扫描提交中断点，有上游 ID 则续查，无 ID 则进入 unknown。网络超时、断线和提交结果不明时通过上游幂等键对账或人工核对，禁止重新扣费。查询可限频退避，等待超时不代表生成失败。
+3. 渠道明确失败记 failed。只有支持取消且确认成功才记 cancelled，否则继续查询。完成后按上游结果 ID 幂等取件，校验、保存视频版本并关联 resultAssetIds 后记 succeeded。取件失败仅恢复取件。对白、环境声和参考音频仅属于视频。
+4. 后续确认渠道协议后再增加 SDK VideoClient、core VideoService 与任务仓储、公共工具和创作提示词。候选名称为 video_generate、media_task_get、media_task_list、media_task_cancel。本轮不注册。既有 MediaTask 的 queued 可映射到等待状态，expired 需核对上游最终结果。

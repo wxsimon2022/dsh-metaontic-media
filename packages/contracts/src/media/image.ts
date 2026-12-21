@@ -50,6 +50,7 @@ export interface ArticleComposeInput {
   failedSlots?: string[]
 }
 export interface ComposedArticleImage {
+  fileSize?: number
   versionId?: string
   sectionId?: string
   position?: number

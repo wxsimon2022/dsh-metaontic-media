@@ -1,5 +1,6 @@
 import type {
   ConfigProvider,
+  CredentialProvider,
   Logger,
   RuntimeConfig,
 } from '@metaontic/media-contracts'
@@ -14,11 +15,31 @@ export function normalizeApiKey(value?: string) {
     throw new MediaError('INVALID_CONFIG')
   return value.trim()
 }
-export function createConfig(input: RuntimeConfig): ConfigProvider {
-  const config = Object.freeze({ apiKey: normalizeApiKey(input.apiKey) })
-  const isConfigured = () => Boolean(config.apiKey)
+export function credentialsFrom(config: ConfigProvider): CredentialProvider {
   return {
-    read: () => config,
+    async resolve() {
+      return normalizeApiKey(config.read().apiKey) || undefined
+    },
+  }
+}
+export function createConfig(
+  input: RuntimeConfig | (() => RuntimeConfig),
+): ConfigProvider {
+  const read = () => {
+    try {
+      return Object.freeze({
+        apiKey: normalizeApiKey(
+          (typeof input === 'function' ? input() : input).apiKey,
+        ),
+      })
+    } catch {
+      throw new MediaError('INVALID_CONFIG')
+    }
+  }
+  read()
+  const isConfigured = () => Boolean(read().apiKey)
+  return {
+    read,
     isConfigured,
     summary: () => ({ configured: isConfigured() }),
   }
@@ -115,6 +136,47 @@ export function imageImporter(
       }
     } catch {
       throw new MediaError('IMAGE_IMPORT_DENIED')
+    }
+  }
+}
+
+// 从同一个打开的文件读取并限制容量，文件被替换或增长时放弃本次预览。
+export function boundedReader(
+  open: (
+    path: string,
+    mode: string,
+  ) => Promise<{
+    stat(): Promise<{ isFile(): boolean; size: number }>
+    read(
+      bytes: Uint8Array,
+      offset: number,
+      length: number,
+      position: number,
+    ): Promise<{ bytesRead: number }>
+    close(): Promise<void>
+  }>,
+  safePath: (name: string) => string,
+) {
+  return async (path: string, limit: number) => {
+    const file = await open(safePath(path), 'r')
+    try {
+      const info = await file.stat()
+      if (!info.isFile() || info.size <= 0 || info.size > limit) return
+      const data = new Uint8Array(info.size)
+      let offset = 0
+      while (offset < data.length) {
+        const { bytesRead } = await file.read(
+          data,
+          offset,
+          data.length - offset,
+          offset,
+        )
+        if (!bytesRead) return
+        offset += bytesRead
+      }
+      if ((await file.stat()).size === offset) return data
+    } finally {
+      await file.close()
     }
   }
 }

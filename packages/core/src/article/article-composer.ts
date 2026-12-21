@@ -69,7 +69,7 @@ export async function composeArticle(
           ? {
               versionId: request.versionId,
               sectionId: request.slot,
-              position: saved.length + 1,
+              position: [...markers.keys()].indexOf(request.slot) + 1,
             }
           : {}),
         assetId: source.assetId,
@@ -77,6 +77,7 @@ export async function composeArticle(
         alt: request.alt.trim(),
         relativePath,
         path: articleImagePath,
+        fileSize: bytes.length,
         mimeType: actual.mimeType,
         width: actual.width,
         height: actual.height,

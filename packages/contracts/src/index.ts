@@ -5,6 +5,10 @@ export interface MediaUserConfig {
   apiKey: string
 }
 export type RuntimeConfig = Partial<MediaUserConfig>
+export type Capability = 'image' | 'video' | 'text'
+export interface CredentialProvider {
+  resolve(capability: Capability): Promise<string | undefined>
+}
 export interface ConfigProvider {
   read(): Readonly<RuntimeConfig>
   isConfigured(): boolean
@@ -19,6 +23,7 @@ export interface Logger {
   error(message: string): void
 }
 export interface StorageProvider {
+  readPreview?(path: string, limit: number): Promise<Uint8Array | undefined>
   manifests?: import('./media/asset-version.js').ManifestStorage
   importImage?(path: string): Promise<Uint8Array>
   saveImage?(filename: string, data: Uint8Array): Promise<string>
@@ -67,6 +72,7 @@ export interface Platform {
   version: string
 }
 export interface RuntimeContext {
+  credentials?: CredentialProvider
   imageClient?: ImageClient
   client?: ConnectionClient
   platform: Readonly<Platform>
@@ -104,3 +110,5 @@ export * from './media/media-types.js'
 export * from './media/media-asset.js'
 export * from './media/media-task.js'
 export * from './media/asset-version.js'
+
+export * from './media/models.js'

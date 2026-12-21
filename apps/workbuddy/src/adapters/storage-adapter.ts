@@ -1,3 +1,4 @@
+import { boundedReader } from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
 import { link, rename } from 'node:fs/promises'
 import {
@@ -43,6 +44,7 @@ export function storageAdapter(
     }
   }
   return {
+    readPreview: boundedReader(open, safePath),
     manifests: manifestStorage(
       root,
       createHash('sha256')

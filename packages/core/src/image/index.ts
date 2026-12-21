@@ -7,7 +7,7 @@ import type {
   ImageGenerateResult,
   StorageProvider,
 } from '@metaontic/media-contracts'
-import { MediaError, imageProfile } from '@metaontic/media-shared'
+import { MediaError, imageProfile, imageLimits } from '@metaontic/media-shared'
 
 import { imageMetadata } from './metadata.js'
 
@@ -81,13 +81,14 @@ export class ImageService {
         ? compress(data, maxBytes!)
         : resize(data, width, height, fit ?? 'contain')
     await validatePixels(bytes)
-    const output = await this.save(bytes, asset, mode)
+    const actual = imageMetadata(bytes)
     if (
-      output.width !== width ||
-      output.height !== height ||
-      (maxBytes && output.bytes > maxBytes)
+      actual.width !== width ||
+      actual.height !== height ||
+      (maxBytes && bytes.length > maxBytes)
     )
       throw new MediaError('IMAGE_INVALID')
+    const output = await this.save(bytes, asset, mode)
     return {
       images: [output],
       original: asset,
@@ -191,12 +192,16 @@ export class ImageService {
     const { versions, currentVersionId } = await this.versions.list(
       asset.assetId,
     )
-    const history = versions.map(({ id, parentId, version, createdAt }) => ({
-      assetId: id,
-      parentId,
-      version,
-      createdAt,
-    }))
+    const history = versions.map(
+      ({ id, parentId, version, createdAt, versionId, parentVersionId }) => ({
+        versionId,
+        parentVersionId,
+        assetId: id,
+        parentId,
+        version,
+        createdAt,
+      }),
+    )
     return {
       image: asset,
       history,
@@ -208,6 +213,8 @@ export class ImageService {
     bytes: Uint8Array,
     parent?: ImageAsset,
     operation: ImageAsset['operation'] = parent ? 'edit' : 'generate',
+    parameters?: ImageAsset['parameters'],
+    sourceId?: string,
   ) {
     const { extension, ...meta } = imageMetadata(bytes)
     const assetId = crypto.randomUUID(),
@@ -238,7 +245,15 @@ export class ImageService {
       operation,
       id: assetId,
       rootId,
-      parentId: parent?.id ?? null,
+      parentId: parent?.id ?? sourceId ?? null,
+      ...(parameters
+        ? {
+            parameters: {
+              ...parameters,
+              outputSize: meta.width + 'x' + meta.height,
+            },
+          }
+        : {}),
       version: 1,
       createdAt: new Date().toISOString(),
       path,
@@ -263,9 +278,13 @@ export class ImageService {
       total = 0
     const references = []
     for (const ref of refs) {
-      const { data, asset } = await this.resolve(ref, 24 * 1024 * 1024 - total)
+      const { data, asset } = await this.resolve(
+        ref,
+        imageLimits.referenceBytes - total,
+      )
       total += data.length
-      if (total > 24 * 1024 * 1024) throw new MediaError('IMAGE_INVALID')
+      if (total > imageLimits.referenceBytes)
+        throw new MediaError('IMAGE_INVALID')
       if ('assetId' in ref) await validatePixels(data)
       parent ??= asset
       references.push({ data, mimeType: asset.mimeType })
@@ -284,7 +303,15 @@ export class ImageService {
     })
     const meta = imageMetadata(bytes)
     if (meta.extension !== 'webp') await validatePixels(bytes)
-    const original = { ...meta }
+    const original = meta
+    const parameters = {
+      requestedSize: input.size,
+      requestedRatio: input.aspectRatio,
+      requestedResolution: input.resolution,
+      providerSize: size,
+      modelSize: meta.width + 'x' + meta.height,
+      outputSize: meta.width + 'x' + meta.height,
+    }
     const result = {
       purpose,
       aspectRatio,
@@ -304,10 +331,14 @@ export class ImageService {
     if (
       (!target && !inherit) ||
       (width === original.width && height === original.height) ||
-      (inherit && (width > 4096 || height > 4096))
+      (inherit &&
+        (width > imageLimits.outputEdge || height > imageLimits.outputEdge))
     )
-      result.images = [await this.save(bytes, parent)]
-    if (inherit && (width > 4096 || height > 4096))
+      result.images = [await this.save(bytes, parent, undefined, parameters)]
+    if (
+      inherit &&
+      (width > imageLimits.outputEdge || height > imageLimits.outputEdge)
+    )
       return {
         ...result,
         warning: '无法在本地尺寸限制内保留底图比例，已保留模型原图。',
@@ -328,10 +359,19 @@ export class ImageService {
         }
       return result
     }
-    const raw = await this.save(bytes, undefined)
-    raw.parentId = parent?.id ?? null
+    const raw = await this.save(
+      bytes,
+      undefined,
+      'generate',
+      parameters,
+      parent?.id,
+    )
     try {
-      const output = await this.save(resize(bytes, width, height, fit), parent)
+      const resized = resize(bytes, width, height, fit)
+      const actual = imageMetadata(resized)
+      if (actual.width !== width || actual.height !== height)
+        throw new MediaError('IMAGE_INVALID')
+      const output = await this.save(resized, parent, undefined, parameters)
       if (output.width !== width || output.height !== height) throw new Error()
       return {
         ...result,

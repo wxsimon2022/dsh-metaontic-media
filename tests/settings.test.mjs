@@ -167,3 +167,80 @@ test('拒绝越界偏好与无效裁剪时间', () => {
   ])
     expect(invalidSettings({ ...defaults, ...p })).toBeTruthy()
 })
+
+import { migratePreferences } from '../apps/dsh/src/settings'
+test('历史设置补齐、非法字段单项恢复，未来格式禁止覆盖', async () => {
+  const old = { imageUseVideoKey: false, pollIntervalMs: 2200, obsolete: 'x' }
+  expect(migratePreferences(old).value).toEqual({
+    ...defaults,
+    imageUseVideoKey: false,
+    pollIntervalMs: 2200,
+  })
+  expect(migratePreferences({ ...old, imageModel: 'invalid' })).toMatchObject({
+    message: expect.stringContaining('imageModel'),
+    value: { imageUseVideoKey: false, imageModel: defaults.imageModel },
+  })
+  const setGlobal = vi.fn()
+  const result = await settingsAction(
+    { describe: async () => ({ configured: false }) },
+    'save',
+    undefined,
+    { loadAll: async () => ({ global: { schemaVersion: 99 } }), setGlobal },
+    { value: defaults, keys: {} },
+  )
+  expect(result.message).toContain('不兼容')
+  expect(setGlobal).not.toHaveBeenCalled()
+})
+test('同一实例首次配置、换钥、删除和选择独立账户，连接与提交一致', async () => {
+  const values = new Map()
+  const preferences = { ...defaults }
+  const app = await createDshApp({
+    credentials: { resolve: async (ref) => ({ value: values.get(ref) }) },
+    preferences: async () => preferences,
+    storage: {},
+    logger: console,
+  })
+  const network = vi.fn(async (url) =>
+    url.endsWith('/models')
+      ? Response.json({ data: [] })
+      : new Response('', { status: 403 }),
+  )
+  vi.stubGlobal('fetch', network)
+  const health = async () =>
+    (await app.tools.execute('media_health_check')).data.configured
+  try {
+    expect(await health()).toBe(false)
+    for (const shared of [true, true, false]) {
+      preferences.imageUseVideoKey = shared
+      const key = randomUUID()
+      values.set(
+        shared ? 'METAONTIC_API_KEY' : 'METAONTIC_MEDIA_IMAGE_API_KEY',
+        key,
+      )
+      expect(await health()).toBe(true)
+      expect(
+        (await app.tools.execute('media_connection_test')).data.success,
+      ).toBe(true)
+      expect(
+        await app.tools.execute('image_generate', { prompt: '独立验证' }),
+      ).toMatchObject({ error: { code: 'IMAGE_AUTH' } })
+      expect(
+        network.mock.calls.slice(-2).map((c) => c[1].headers.Authorization),
+      ).toEqual(['Bearer ' + key, 'Bearer ' + key])
+      expect(
+        (await app.tools.execute('image_generate', { prompt: key })).error.code,
+      ).toBe('INVALID_ARGUMENT')
+    }
+    values.delete('METAONTIC_MEDIA_IMAGE_API_KEY')
+    expect(await health()).toBe(false)
+    expect(
+      (await app.tools.execute('image_generate', { prompt: '缺失' })).error
+        .code,
+    ).toBe('CONFIG_MISSING')
+    expect((await app.testConnection()).code).toBe('CONFIG_MISSING')
+    expect(network).toHaveBeenCalledTimes(6)
+  } finally {
+    await app.dispose()
+    vi.unstubAllGlobals()
+  }
+})

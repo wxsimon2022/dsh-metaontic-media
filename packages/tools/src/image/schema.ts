@@ -2,6 +2,7 @@ import { z } from 'zod/v4'
 import { sceneRatios, sizePattern } from '@metaontic/media-core'
 import {
   imageProfile,
+  imageLimits,
   imageRatios as ratios,
   imageResolutions,
 } from '@metaontic/media-shared'
@@ -14,7 +15,7 @@ const base = z.strictObject({
     .string()
     .trim()
     .min(1)
-    .max(12000)
+    .max(imageLimits.prompt)
     .describe(
       '需要生成的图片画面描述，建议说明主体、场景、构图、视觉风格、光线、细节和必须显示的原文。Describe subject, setting, action, composition, style and lighting.',
     ),
@@ -32,17 +33,23 @@ const base = z.strictObject({
     description:
       '模型清晰度档位，仅在用户明确指定时设置。auto 默认标准档 1K，2K 可能额外收费，须获授权。具体像素取决于比例，不是最终文件尺寸。',
   }),
-  count: z.number().int().min(1).max(1).optional().meta({
-    default: 1,
-    const: 1,
-    description:
-      '生成图片数量，默认 1 张。Only 1 is supported per call. 渠道单次仅一张，用户明确要求且授权多张费用后才可逐张调用，失败即停。',
-  }),
+  count: z
+    .number()
+    .int()
+    .min(1)
+    .max(imageProfile.maxOutputCount)
+    .optional()
+    .meta({
+      default: 1,
+      const: imageProfile.maxOutputCount,
+      description:
+        '生成图片数量，默认 1 张。Only 1 is supported per call. 渠道单次仅一张，用户明确要求且授权多张费用后才可逐张调用，失败即停。',
+    }),
   width: z
     .number()
     .int()
     .min(1)
-    .max(4096)
+    .max(imageLimits.outputEdge)
     .optional()
     .describe(
       '最终文件目标像素宽度，必须和 height 同时提供，仅在用户要求精确尺寸时设置。可能需要本地缩放或补边。',
@@ -51,7 +58,7 @@ const base = z.strictObject({
     .number()
     .int()
     .min(1)
-    .max(4096)
+    .max(imageLimits.outputEdge)
     .optional()
     .describe(
       '最终文件目标像素高度，必须和 width 同时提供，仅在用户要求精确尺寸时设置。不要与明确比例冲突。',
@@ -155,7 +162,7 @@ export const editSchema = base
       .string()
       .trim()
       .min(1)
-      .max(12000)
+      .max(imageLimits.prompt)
       .describe(
         '需要修改的区域、内容和目标效果。写明保持不变的人物、物体、服装、构图、背景与风格，多图时按序说明每张用途。',
       ),
@@ -187,7 +194,7 @@ export const editSchema = base
       .number()
       .int()
       .min(1)
-      .max(25165824)
+      .max(imageLimits.referenceBytes)
       .optional()
       .describe(
         '仅本地压缩的目标字节上限，100KB 用 100000。保持像素尺寸，不透明图片可能转为 JPEG。',

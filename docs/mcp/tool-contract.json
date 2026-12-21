@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "tools": [
+    {
+      "name": "media_health_check",
+      "description": "检查 MetaOntic Media MCP 当前运行平台、服务版本、Runtime 状态及本地 METAONTIC_API_KEY 是否已配置。适用于查看本地运行状态；不发起模型请求、不验证密钥有效性或账户余额，也不产生模型服务费用。无需输入参数。返回 platform、version、status、runtimeStatus 和 configured。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_connection_test",
+      "description": "检查 MetaOntic AI 服务连通性及 API Key 是否可访问模型列表接口（GET /models）。仅在用户主动要求测试连接、验证配置或排查服务异常时调用；不生成图片，也不代表账户具有所有模型的调用权限。无需输入参数。返回结构化 success、code、message、可选 httpStatus 和 models；凭证缺失返回 CONFIG_MISSING。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "image_generate",
+      "description": "用户明确要求生成图片时才调用，从零生成一张。只写提示词或方案时不调用，原图修改用 image_edit。根据上下文把主体、风格和画面文字写入 prompt，按用途选 purpose，不逐项追问。精确尺寸同时传 width、height，aspectRatio 和 resolution 默认 auto，冲突先询问。默认标准档一张，模型可能收费，2K 和额外张数需授权；获准多张时逐张设计，单次 count=1。失败或超时不自动重试。返回图片、素材、实际尺寸和文件位置。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "dependencies": {
+          "width": ["height"],
+          "height": ["width"]
+        },
+        "description": "从零生成一张图片。仅 prompt 必填，用户未指定其他参数时自动选择。",
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "description": "需要生成的图片画面描述，建议说明主体、场景、构图、视觉风格、光线、细节和必须显示的原文。Describe subject, setting, action, composition, style and lighting.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "aspectRatio": {
+            "default": "auto",
+            "description": "图片宽高比，默认 auto。横屏视频、风景通常 16:9，竖屏视频 9:16，头像 1:1，小红书 3:4。21:9、2.35:1 通过本地处理。明确像素时不要附加推断比例。自动按用途选择。Defaults to 16:9 for cover and 1:1 for general.",
+            "type": "string",
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:2",
+              "16:9",
+              "3:4",
+              "2:3",
+              "9:16",
+              "2.35:1",
+              "21:9",
+              "auto"
+            ]
+          },
+          "resolution": {
+            "default": "auto",
+            "description": "模型清晰度档位，仅在用户明确指定时设置。auto 默认标准档 1K，2K 可能额外收费，须获授权。具体像素取决于比例，不是最终文件尺寸。",
+            "type": "string",
+            "enum": ["auto", "1K", "2K"]
+          },
+          "count": {
+            "default": 1,
+            "const": 1,
+            "description": "生成图片数量，默认 1 张。Only 1 is supported per call. 渠道单次仅一张，用户明确要求且授权多张费用后才可逐张调用，失败即停。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "width": {
+            "description": "最终文件目标像素宽度，必须和 height 同时提供，仅在用户要求精确尺寸时设置。可能需要本地缩放或补边。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "description": "最终文件目标像素高度，必须和 width 同时提供，仅在用户要求精确尺寸时设置。不要与明确比例冲突。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "purpose": {
+            "default": "general",
+            "description": "Defaults to general. 根据上下文选择图片用途，编辑优先继承底图。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
+            "type": "string",
+            "enum": [
+              "cover",
+              "illustration",
+              "general",
+              "wechat_cover",
+              "wechat_article",
+              "xiaohongshu_cover",
+              "xiaohongshu_post",
+              "short_video",
+              "landscape_video",
+              "avatar",
+              "album_cover",
+              "product",
+              "mobile_wallpaper",
+              "desktop_wallpaper",
+              "landscape",
+              "portrait"
+            ]
+          },
+          "size": {
+            "description": "兼容旧版最终尺寸写法，如 1440x1440，每边 1–4096。优先使用 width 和 height，重复提供必须一致。",
+            "type": "string",
+            "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
+          },
+          "quality": {
+            "description": "兼容旧版清晰度，preview 对应 1K，high 对应需要费用授权的 2K。优先设置 resolution，不得冲突。",
+            "type": "string",
+            "enum": ["preview", "high"]
+          },
+          "fit": {
+            "description": "精确尺寸或本地调整时默认 contain 等比缩放补透明边。明确允许中心裁切才用 cover。",
+            "type": "string",
+            "enum": ["contain", "cover"]
+          },
+          "replace": {
+            "description": "仅替换已有文章中的一张图时填写，另存新文章。",
+            "type": "object",
+            "properties": {
+              "articleId": {
+                "description": "当前工作空间 article_compose 返回的文章 ID。",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "slot": {
+                "description": "只替换此文章插槽，例如 cover。",
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "alt": {
+                "description": "可选替代文本，省略则保留原说明。",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            },
+            "required": ["articleId", "slot"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["prompt"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "image_edit",
+      "description": "修改原图或参考创作时，prompt 写修改点和保留项，images 第一张为底图。上一张使用明确选中结果的 assetId。每张仅用 assetId、localPath、url 之一，下载和上传需授权。按用户指定的历史版本或交付顺序选图，默认继承原图比例、主体、构图和风格。只改尺寸用 resize，压缩用 compress 加 maxBytes，均为本地免费单图处理。默认 edit 会上传参考图并可能收费，须授权；禁止降级文生图和自动重试。不支持蒙版，不保证像素一致。返回实际文件、尺寸、字节数及版本。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "dependencies": {
+          "width": ["height"],
+          "height": ["width"]
+        },
+        "description": "基于明确的图片编辑或参考创作。必须提供 prompt 和 images，绝不能降级为纯文生图。",
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "description": "需要修改的区域、内容和目标效果。写明保持不变的人物、物体、服装、构图、背景与风格，多图时按序说明每张用途。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "aspectRatio": {
+            "default": "auto",
+            "description": "图片宽高比，默认 auto。横屏视频、风景通常 16:9，竖屏视频 9:16，头像 1:1，小红书 3:4。21:9、2.35:1 通过本地处理。明确像素时不要附加推断比例。编辑时 auto 优先继承首张原图实际比例。",
+            "type": "string",
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:2",
+              "16:9",
+              "3:4",
+              "2:3",
+              "9:16",
+              "2.35:1",
+              "21:9",
+              "auto"
+            ]
+          },
+          "resolution": {
+            "default": "auto",
+            "description": "模型清晰度档位，仅在用户明确指定时设置。auto 默认标准档 1K，2K 可能额外收费，须获授权。具体像素取决于比例，不是最终文件尺寸。",
+            "type": "string",
+            "enum": ["auto", "1K", "2K"]
+          },
+          "count": {
+            "default": 1,
+            "const": 1,
+            "description": "生成图片数量，默认 1 张。Only 1 is supported per call. 渠道单次仅一张，用户明确要求且授权多张费用后才可逐张调用，失败即停。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "width": {
+            "description": "最终文件目标像素宽度，必须和 height 同时提供，仅在用户要求精确尺寸时设置。可能需要本地缩放或补边。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "height": {
+            "description": "最终文件目标像素高度，必须和 width 同时提供，仅在用户要求精确尺寸时设置。不要与明确比例冲突。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "purpose": {
+            "default": "general",
+            "description": "Defaults to general. 根据上下文选择图片用途，编辑优先继承底图。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
+            "type": "string",
+            "enum": [
+              "cover",
+              "illustration",
+              "general",
+              "wechat_cover",
+              "wechat_article",
+              "xiaohongshu_cover",
+              "xiaohongshu_post",
+              "short_video",
+              "landscape_video",
+              "avatar",
+              "album_cover",
+              "product",
+              "mobile_wallpaper",
+              "desktop_wallpaper",
+              "landscape",
+              "portrait"
+            ]
+          },
+          "size": {
+            "description": "兼容旧版最终尺寸写法，如 1440x1440，每边 1–4096。优先使用 width 和 height，重复提供必须一致。",
+            "type": "string",
+            "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
+          },
+          "quality": {
+            "description": "兼容旧版清晰度，preview 对应 1K，high 对应需要费用授权的 2K。优先设置 resolution，不得冲突。",
+            "type": "string",
+            "enum": ["preview", "high"]
+          },
+          "fit": {
+            "description": "精确尺寸或本地调整时默认 contain 等比缩放补透明边。明确允许中心裁切才用 cover。",
+            "type": "string",
+            "enum": ["contain", "cover"]
+          },
+          "replace": {
+            "description": "仅替换已有文章中的一张图时填写，另存新文章。",
+            "type": "object",
+            "properties": {
+              "articleId": {
+                "description": "当前工作空间 article_compose 返回的文章 ID。",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "slot": {
+                "description": "只替换此文章插槽，例如 cover。",
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "alt": {
+                "description": "可选替代文本，省略则保留原说明。",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            },
+            "required": ["articleId", "slot"],
+            "additionalProperties": false
+          },
+          "images": {
+            "description": "编辑原图或有序创作参考图。第一张是底图，之后按顺序提供参考。优先使用之前结果的 assetId。最多四张，合计不超过 24 MiB。",
+            "minItems": 1,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "description": "每项只能指定一种来源，优先 assetId。",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "versionId": {
+                      "description": "指定作品的历史版本 ID，省略时读取当前版本。",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "assetId": {
+                      "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    }
+                  },
+                  "required": ["assetId"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "localPath": {
+                      "description": "用户授权放入输出根目录 imports 下的单层 PNG 或 JPEG 文件名，例如 人物.png，禁止绝对路径或目录。",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    }
+                  },
+                  "required": ["localPath"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "description": "仅限用户明确授权下载与编辑的公网 HTTPS 图片直链。禁止内网、重定向、凭证和非默认端口。",
+                      "type": "string",
+                      "maxLength": 4096,
+                      "pattern": "^https:\\/\\/"
+                    }
+                  },
+                  "required": ["url"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "mode": {
+            "description": "默认 edit 上传参考图并可能收费。单图本地处理请选择 resize 调尺寸或 compress 压缩，只接受本地素材，不要指定清晰度。",
+            "type": "string",
+            "enum": ["edit", "resize", "compress"]
+          },
+          "maxBytes": {
+            "description": "仅本地压缩的目标字节上限，100KB 用 100000。保持像素尺寸，不透明图片可能转为 JPEG。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25165824
+          }
+        },
+        "required": ["prompt", "images"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "image_inspect",
+      "description": "本地导入已授权图片或按 assetId 查询格式、尺寸、字节数、比例、透明通道、历史及最新版本。不理解画面内容，不联网、不计费。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "image": {
+            "description": "选择一个本地来源，assetId 或 localPath 二选一。不下载网络图片。",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "versionId": {
+                    "description": "指定作品的历史版本 ID，省略时读取当前版本。",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "assetId": {
+                    "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  }
+                },
+                "required": ["assetId"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "localPath": {
+                    "description": "用户授权放入输出根目录 imports 下的单层 PNG 或 JPEG 文件名，例如 人物.png，禁止绝对路径或目录。",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": ["localPath"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": ["image"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "article_compose",
+      "description": "根据文章正文及已生成的真实图片素材，将对应图片插入语义相关的 Markdown 位置，并组装为可移动的 Markdown 和离线 HTML。适用于公众号文章、产品介绍、品牌软文及其他图文排版；复用已存在素材，不生成图片、不调用模型、不产生模型服务费用。markdown 为必填（1–100000 字符）；images 为必填（0–10 项，每项包含与正文标记对应的 slot、本工作空间内 image_generate 或 image_edit 返回的 assetId、alt 文本）；failedSlots 可选（最多 10 项），用于移除生成失败的图片标记。返回文章文件路径及组装内容；素材缺失或引用无效时返回错误。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "description": "Article Markdown, 1–100000 characters; use <!-- media:slot --> markers.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000
+          },
+          "images": {
+            "description": "Required list of existing image assets to place in the Markdown. Each item links a marker slot to an assetId returned by image_generate or image_edit in this same MCP process or a previous run in this workspace and accessible alt text. Up to 10 items; use an empty list when there are no successful images.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "description": "Marker name matching media:slot in Markdown.",
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "versionId": {
+                  "description": "指定图片版本，省略则固定到当前版本。",
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "assetId": {
+                  "description": "assetId returned by image_generate or image_edit in this workspace.",
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "alt": {
+                  "description": "Accessible image alt text, 1–240 characters.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                }
+              },
+              "required": ["slot", "assetId", "alt"],
+              "additionalProperties": false
+            }
+          },
+          "failedSlots": {
+            "description": "Slots whose image generation failed; removes those markers.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        },
+        "required": ["markdown", "images"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "asset_history",
+      "description": "免费查询指定图片作品的当前版本、历史序号、修改摘要及父版本。第二张是候选位置，第二版是同作品 V2。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": ["assetId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "asset_get",
+      "description": "免费查看当前图片或指定历史版本，返回素材与文件，不改变当前版本。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "description": "指定作品的历史版本 ID，省略时读取当前版本。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "assetId": {
+            "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": ["assetId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "asset_restore",
+      "description": "仅在明确要求恢复时切换到指定历史版本，不删除记录、不调用模型、不收费。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "description": "指定作品的历史版本 ID，省略时读取当前版本。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "assetId": {
+            "description": "优先使用本工作空间中已明确选择的图片素材 ID。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": ["versionId", "assetId"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "requiredResults": {
+    "media_health_check": "platform version configured status runtimeStatus",
+    "media_connection_test": "success code message",
+    "image_generate": "purpose aspectRatio images count outputSize requestedCount generatedCount",
+    "image_edit": "purpose aspectRatio images count outputSize requestedCount generatedCount",
+    "image_inspect": "image history currentVersionId latestAssetId",
+    "asset_history": "assetId currentVersionId versions",
+    "asset_get": "images",
+    "asset_restore": "images",
+    "article_compose": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath images failedSlots"
+  },
+  "errorCodes": [
+    "IMAGE_REFERENCE_FAILED",
+    "IMAGE_SIZE_CONFLICT",
+    "IMAGE_SIZE_LIMIT",
+    "IMAGE_BYTE_LIMIT",
+    "CONFIG_MISSING",
+    "IMAGE_UNSUPPORTED",
+    "IMAGE_BUSY",
+    "IMAGE_IMPORT_DENIED",
+    "IMAGE_EDIT_REJECTED",
+    "IMAGE_AUTH",
+    "IMAGE_TIMEOUT",
+    "IMAGE_FAILED",
+    "IMAGE_UNKNOWN",
+    "IMAGE_INVALID",
+    "IMAGE_SAVE_FAILED",
+    "INVALID_CONFIG",
+    "RUNTIME_NOT_READY",
+    "RUNTIME_DISPOSED",
+    "TOOL_NOT_FOUND",
+    "TOOL_ALREADY_REGISTERED",
+    "INVALID_ARGUMENT",
+    "TOOL_EXECUTION_FAILED",
+    "DISPOSE_FAILED"
+  ],
+  "connectionStatuses": [
+    "SUCCESS",
+    "CONFIG_MISSING",
+    "INVALID_API_KEY",
+    "PERMISSION_DENIED",
+    "RATE_LIMITED",
+    "NETWORK_ERROR",
+    "TIMEOUT",
+    "SERVICE_UNAVAILABLE",
+    "INVALID_RESPONSE"
+  ]
+}

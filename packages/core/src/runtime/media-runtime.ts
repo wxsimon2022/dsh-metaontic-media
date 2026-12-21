@@ -23,7 +23,10 @@ export class MediaRuntime {
         !ctx.storage
       )
         throw new MediaError('RUNTIME_NOT_READY')
-      const configured = await ctx.config.isConfigured()
+      // 仅保存就绪状态，损坏的宿主设置仍可通过设置页修复。
+      const configured = ctx.credentials
+        ? Boolean(await ctx.credentials.resolve('image').catch(() => undefined))
+        : await ctx.config.isConfigured()
       if (this.getStatus() === 'disposed')
         throw new MediaError('RUNTIME_DISPOSED')
       this.#status = configured ? 'ready' : 'unconfigured'
@@ -38,10 +41,23 @@ export class MediaRuntime {
       throw new MediaError('RUNTIME_NOT_READY')
     return this.#context
   }
-  testConnection() {
-    const { config, client } = this.getContext()
+  async credential() {
+    const { config, credentials } = this.getContext()
+    try {
+      const key = credentials
+        ? await credentials.resolve('image')
+        : config.read().apiKey
+      this.getContext()
+      this.#status = key ? 'ready' : 'unconfigured'
+      return key
+    } catch (error) {
+      throw toMediaError(error, 'INVALID_CONFIG')
+    }
+  }
+  async testConnection() {
+    const { client } = this.getContext()
     if (!client) throw new MediaError('RUNTIME_NOT_READY')
-    return client.testConnection(config.read().apiKey ?? '')
+    return client.testConnection((await this.credential()) ?? '')
   }
   async dispose() {
     const ctx = this.#context

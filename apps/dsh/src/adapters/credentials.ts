@@ -1,3 +1,5 @@
+import type { Capability } from '@metaontic/media-contracts'
+import { MediaError } from '@metaontic/media-shared'
 import { normalizeApiKey } from '@metaontic/media-shared'
 import { testConnection } from '@metaontic/media-sdk'
 import type { SettingsAction, SettingsResponse } from '../settings.js'
@@ -14,6 +16,7 @@ export interface Credentials {
 
 import {
   defaults,
+  migratePreferences,
   invalidSettings,
   secretFields,
   type Keys,
@@ -27,6 +30,28 @@ export const refs = {
   textApiKey: 'METAONTIC_MEDIA_TEXT_API_KEY',
 }
 
+export function credentialRef(value: Preferences, capability: Capability) {
+  return value.imageUseVideoKey || capability === 'video'
+    ? reference
+    : capability === 'image'
+      ? refs.imageApiKey
+      : refs.textApiKey
+}
+export async function resolveCredential(
+  store: Credentials,
+  value: Preferences,
+  capability: Capability,
+) {
+  try {
+    return (
+      normalizeApiKey(
+        (await store.resolve(credentialRef(value, capability)))?.value,
+      ) || undefined
+    )
+  } catch {
+    throw new MediaError('INVALID_CONFIG')
+  }
+}
 export async function settingsAction(
   store: Credentials,
   action: SettingsAction,
@@ -40,18 +65,26 @@ export async function settingsAction(
       ...(await store.describe(refs[field])),
     })),
   )
-  const configured = info[0].configured
-  const value = (await unit?.loadAll())?.global ?? defaults
-  if (invalidSettings(value)) throw Error('配置无效')
+  const migrated = migratePreferences((await unit?.loadAll())?.global)
+  const { value, message } = migrated
+  const configured = info.find(
+    (i) => refs[i.field] === credentialRef(value, 'image'),
+  )!.configured
   const writable = info.every((i) => i.writable !== false)
   const secrets = Object.fromEntries(info.map((i) => [i.field, i.configured]))
   const canReset =
+    Boolean(message) ||
     info.some((i) => i.source === 'file' && store.unset) ||
     Object.keys(defaults).some(
       (k) => value[k as keyof Preferences] !== defaults[k as keyof Preferences],
     )
-  const status = { value, configured, writable, secrets, canReset, message: '' }
-  if (action === 'status') return status
+  const status = { value, configured, writable, secrets, canReset, message }
+  if (
+    action === 'status' ||
+    (migrated.unsupported && action !== 'reset') ||
+    (message && action === 'test')
+  )
+    return status
   if (action === 'update') {
     const response = await fetch(
       'https://registry.npmmirror.com/dsh-metaontic-media/latest',
@@ -88,10 +121,8 @@ export async function settingsAction(
     const selected = [value.model, value.imageModel, value.textModel]
     let models: string[] = []
     const checks = await Promise.all(
-      secretFields.map(async (field, i) => {
-        const key = (
-          await store.resolve(refs[value.imageUseVideoKey ? 'apiKey' : field])
-        )?.value
+      (['video', 'image', 'text'] as const).map(async (capability, i) => {
+        const key = await resolveCredential(store, value, capability)
         if (!key)
           return { label: labels[i], ok: false, message: '尚未配置 API密钥' }
         if (!cache.has(key)) {
@@ -120,12 +151,26 @@ export async function settingsAction(
   }
   if (!writable) throw Error('配置只读')
   const reset = action === 'reset'
-  const next = reset ? defaults : (input?.value ?? value)
+  const next = reset
+    ? defaults
+    : input?.value
+      ? { ...defaults, ...input.value }
+      : value
   const invalid = invalidSettings(next)
   if (invalid) return { ...status, message: invalid }
   const keys: Keys = input?.keys ?? { apiKey: draft }
   const changes = new Map<Secret, string>()
   try {
+    if (!reset && input) {
+      const content = JSON.stringify(next)
+      for (const { field, configured } of info) {
+        const saved = configured
+          ? (await store.resolve(refs[field]))?.value
+          : undefined
+        if ([saved, keys[field]].some((k) => k && content.includes(k)))
+          return { ...status, message: '设置中不能包含凭证' }
+      }
+    }
     for (const { field, source } of info) {
       if (reset) {
         if (source === 'file') changes.set(field, '')
@@ -160,12 +205,12 @@ export async function settingsAction(
     if (unit) await unit.setGlobal(next)
   } catch (error) {
     await Promise.all(undo.map((fn) => fn()))
-    throw error
+    throw new MediaError('INVALID_CONFIG', error)
   }
   const updated = await settingsAction(store, 'status', undefined, unit)
   return {
     ...updated,
     saved: true,
-    message: reset ? '插件已重置。' : '设置已保存，配置重新加载后生效。',
+    message: reset ? '插件已重置。' : '设置已保存，下次请求生效。',
   }
 }

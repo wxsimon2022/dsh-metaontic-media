@@ -27,6 +27,9 @@ export interface MediaModelCapabilities<
   supportedResolutions: readonly Resolution[]
   maxReferences: number
   asyncTasks: boolean
+  maxOutputCount: number
+  executionMode: 'sync' | 'async'
+  operations: readonly string[]
 }
 
 export interface AppError {
