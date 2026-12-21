@@ -27,12 +27,13 @@ export const artifactPaths = {
   ),
 }
 
-export function writeOnce(source, destination) {
+export function writeOnce(source, destination, { published = false } = {}) {
   mkdirSync(resolve(destination, '..'), { recursive: true })
   if (existsSync(destination)) {
     const incoming = readFileSync(source)
     if (readFileSync(destination).equals(incoming)) return
     const manifestPath = join(releaseDir, 'release-manifest.json')
+    if (published) throw new Error(`拒绝覆盖已发布归档：${destination}`)
     if (existsSync(manifestPath)) {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
       const record = Object.values(manifest.artifacts ?? {}).find(
