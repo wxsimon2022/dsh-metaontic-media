@@ -5,9 +5,9 @@ import {
   avatarFile,
   expertFiles,
   pluginFile,
-  skillDir,
+  skillSpecs,
+  skillPaths,
 } from '../build/expert.mjs'
-import { validateSkill } from '../build/skill.mjs'
 
 function localized(value) {
   assert.match(value.zh, /[一-鿿]/)
@@ -17,9 +17,6 @@ export function validateExpertNameLength(value) {
   assert.equal(typeof value, 'string', '专家名称必须为字符串')
   assert(value.trim().length > 0, '专家名称不能为空')
   assert(Array.from(value).length <= 15, '专家名称不能超过 15 个字符')
-}
-function validateProductName(value) {
-  assert.deepEqual(value, { zh: 'MetaOntic创作助手', en: 'MetaOntic AI' })
 }
 function scan(file, bytes) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -33,15 +30,35 @@ function scan(file, bytes) {
     !/\/(?:Users|home|private\/tmp|tmp)\/|[a-z]:[\\/]Users[\\/]|workspace:|@metaontic\/media-/i.test(
       text,
     ),
-    '包含开发路径 ' + file,
+    '包含开发路径或内部模块 ' + file,
   )
-  // 打包后的 JS 存在正常模板字符串，单独检查构建占位符。
   assert(!/\{\{|<%|\$\{[A-Z_][A-Z0-9_]*\}/.test(text), '存在未解析变量 ' + file)
   if (!file.endsWith('.mjs'))
     assert(!text.includes('${'), '存在未解析变量 ' + file)
 }
-export function validateExpert(read, prompt, version) {
-  for (const f of expertFiles) if (f !== avatarFile) scan(f, read(f))
+function readSkill(read, spec) {
+  const file = `skills/${spec.name}/SKILL.md`
+  const text = read(file).toString()
+  const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
+  assert(match, file + ' 缺少 frontmatter')
+  const meta = load(match[1], { schema: JSON_SCHEMA })
+  assert.equal(meta.name, spec.name)
+  assert.equal(meta.author, 'MetaOntic')
+  assert.match(meta.version, /^\d+\.\d+\.\d+$/)
+  for (const key of ['display_name', 'description_zh'])
+    assert.match(meta[key], /[一-鿿]/)
+  for (const key of ['display_name_en', 'description_en'])
+    assert.match(meta[key], /[A-Za-z]/)
+  assert(match[2].trim().length > 0, file + ' 正文为空')
+  assert(
+    !/npx|scripts\/(?:image-generate|index)\.mjs|fetch\(/i.test(text),
+    file + ' 包含重复 MCP/CLI 实现',
+  )
+  return text
+}
+export function validateExpert(read, prompts, version) {
+  for (const file of expertFiles)
+    if (file !== avatarFile) scan(file, read(file))
   const plugin = JSON.parse(read(pluginFile).toString())
   assert.equal(plugin.name, 'metaontic-creator')
   assert.equal(plugin.plugin, plugin.name)
@@ -50,18 +67,19 @@ export function validateExpert(read, prompt, version) {
   assert.equal(plugin.expertType, 'agent')
   assert.equal(plugin.agentName, 'copywriter')
   assert.deepEqual(plugin.agents, ['./' + agentFile])
-  assert.deepEqual(plugin.skills, ['./' + skillDir])
+  assert.deepEqual(plugin.skills, skillPaths)
   assert.equal(plugin.categoryId, '06-ContentCreative')
-  for (const name of [plugin.displayName.zh, plugin.displayName.en]) {
+  for (const name of [plugin.displayName.zh, plugin.displayName.en])
     validateExpertNameLength(name)
-  }
-  validateProductName(plugin.displayName)
+  assert.deepEqual(plugin.displayName, {
+    zh: 'MetaOntic创作助手',
+    en: 'MetaOntic AI',
+  })
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)
-  assert.deepEqual(plugin.dependencies, { connectors: ['metaontic-ai'] })
-  for (const field of ['tools', 'teamInfo'])
-    assert(!Object.hasOwn(plugin, field))
+  assert(!Object.hasOwn(plugin, 'dependencies'), '专家不强制连接器依赖')
+  for (const name of ['tools', 'teamInfo']) assert(!Object.hasOwn(plugin, name))
   for (const group of [plugin.tags, plugin.quickPrompts]) {
     assert(Array.isArray(group) && group.length === 3)
     group.forEach(localized)
@@ -86,7 +104,7 @@ export function validateExpert(read, prompt, version) {
       png.subarray(-8, -4).toString() === 'IEND',
     '专家头像无效',
   )
-  const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]+)$/.exec(
+  const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(
     read(agentFile).toString(),
   )
   assert(match, '缺少 Agent 头部')
@@ -102,13 +120,22 @@ export function validateExpert(read, prompt, version) {
   assert.match(agent.description, /[A-Za-z]/)
   assert.deepEqual(agent.displayName, plugin.displayName)
   assert.deepEqual(agent.profession, plugin.profession)
-  const skill = read(skillDir + '/SKILL.md').toString()
-  const meta = validateSkill(skill)
-  assert.deepEqual(agent.skills, [meta.name])
-  assert.equal(plugin.skills[0], './skills/' + meta.name)
-  assert.equal(meta.author, plugin.author.name)
-  assert(
-    prompt && match[2].includes(prompt) && skill.includes(prompt),
-    '创作规则不一致',
+  assert.deepEqual(
+    agent.skills,
+    skillSpecs.map((skill) => skill.name),
   )
+  assert(
+    !match[2].includes(prompts.copywriterPrompt),
+    'Agent 不得塞入整套领域正文',
+  )
+  assert.match(match[2], /namespace|命名空间/)
+  assert.match(match[2], /Schema/)
+  assert.match(match[2], /图片生成需要连接 MetaOntic AI/)
+  for (const spec of skillSpecs) {
+    const skill = readSkill(read, spec)
+    assert(
+      skill.includes(prompts[spec.prompt]),
+      spec.name + ' 未复用公共提示词',
+    )
+  }
 }

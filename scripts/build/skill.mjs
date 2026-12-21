@@ -65,7 +65,9 @@ export function validateSkill(text) {
   const writer = body.split('## 软文写作')[1]?.split('## 本机健康检查')[0]
   assert(
     writer?.includes('image_generate') &&
-      !/METAONTIC_API_KEY|https?:|\b(?:MCP|node|connector|API)\b/i.test(writer),
+      !/METAONTIC_API_KEY|https?:|npx|fetch\(|Authorization:\s*Bearer/i.test(
+        writer,
+      ),
     '写作规则缺失或含外部依赖',
   )
   assert(

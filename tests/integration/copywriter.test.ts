@@ -188,7 +188,7 @@ test('图像规则涵盖要素、跨图连续性、无工具回退和可用地�
   expect(body).not.toContain('不调用工具或外部服务')
 })
 
-test('专家归档仅含一个 Agent，内嵌技能与独立包逐字节一致', () => {
+test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Skill CLI', () => {
   const expert =
     'releases/workbuddy/experts/metaontic-media-' + version + '.zip'
   const entries = run('unzip', '-Z1', expert).trim().split('\n')
@@ -200,26 +200,47 @@ test('专家归档仅含一个 Agent，内嵌技能与独立包逐字节一致',
     version,
     agentName: 'copywriter',
     expertType: 'agent',
-    skills: ['./skills/metaontic-media'],
+    skills: [
+      './skills/article-writing',
+      './skills/image-creation',
+      './skills/article-illustration',
+    ],
   })
-  expect(manifest.dependencies).toEqual({ connectors: ['metaontic-ai'] })
+  expect(manifest.dependencies).toBeUndefined()
   expect(entries.filter((p) => p.startsWith('agents/'))).toEqual([
     'agents/copywriter.md',
   ])
   expect(entries).not.toContain('.mcp.json')
+  expect(entries).toEqual([
+    '.codebuddy-plugin/plugin.json',
+    'README.md',
+    'agents/copywriter.md',
+    'avatars/expert.png',
+    'skills/article-illustration/SKILL.md',
+    'skills/article-writing/SKILL.md',
+    'skills/image-creation/SKILL.md',
+  ])
+  expect(
+    entries.some((entry) =>
+      /mcp\.mjs|node_modules|image-generate\.mjs/.test(entry),
+    ),
+  ).toBe(false)
   const agent = run('unzip', '-p', expert, 'agents/copywriter.md')
   expect(load(agent.split(/^---$/m)[1])).toMatchObject({
     name: 'copywriter',
-    skills: ['metaontic-media'],
+    skills: ['article-writing', 'image-creation', 'article-illustration'],
   })
-  expect(agent).toContain(body.trim())
-  for (const path of run('unzip', '-Z1', zip).trim().split('\n')) {
-    const content = (file: string, entry: string) =>
-      execFileSync('unzip', ['-p', file, entry])
-    expect(
-      content(expert, 'skills/metaontic-media/' + path).equals(
-        content(zip, path),
-      ),
-    ).toBe(true)
+  expect(agent).not.toContain(body.trim())
+  expect(agent).toContain('命名空间前缀')
+  expect(agent).toContain('不安装 npm 包')
+  for (const skill of [
+    'article-writing',
+    'image-creation',
+    'article-illustration',
+  ]) {
+    const content = run('unzip', '-p', expert, `skills/${skill}/SKILL.md`)
+    expect(content).toContain('name: ' + skill)
+    expect(content).toContain('MetaOntic')
+    expect(content).not.toMatch(/npx|image-generate\.mjs|fetch\(/i)
   }
 })

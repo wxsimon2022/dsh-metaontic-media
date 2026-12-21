@@ -11,7 +11,7 @@
 | 软文写作           | 已实现                   | 原生预设       | 合并技能             | 模拟注册与释放             | 归档正文比对              | 待实测       | 未调用模型，无需媒体凭证                                                       |
 | 智能配图           | 共用规划、提示词与排版   | 同一预设       | 同一技能             | 七项提示词覆盖             | 归档一致性                | 待实测       | 实际生成取决于宿主工具与授权，未执行生图                                       |
 | image_generate     | ImageService 与异步 SDK  | 原生工具       | MCP 与两渠道技能 CLI | 输入、鉴权、异常、存储     | 三端模拟响应一致          | 待实测       | 未提交付费请求，仅单张                                                         |
-| article_compose    | 公共 Composer 和安全存储 | 原生工具       | MCP 工具             | 占位符、文件存在及相对引用 | DSH 与 MCP 子进程落盘通过 | 待实测       | MCP 图片内容块协议有测试；真实 WorkBuddy 与 DSH 图片呈现待客户端验证           |
+| article_compose    | 公共 Composer 和安全存储 | 原生工具       | 当前源码可用         | 占位符、文件存在及相对引用 | DSH 与本地 MCP 子进程通过 | 待实测       | npm latest 1.0.5 尚未发布该工具；实时 tools/list 无此工具                      |
 | 图文创作专家       | 共用写作与配图规则       | 原有预设不变   | 单 Agent 和内嵌技能  | 清单和资源校验             | 三端正文及脚本比对        | 待实测       | 未上传开放平台，未调用付费模型                                                 |
 | MCP npm 启动       | 公共工具与运行时复用     | 不适用         | Connector npx stdio  | 协议调用及环境注入         | 本地 tgz 子进程通过       | 待实测       | npm 1.0.5 的三个旧工具保持兼容，article_compose 是新增工具；各真实客户端未验证 |
 | 安装包             | 已实现                   | 自动化验证通过 | 自动化验证通过       | 自动化验证通过             | 本地归档与子进程通过      | 开发中       | 交付专家、连接器和技能 ZIP，未验证市场安装                                     |
@@ -20,7 +20,9 @@ WorkBuddy Connector 展示名为“MetaOntic AI”，唯一 source 标识为 `me
 
 WorkBuddy 技能包的 SKILL.md 包含项目统一版本、中英文展示名和中英文描述。
 
-WorkBuddy 当前交付一个合并技能、一个图文创作专家和独立连接器。连接器的 MCP Server 由 npx 从 npm 包启动，提供健康检查、连接测试、图片生成和文章组装工具。公共 `apps/mcp` 不加载专家/Skill 提示词，不依赖 WorkBuddy/DSH SDK，支持可选绝对路径 `METAONTIC_OUTPUT_DIR`。`docs/mcp/clients/` 提供 WorkBuddy、Claude Code、Claude Desktop、Cursor 和 Codex 的官方格式示例并逐一标记真实客户端未验证。当前 npm 发布版本为 1.0.5；对比归档确认三个原工具保留，`article_compose` 是新增公开工具，本次未改版本、未发布。
+WorkBuddy 当前交付一个合并技能、一个图文创作专家和独立连接器。连接器的 MCP Server 由 npx 从 npm 包启动。公共 `apps/mcp` 不加载专家/Skill 提示词，不依赖 WorkBuddy/DSH SDK，支持可选绝对路径 `METAONTIC_OUTPUT_DIR`。`docs/mcp/clients/` 提供 WorkBuddy、Claude Code、Claude Desktop、Cursor 和 Codex 的官方格式示例并逐一标记真实客户端未验证。npm latest 1.0.5 目前只提供健康检查、连接测试和图片生成；`article_compose` 只在未发布源码中可用。
+
+WorkBuddy 官方 Expert 依赖声明把已声明的 Connector 作为召唤专家前的连接步骤，没有可选依赖字段；因此 Expert 不声明 `metaontic-ai`，避免无 Key 用户被挡在文字创作外。已单独安装 Connector 是否会在无依赖声明的 Expert 会话中暴露工具，官方文档未作保证，真实 WorkBuddy 客户端待测。Expert 提示词只在工具真实出现在当前会话并核对 Schema 后使用；npm 1.0.5 当前 tools/list 不含 `article_compose`。
 
 ## DSH 设置页
 

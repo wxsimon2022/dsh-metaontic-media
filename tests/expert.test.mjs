@@ -1,12 +1,17 @@
 import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { copywriterPrompt } from '@metaontic/media-prompts'
-import { renderSkill } from '../scripts/build/skill.mjs'
+import {
+  articleIllustrationPrompt,
+  articleWritingPrompt,
+  copywriterPrompt,
+  imageCreationPrompt,
+} from '@metaontic/media-prompts'
 import {
   agentFile,
   avatarFile,
+  expertFiles,
   pluginFile,
-  skillDir,
+  skillSpecs,
 } from '../scripts/build/expert.mjs'
 import {
   validateExpert,
@@ -17,28 +22,67 @@ const source = 'apps/workbuddy/experts/copywriter/'
 const read = (path) => readFileSync(source + path, 'utf8')
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const plugin = { ...JSON.parse(read(pluginFile)), version }
-const agent = read(agentFile).replace('{{COPYWRITER}}', () => copywriterPrompt)
+const agent = read(agentFile)
+const prompts = {
+  articleWritingPrompt,
+  imageCreationPrompt,
+  articleIllustrationPrompt,
+  copywriterPrompt,
+}
 const files = {
   [agentFile]: Buffer.from(agent),
   [avatarFile]: readFileSync(source + 'assets/expert.png'),
   [pluginFile]: Buffer.from(JSON.stringify(plugin)),
-  [skillDir + '/SKILL.md']: Buffer.from(renderSkill(copywriterPrompt)),
   'README.md': Buffer.from(read('README.md')),
 }
+for (const spec of skillSpecs)
+  files[`skills/${spec.name}/SKILL.md`] = Buffer.from(
+    read(spec.template)
+      .replace('{{VERSION}}', version)
+      .replace('{{PROMPT}}', () => prompts[spec.prompt]),
+  )
+
 function check(changes = {}) {
   const input = { ...files, ...changes }
   validateExpert(
     (path) => input[path] ?? Buffer.from('测试资源'),
-    copywriterPrompt,
+    prompts,
     version,
   )
 }
-test('专家无需连接器即可加载公共规则和媒体技能', () => check())
-test('专家实际生图仅允许使用 MetaOntic AI Connector 工具', () => {
-  expect(agent).toContain(
-    '必须调用 WorkBuddy Connector `metaontic-ai` 提供的 `image_generate` 工具',
-  )
-  expect(agent).toContain('禁止调用随附 Skill 的本地脚本')
+
+test('专家无强制连接器依赖，职责提示词精简并关联三个公共技能', () => {
+  check()
+  expect(agent).not.toContain(copywriterPrompt)
+  expect(plugin.dependencies).toBeUndefined()
+  expect(skillSpecs.map((skill) => skill.name)).toEqual([
+    'article-writing',
+    'image-creation',
+    'article-illustration',
+  ])
+})
+test('专家按当前工具 Schema 和命名空间发现能力，工具缺失时降级', () => {
+  expect(agent).toContain('命名空间前缀')
+  expect(agent).toContain('输入/输出 Schema')
+  expect(agent).toContain('若未提供该工具')
+  expect(agent).toContain('不安装 npm 包')
+  expect(agent).toContain('WorkBuddy 连接器中添加 MetaOntic AI')
+})
+test('Expert 归档清单只包含 Agent、三个 Skill 与静态资源', () => {
+  expect(expertFiles).toEqual([
+    '.codebuddy-plugin/plugin.json',
+    'README.md',
+    'agents/copywriter.md',
+    'avatars/expert.png',
+    'skills/article-illustration/SKILL.md',
+    'skills/article-writing/SKILL.md',
+    'skills/image-creation/SKILL.md',
+  ])
+  expect(
+    expertFiles.some((path) =>
+      /mcp\.mjs|node_modules|image-generate\.mjs/.test(path),
+    ),
+  ).toBe(false)
 })
 test.each([
   { author: {} },
@@ -50,7 +94,7 @@ test.each([
   { skills: ['../other'] },
   { agents: ['./agents/extra.md'] },
   { defaultInitPrompt: plugin.quickPrompts[1] },
-  { dependencies: { connectors: ['other-connector'] } },
+  { dependencies: { connectors: ['metaontic-ai'] } },
   { avatar: 'missing.png' },
   { expertType: 'team' },
 ])('拒绝无效专家清单 #%#', (change) => {
@@ -63,8 +107,8 @@ test.each([
 test.each([
   [agentFile, agent.replace('name: copywriter', 'name: other')],
   [agentFile, agent.replace('skills:', 'tools: [Read]\nskills:')],
-  [agentFile, agent.replace(copywriterPrompt, '')],
-  [agentFile, agent.replace('  - metaontic-media', '  - other')],
+  [agentFile, agent.replace('  - article-writing', '  - other')],
+  ['skills/image-creation/SKILL.md', '{{UNKNOWN}}'],
   [avatarFile, 'broken'],
   ['README.md', '{{UNKNOWN}}'],
   ['README.md', '/Users/test/project'],

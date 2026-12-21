@@ -15,6 +15,8 @@
 
 `article_compose` 的素材 `assetId` 仅在生成它的同一 MCP 进程生命周期内有效。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
 
+**已发布版本说明：** npm 当前 latest `1.0.5` 的实际 `tools/list` 为 `media_health_check`、`media_connection_test`、`image_generate`。`article_compose` 仅存在于当前仓库源码构建中，尚未包含在已发布的 `1.0.5` npm tarball；使用 `npx ...@1.0.5` 时不要假设该工具存在。
+
 ### 快速开始
 
 需要 Node.js 22 或更高版本、npm/npx，以及 MetaOntic AI API Key。可在 [MetaOntic AI](https://ai.bileego.com/) 申请密钥。不要将真实密钥写入项目文件或聊天记录。

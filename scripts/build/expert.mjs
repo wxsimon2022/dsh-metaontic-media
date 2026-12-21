@@ -67,7 +67,10 @@ export async function buildExpert(output = expertDist) {
   const agentMatch = /^---\r?\n([\s\S]+?)\r?\n---\r?\n/.exec(agent)
   assert(agentMatch, 'Agent frontmatter 缺失')
   const agentMeta = load(agentMatch[1], { schema: JSON_SCHEMA })
-  assert.deepEqual(agentMeta.skills, skillSpecs.map((skill) => skill.name))
+  assert.deepEqual(
+    agentMeta.skills,
+    skillSpecs.map((skill) => skill.name),
+  )
 
   rmSync(output, { recursive: true, force: true })
   const generated = new Map([

@@ -44,6 +44,27 @@ async function run(apiKey, configured) {
           '["article_compose","image_generate","media_connection_test","media_health_check"]',
       ),
     )
+    const toolMap = new Map(tools.tools.map((tool) => [tool.name, tool]))
+    const imageSchema = toolMap.get('image_generate').inputSchema
+    assert.equal(imageSchema.properties.prompt.type, 'string')
+    assert.deepEqual(imageSchema.required, ['prompt'])
+    assert.equal(imageSchema.properties.count.const, 1)
+    assert.equal(imageSchema.properties.count.type, 'number')
+    assert.deepEqual(imageSchema.properties.aspectRatio.enum, [
+      '1:1',
+      '4:3',
+      '3:2',
+      '16:9',
+      '3:4',
+      '2:3',
+      '9:16',
+    ])
+    if (toolMap.has('article_compose')) {
+      const articleSchema = toolMap.get('article_compose').inputSchema
+      assert.equal(articleSchema.properties.markdown.type, 'string')
+      assert.deepEqual(articleSchema.required, ['markdown', 'images'])
+      assert.equal(articleSchema.properties.images.maxItems, 10)
+    }
     const health = await client.callTool({
       name: 'media_health_check',
       arguments: {},

@@ -63,7 +63,7 @@ DSH 从平台清单构建 npm 包。MCP 应用从 apps/mcp 构建为独立 ESM n
 
 ## 图文创作专家
 
-依次运行 `pnpm build:workbuddy:expert`、`pnpm pack:workbuddy:expert`、`pnpm verify:workbuddy:expert`。从 dist/workbuddy/experts/copywriter 生成专家 ZIP。单独构建专家时在其内部独立组装技能，不清理独立技能或连接器。打包和验证会从源码重建参考文件，逐项核对归档。默认 WorkBuddy 命令也包含专家。只生成本地包，不提交审核。
+依次运行 `pnpm build:workbuddy:expert`、`pnpm pack:workbuddy:expert`、`pnpm verify:workbuddy:expert`。从 dist/workbuddy/experts/copywriter 生成专家 ZIP，内含一个 Agent 和 article-writing、image-creation、article-illustration 三个公共提示词驱动的 Skill。构建不复用独立 Skill 的 CLI/MCP 脚本，不清理独立 Skill 或 Connector。打包和验证会从源码重建参考文件，逐项核对归档。默认 WorkBuddy 命令也包含专家。只生成本地包，不提交审核。
 
 ## 合并技能
 

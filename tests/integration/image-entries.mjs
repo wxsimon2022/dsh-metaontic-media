@@ -65,7 +65,6 @@ await dsh.apply({
 check(await tools.get(name).execute(args))
 for (const stop of cleanup.reverse()) stop()
 for (const prefix of [
-  'metaontic-creator',
   'metaontic-media',
   'metaontic-media-skill',
   'metaontic-media-connector',
@@ -78,10 +77,8 @@ for (const prefix of [
       ? 'releases/workbuddy/connectors/'
       : prefix === 'metaontic-media'
         ? 'releases/skillhub/'
-        : prefix === 'metaontic-creator'
-          ? 'releases/workbuddy/experts/'
-          : 'releases/workbuddy/') +
-      (prefix === 'metaontic-creator' ? 'metaontic-media' : prefix) +
+        : 'releases/workbuddy/') +
+      prefix +
       '-' +
       version +
       '.zip',

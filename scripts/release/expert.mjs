@@ -15,7 +15,19 @@ import { tmpdir } from 'node:os'
 import { buildExpert, expertDist, expertFiles } from '../build/expert.mjs'
 import { validateExpert } from './validate-expert.mjs'
 import { metadata } from '../build/manifest.mjs'
-import { copywriterPrompt } from '../../packages/prompts/dist/index.js'
+import {
+  articleIllustrationPrompt,
+  articleWritingPrompt,
+  copywriterPrompt,
+  imageCreationPrompt,
+} from '../../packages/prompts/dist/index.js'
+
+const promptResources = {
+  articleWritingPrompt,
+  imageCreationPrompt,
+  articleIllustrationPrompt,
+  copywriterPrompt,
+}
 
 const action = process.argv[2]
 assert(['pack', 'verify'].includes(action))
@@ -44,7 +56,7 @@ function inspect(dir) {
   }
   validateExpert(
     (file) => readFileSync(join(dir, file)),
-    copywriterPrompt,
+    promptResources,
     version,
   )
 }

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-test('解包后 DSH、MCP 和专家内嵌技能和两渠道 Skill 的 CLI 用同一模拟服务生成相同文件和元数据', () => {
+test('解包后 DSH、MCP、独立 Skill 和 Connector 的图片能力共享模拟服务', () => {
   const dir = mkdtempSync(join(tmpdir(), 'metaontic-image-'))
   try {
     execFileSync(
