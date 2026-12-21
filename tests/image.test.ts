@@ -83,7 +83,7 @@ test('校验先于凭证检查，拒绝越权参数及多图，不发请求', as
 })
 test('DSH 读取独立图片密钥和模型，轮询期间只提交一次，取件不携带密钥', async () => {
   vi.useFakeTimers()
-  const url = 'https://cdn.example.com/a.png'
+  const url = 'https://ai.bileego.com/a.png'
   const network = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ task_id: 't1' }))

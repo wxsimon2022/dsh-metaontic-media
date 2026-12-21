@@ -1,6 +1,6 @@
 import type { StorageProvider } from '@metaontic/media-contracts'
-import { imageSaver } from '@metaontic/media-shared'
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { imageImporter,imageSaver } from '@metaontic/media-shared'
+import { lstat,open,realpath,mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
@@ -23,6 +23,7 @@ export function storageAdapter(outputDirectory?: string): StorageProvider {
     return target
   }
   return {
+    importImage:imageImporter(root,{join,lstat,open,realpath}),
     saveImage: imageSaver(images, {
       mkdir,
       writeFile,

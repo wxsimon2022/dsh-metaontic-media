@@ -15,6 +15,7 @@ import type {
   StorageProvider,
 } from '@metaontic/media-contracts'
 export interface DshHost {
+ attachments?:import('../adapters/tools.js').Attachments
   readConfig?(): RuntimeConfig
   preferences?(): Promise<Preferences | undefined>
   credentials?: Credentials
@@ -54,7 +55,7 @@ export async function createDshApp(host: DshHost) {
   return {
     ...app,
     prompt: { text: commonPrompt, version },
-    adapter: toolAdapter(app.tools),
+    adapter: toolAdapter(app.tools,host.storage,host.attachments),
     testConnection: () => app.runtime.testConnection(),
   }
 }

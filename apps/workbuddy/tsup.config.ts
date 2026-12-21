@@ -7,5 +7,5 @@ export default {
   minifyWhitespace: true,
   splitting: false,
   loader: { '.md': 'text', '.svg': 'text', '.json': 'json' },
-  noExternal: [/^@metaontic\//, 'zod'],
+  noExternal: [/^@metaontic\//, 'zod','fast-png','jpeg-js','iobuffer','pako'],
 }

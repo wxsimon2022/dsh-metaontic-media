@@ -51,7 +51,7 @@ async function run(apiKey, configured) {
       tools.tools.map((tool) => tool.name).sort(),
       JSON.parse(
         process.env.MCP_EXPECTED_TOOLS ??
-          '["article_compose","image_generate","media_connection_test","media_health_check"]',
+          '["article_compose","image_edit","image_generate","image_inspect","media_connection_test","media_health_check"]',
       ),
     )
     const readme = execFileSync('tar', ['-xOf', archive, 'package/README.md'], {

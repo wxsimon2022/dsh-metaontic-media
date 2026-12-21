@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const base = 'https://ai.bileego.com/v1/tasks/'
-const artifact = 'https://images.example.com/image'
+const artifact = 'https://ai.bileego.com/image'
 let submitted = 0
 let activeTask = ''
 globalThis.fetch = async (url, options) => {

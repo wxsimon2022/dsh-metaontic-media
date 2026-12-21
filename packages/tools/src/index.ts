@@ -1,4 +1,4 @@
-import { imageGenerateTool } from './image/index.js'
+import { imageGenerateTool,imageEditTool,imageInspectTool } from './image/index.js'
 import { articleComposeTool } from './article/index.js'
 export { imageGenerateTool }
 export { articleComposeTool }
@@ -14,6 +14,7 @@ export const publicTools = Object.freeze([
   healthCheck,
   connectionTest,
   imageGenerateTool,
+  imageEditTool,imageInspectTool,
   articleComposeTool,
 ])
 export function describeTools(registry: ToolRegistry) {

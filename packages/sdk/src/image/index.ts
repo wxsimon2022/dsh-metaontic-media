@@ -1,3 +1,4 @@
+import {downloadArtifact} from "./artifact.js"
 import type { ConfigProvider, ImageClient } from '@metaontic/media-contracts'
 import {
   imageCapabilities, mediaModels,
@@ -38,6 +39,7 @@ async function download(value: unknown, signal: AbortSignal) {
   )
     throw new MediaError('IMAGE_INVALID')
   // 取件地址可能属于第三方存储，不转发鉴权头，也不跟随跳转。
+  if(url.origin!==new URL(METAONTIC_BASE_URL).origin)return downloadArtifact(url,signal,limit)
   const response = await fetch(url.href, {
     method: 'GET',
     credentials: 'omit',

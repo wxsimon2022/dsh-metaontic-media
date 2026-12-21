@@ -6,16 +6,17 @@ import {
 } from './bootstrap/settings-route.js'
 import type { NativeTool } from './adapters/tools.js'
 export * from './bootstrap/create-app.js'
-export const inject = [...services, 'tools']
+export const inject = [...services, 'tools','attachments']
 
 export async function apply(
   ctx: Parameters<typeof settings>[0] & {
+    attachments?:import('./adapters/tools.js').Attachments
     tools: { register(tool: NativeTool): () => void }
   },
 ) {
   const preferences = settings(ctx)
   const app = await createDshApp({
-    credentials: ctx.credentials,
+    attachments:ctx.attachments,credentials: ctx.credentials,
     logger: console,
     preferences,
     storage: storageAdapter(),
