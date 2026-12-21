@@ -86,6 +86,7 @@ test('两个归档共用完整写作与配图规则', () => {
     'platforms/moments',
     'illustration',
     'layout',
+    '../image/parameters',
     '../image/prompt-rules',
     '../image/visual-consistency',
     'quality-check',
@@ -238,6 +239,10 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     const content = run('unzip', '-p', expert, `skills/${skill}/SKILL.md`)
     expect(content).toContain('name: ' + skill)
     expect(content).toContain('MetaOntic')
+    if (skill !== 'article-writing')
+      expect(content).toContain(
+        readFileSync('packages/prompts/image/parameters.md', 'utf8').trim(),
+      )
     expect(content).not.toMatch(/npx|image-generate\.mjs|fetch\(/i)
   }
 })

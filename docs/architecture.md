@@ -82,21 +82,23 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 ## 公共图片生成
 
-平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循公共 Schema。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
+平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循公共 Schema。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize、compress 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
 
 [服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。默认模型 doubao-seedream-5-0-pro-260628，DSH 也可选择 doubao-seedream-5-5-261028。未进行付费渠道实测。
 
 在固定地址 https://ai.bileego.com/v1 下使用 Bearer 鉴权，向 `/tasks/doubao` 提交一次 POST，传入 model、prompt、size、n=1、response_format=url、watermark=false。使用 task_id 或 id 轮询 `GET /tasks/{id}`，成功后从 `GET /tasks/{id}/artifacts` 的 artifacts 中读取图片 content_url。只下载 HTTPS 产物，下载不转发鉴权头。不切换同步通道。编辑传输使用内部 data URL，不向工具暴露 Base64。没有批量生成的渠道依据，拒绝 count 不为 1 的调用。状态不明时禁止自动重提。
 
-| 比例 | 请求尺寸（1K） |
-| ---- | -------------- |
-| 1:1  | 1024×1024      |
-| 4:3  | 1152×864       |
-| 3:2  | 1248×832       |
-| 16:9 | 1424×800       |
-| 3:4  | 864×1152       |
-| 2:3  | 832×1248       |
-| 9:16 | 800×1424       |
+| 比例 | 标准档请求尺寸 | 高档请求尺寸 |
+| ---- | -------------- | ------------ |
+| 1:1  | 1024×1024      | 2048×2048    |
+| 4:3  | 1152×864       | 2368×1776    |
+| 3:2  | 1248×832       | 2496×1664    |
+| 16:9 | 1424×800       | 2816×1584    |
+| 3:4  | 864×1152       | 1776×2368    |
+| 2:3  | 832×1248       | 1664×2496    |
+| 9:16 | 800×1424       | 1584×2816    |
+
+宿主根据[公共交互规则](../packages/prompts/image/parameters.md)把自然语言、指定历史要求和风格整合为工具输入。[公共参数解析](../packages/core/src/image/parameters.ts)负责场景映射、明确比例与像素冲突检查和模型档位选择。上表为请求规格，返回 modelSize 根据实际模型文件测量，outputSize 为本地回读尺寸。原生档位无法满足 4K 要求时须说明替代方案。额外张数与高档需要明确授权，不自动加价。
 
 ### 模型与客户端边界
 

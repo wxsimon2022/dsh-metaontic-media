@@ -126,17 +126,17 @@ export async function validatePixels(bytes: Uint8Array) {
 }
 
 // 保持像素尺寸。已有透明像素时禁止静默转成不透明 JPEG。
-export function compress(bytes:Uint8Array,maxBytes:number){
- if(bytes.byteLength<=maxBytes)return bytes
- const source=pixels(bytes)
- if(source.data.some((alpha,index)=>index%4===3&&alpha!==255)){
- const png=encode({...source,channels:4},{zlib:{level:9}})
- if(png.length<=maxBytes)return png
- }else{
- for(const quality of [95,85,70,55,40,25,12]){
- const jpegBytes=jpeg.encode(source,quality).data
- if(jpegBytes.length<=maxBytes)return jpegBytes
- }
- }
- throw new MediaError('IMAGE_BYTE_LIMIT')
+export function compress(bytes: Uint8Array, maxBytes: number) {
+  if (bytes.byteLength <= maxBytes) return bytes
+  const source = pixels(bytes)
+  if (source.data.some((alpha, index) => index % 4 === 3 && alpha !== 255)) {
+    const png = encode({ ...source, channels: 4 }, { zlib: { level: 9 } })
+    if (png.length <= maxBytes) return png
+  } else {
+    for (const quality of [95, 85, 70, 55, 40, 25, 12]) {
+      const jpegBytes = jpeg.encode(source, quality).data
+      if (jpegBytes.length <= maxBytes) return jpegBytes
+    }
+  }
+  throw new MediaError('IMAGE_BYTE_LIMIT')
 }

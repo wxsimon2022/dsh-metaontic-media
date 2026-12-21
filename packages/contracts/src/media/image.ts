@@ -8,12 +8,28 @@ export interface ImageGenerateInput {
   quality?: 'preview' | 'high'
   fit?: 'contain' | 'cover'
   count?: number
-  purpose?: 'cover' | 'illustration' | 'general'|'wechat_cover'|'wechat_article'|'xiaohongshu_cover'|'xiaohongshu_post'|'short_video'|'landscape_video'|'avatar'|'album_cover'|'product'|'mobile_wallpaper'|'desktop_wallpaper'|'landscape'|'portrait'
+  purpose?:
+    | 'cover'
+    | 'illustration'
+    | 'general'
+    | 'wechat_cover'
+    | 'wechat_article'
+    | 'xiaohongshu_cover'
+    | 'xiaohongshu_post'
+    | 'short_video'
+    | 'landscape_video'
+    | 'avatar'
+    | 'album_cover'
+    | 'product'
+    | 'mobile_wallpaper'
+    | 'desktop_wallpaper'
+    | 'landscape'
+    | 'portrait'
 }
 export type ImageReference = { assetId: string } | { localPath: string }
 export interface ImageEditInput extends ImageGenerateInput {
   mode?: 'edit' | 'resize' | 'compress'
- maxBytes?:number
+  maxBytes?: number
   images: ImageReference[]
 }
 export interface ImageAsset extends GeneratedImage {
@@ -66,8 +82,8 @@ export interface ArticleComposeResult {
 }
 export interface ImageGenerateResult {
   images: ImageAsset[]
-  modelSize?:string
-  outputSize:string
+  modelSize?: string
+  outputSize: string
   article?: ArticleComposeResult
   original?: ImageAsset
   warning?: string

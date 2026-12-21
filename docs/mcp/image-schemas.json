@@ -26,9 +26,9 @@
         "additionalProperties": false
       },
       "size": {
-        "description": "最终像素宽x高，每边至多4096。原图另存，不自动升档",
+        "description": "用户指定的最终像素，如 1440×1440、1920*1080 或宽1920高1080，每边至多4096。勿再添加推断比例，不自动升档",
         "type": "string",
-        "pattern": "^[1-9]\\d{0,3}[x×][1-9]\\d{0,3}$"
+        "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
       },
       "quality": {
         "description": "默认 preview；high 可能增加费用，需明确授权",
@@ -41,25 +41,42 @@
         "enum": ["contain", "cover"]
       },
       "prompt": {
-        "description": "Required visual description, 1–12000 characters. Describe the subject, setting, action, composition, shot, lighting, color, visual style, and any necessary constraints. Be concrete and visually specific.",
+        "description": "将用户自然语言意图和明确的画面文字、风格整合到描述，无需用户编写技术提示词。Required visual description, 1–12000 characters. Describe the subject, setting, action, composition, shot, lighting, color, visual style, and any necessary constraints. Be concrete and visually specific.",
         "type": "string",
         "minLength": 1,
         "maxLength": 12000
       },
       "aspectRatio": {
-        "description": "Optional image width-to-height ratio. Allowed values: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16, or 2.35:1 (local 2350x1000 output). Choose for the intended cover, article illustration, or portrait visual. Defaults to 16:9 for purpose=cover and 1:1 otherwise.",
+        "description": "Optional image width-to-height ratio. Allowed values: 1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16, or 2.35:1 (local 2350x1000 output). Choose for the intended cover, article illustration, or portrait visual. Defaults to 16:9 for purpose=cover and 1:1 for general. Omit when size or scene already determines the ratio.",
         "type": "string",
         "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16", "2.35:1"]
       },
       "count": {
-        "description": "Number of images to generate. Only 1 is supported and is the default. Do not use repeated calls to bypass this limit.",
+        "description": "Number of images to generate. Only 1 is supported and is the default. One authorized output per call. For an explicitly authorized set, plan distinct shots, stop on failure and never retry automatically.",
         "type": "number",
         "const": 1
       },
       "purpose": {
-        "description": "Optional intended use: cover for an article cover, illustration for an in-article image, or general for other visuals. Defaults to general; when aspectRatio is omitted, cover uses 16:9 and other purposes use 1:1.",
+        "description": "Defaults to general. 根据对话选场景，无需用户填写。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
         "type": "string",
-        "enum": ["cover", "illustration", "general"]
+        "enum": [
+          "cover",
+          "illustration",
+          "general",
+          "wechat_cover",
+          "wechat_article",
+          "xiaohongshu_cover",
+          "xiaohongshu_post",
+          "short_video",
+          "landscape_video",
+          "avatar",
+          "album_cover",
+          "product",
+          "mobile_wallpaper",
+          "desktop_wallpaper",
+          "landscape",
+          "portrait"
+        ]
       }
     },
     "required": ["prompt"],
@@ -92,9 +109,9 @@
         "additionalProperties": false
       },
       "size": {
-        "description": "最终像素宽x高，每边至多4096。原图另存，不自动升档",
+        "description": "用户指定的最终像素，如 1440×1440、1920*1080 或宽1920高1080，每边至多4096。勿再添加推断比例，不自动升档",
         "type": "string",
-        "pattern": "^[1-9]\\d{0,3}[x×][1-9]\\d{0,3}$"
+        "pattern": "^(?:[1-9]\\d{0,3}\\s*[xX×*]\\s*[1-9]\\d{0,3}|宽\\s*[1-9]\\d{0,3}\\s*高\\s*[1-9]\\d{0,3})$"
       },
       "quality": {
         "description": "默认 preview；high 可能增加费用，需明确授权",
@@ -113,24 +130,47 @@
         "maxLength": 12000
       },
       "aspectRatio": {
-        "description": "默认选最接近底图的模型比例，精确输出请指定 size",
+        "description": "默认继承底图实际比例。仅当用户明确要求改变比例时填写，与 size 冲突时先询问",
         "type": "string",
         "enum": ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16", "2.35:1"]
       },
       "count": {
-        "description": "Number of images to generate. Only 1 is supported and is the default. Do not use repeated calls to bypass this limit.",
+        "description": "Number of images to generate. Only 1 is supported and is the default. One authorized output per call. For an explicitly authorized set, plan distinct shots, stop on failure and never retry automatically.",
         "type": "number",
         "const": 1
       },
       "purpose": {
-        "description": "Optional intended use: cover for an article cover, illustration for an in-article image, or general for other visuals. Defaults to general; when aspectRatio is omitted, cover uses 16:9 and other purposes use 1:1.",
+        "description": "Defaults to general. 根据对话选场景，无需用户填写。cover 16:9、illustration 1:1、general 1:1、wechat_cover 2.35:1、wechat_article 16:9、xiaohongshu_cover 3:4、xiaohongshu_post 3:4、short_video 9:16、landscape_video 16:9、avatar 1:1、album_cover 1:1、product 1:1、mobile_wallpaper 9:16、desktop_wallpaper 16:9、landscape 16:9、portrait 3:4",
         "type": "string",
-        "enum": ["cover", "illustration", "general"]
+        "enum": [
+          "cover",
+          "illustration",
+          "general",
+          "wechat_cover",
+          "wechat_article",
+          "xiaohongshu_cover",
+          "xiaohongshu_post",
+          "short_video",
+          "landscape_video",
+          "avatar",
+          "album_cover",
+          "product",
+          "mobile_wallpaper",
+          "desktop_wallpaper",
+          "landscape",
+          "portrait"
+        ]
       },
       "mode": {
-        "description": "默认 edit 会发送图片并可能收费。resize 仅本地调整一张图，必须给 size，不执行 prompt 中的画面修改，不传 quality",
+        "description": "默认 edit 会上传指定图片并可能收费。仅改比例或尺寸选 resize，传 aspectRatio 或 size。仅压缩选 compress 加 maxBytes。两者单图本地完成，不传 quality，不改画面内容。",
         "type": "string",
-        "enum": ["edit", "resize"]
+        "enum": ["edit", "resize", "compress"]
+      },
+      "maxBytes": {
+        "description": "仅本地压缩的字节上限。100KB 用 100000。保留像素尺寸，可能转换为 JPEG。",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 25165824
       },
       "images": {
         "description": "按顺序，第一张是编辑底图，其余为已获授权的参考图，在 prompt 中注明用途",

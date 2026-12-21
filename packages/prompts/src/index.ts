@@ -28,11 +28,11 @@ export const articleWritingPrompt = [
   .map((part) => part.trim())
   .join('\n\n')
 
-export const imageCreationPrompt = [imageParameters,imageRules, consistency]
+export const imageCreationPrompt = [imageParameters, imageRules, consistency]
   .map((part) => part.trim())
   .join('\n\n')
 
-export const articleIllustrationPrompt = [imageParameters,illustration, layout]
+export const articleIllustrationPrompt = [imageParameters, illustration, layout]
   .map((part) => part.trim())
   .join('\n\n')
 

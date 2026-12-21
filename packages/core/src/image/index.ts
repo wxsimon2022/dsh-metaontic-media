@@ -12,9 +12,15 @@ import { MediaError, imageSizes as sizes } from '@metaontic/media-shared'
 import { z } from 'zod/v4'
 import { imageMetadata } from './metadata.js'
 
-import { sceneRatios,resolveParameters,explicitSize,resizeTarget,sizePattern } from './parameters.js'
-export {sceneRatios,resolveParameters} from './parameters.js'
-import { validatePixels, resize,compress } from './resize.js'
+import {
+  sceneRatios,
+  resolveParameters,
+  explicitSize,
+  resizeTarget,
+  sizePattern,
+} from './parameters.js'
+export { sceneRatios, resolveParameters } from './parameters.js'
+import { validatePixels, resize, compress } from './resize.js'
 export const imageSchema = z.strictObject({
   replace: z
     .strictObject({
@@ -27,7 +33,9 @@ export const imageSchema = z.strictObject({
   size: z
     .string()
     .regex(sizePattern)
-    .describe('用户指定的最终像素，如 1440×1440、1920*1080 或宽1920高1080，每边至多4096。勿再添加推断比例，不自动升档')
+    .describe(
+      '用户指定的最终像素，如 1440×1440、1920*1080 或宽1920高1080，每边至多4096。勿再添加推断比例，不自动升档',
+    )
     .optional(),
   quality: z
     .enum(['preview', 'high'])
@@ -61,7 +69,10 @@ export const imageSchema = z.strictObject({
     .enum(Object.keys(sceneRatios) as (keyof typeof sceneRatios)[])
     .optional()
     .describe(
-      'Defaults to general. 根据对话选场景，无需用户填写。'+Object.entries(sceneRatios).map(([name,ratio])=>name+' '+ratio).join('、'),
+      'Defaults to general. 根据对话选场景，无需用户填写。' +
+        Object.entries(sceneRatios)
+          .map(([name, ratio]) => name + ' ' + ratio)
+          .join('、'),
     ),
 })
 export const referenceSchema = z.union([
@@ -81,12 +92,20 @@ export const referenceSchema = z.union([
 export const inspectSchema = z.strictObject({ image: referenceSchema })
 export const editSchema = imageSchema.extend({
   mode: z
-    .enum(['edit', 'resize','compress'])
+    .enum(['edit', 'resize', 'compress'])
     .optional()
     .describe(
       '默认 edit 会上传指定图片并可能收费。仅改比例或尺寸选 resize，传 aspectRatio 或 size。仅压缩选 compress 加 maxBytes。两者单图本地完成，不传 quality，不改画面内容。',
     ),
-  maxBytes:z.number().int().min(1).max(25165824).optional().describe("仅本地压缩的字节上限。100KB 用 100000。保留像素尺寸，可能转换为 JPEG。"),
+  maxBytes: z
+    .number()
+    .int()
+    .min(1)
+    .max(25165824)
+    .optional()
+    .describe(
+      '仅本地压缩的字节上限。100KB 用 100000。保留像素尺寸，可能转换为 JPEG。',
+    ),
   images: z
     .array(referenceSchema)
     .min(1)
@@ -125,21 +144,55 @@ export class ImageService {
   async edit(input: ImageEditInput): Promise<ImageGenerateResult> {
     const parsed = editSchema.safeParse(input)
     if (!parsed.success) throw new MediaError('INVALID_ARGUMENT')
-    const {images,maxBytes,size,quality,fit,purpose='general',aspectRatio,mode=maxBytes?'compress':'edit'}=parsed.data
-    if(mode==='edit'){
-      if(maxBytes)throw new MediaError('INVALID_ARGUMENT')
-      return this.create(parsed.data,images)
+    const {
+      images,
+      maxBytes,
+      size,
+      quality,
+      fit,
+      purpose = 'general',
+      aspectRatio,
+      mode = maxBytes ? 'compress' : 'edit',
+    } = parsed.data
+    if (mode === 'edit') {
+      if (maxBytes) throw new MediaError('INVALID_ARGUMENT')
+      return this.create(parsed.data, images)
     }
-    if(quality||images.length!==1||(mode==='compress'?(!maxBytes||fit||size||aspectRatio):maxBytes||(!size&&!aspectRatio)))throw new MediaError('INVALID_ARGUMENT')
+    if (
+      quality ||
+      images.length !== 1 ||
+      (mode === 'compress'
+        ? !maxBytes || fit || size || aspectRatio
+        : maxBytes || (!size && !aspectRatio))
+    )
+      throw new MediaError('INVALID_ARGUMENT')
     explicitSize(parsed.data)
-    const {asset,data}=await this.resolve(images[0])
-    if('assetId' in images[0])await validatePixels(data)
-    const {width,height}=mode==='compress'?asset:resizeTarget(parsed.data,asset)
-    const bytes=mode==='compress'?compress(data,maxBytes!):resize(data,width,height,fit??'contain')
+    const { asset, data } = await this.resolve(images[0])
+    if ('assetId' in images[0]) await validatePixels(data)
+    const { width, height } =
+      mode === 'compress' ? asset : resizeTarget(parsed.data, asset)
+    const bytes =
+      mode === 'compress'
+        ? compress(data, maxBytes!)
+        : resize(data, width, height, fit ?? 'contain')
     await validatePixels(bytes)
-    const output=await this.save(bytes,asset)
-    if(output.width!==width||output.height!==height||(maxBytes&&output.bytes>maxBytes))throw new MediaError('IMAGE_INVALID')
-    return {images:[output],original:asset,purpose,count:1,outputSize:width+'x'+height,aspectRatio:aspectRatio??resolveParameters({prompt:input.prompt},output).aspectRatio}
+    const output = await this.save(bytes, asset)
+    if (
+      output.width !== width ||
+      output.height !== height ||
+      (maxBytes && output.bytes > maxBytes)
+    )
+      throw new MediaError('IMAGE_INVALID')
+    return {
+      images: [output],
+      original: asset,
+      purpose,
+      count: 1,
+      outputSize: width + 'x' + height,
+      aspectRatio:
+        aspectRatio ??
+        resolveParameters({ prompt: input.prompt }, output).aspectRatio,
+    }
   }
   private async resolve(ref: ImageReference) {
     if ('assetId' in ref) {
@@ -222,7 +275,7 @@ export class ImageService {
     input: ImageGenerateInput,
     refs: ImageReference[],
   ): Promise<ImageGenerateResult> {
-    const {prompt,fit='contain'}=input
+    const { prompt, fit = 'contain' } = input
     explicitSize(input)
     if (!this.client) throw new MediaError('CONFIG_MISSING')
     let parent: ImageAsset | undefined,
@@ -236,7 +289,12 @@ export class ImageService {
       parent ??= asset
       references.push({ data, mimeType: asset.mimeType })
     }
-    const {purpose,aspectRatio,modelSize:size,output:target}=resolveParameters(input,parent)
+    const {
+      purpose,
+      aspectRatio,
+      modelSize: size,
+      output: target,
+    } = resolveParameters(input, parent)
     const bytes = await this.client.generate({
       prompt,
       size,
@@ -246,19 +304,53 @@ export class ImageService {
     const meta = imageMetadata(bytes)
     if (meta.extension !== 'webp') await validatePixels(bytes)
     const original = await this.save(bytes, parent)
-    const result = { purpose, aspectRatio, count: 1, images: [original],modelSize:size,outputSize:original.width+'x'+original.height }
-    const inherit=parent&&!input.aspectRatio&&!target&&parent.width*original.height!==parent.height*original.width
-    const {width,height}=target??(inherit&&parent?parent:original)
-    if(width>4096||height>4096)return {...result,warning:'无法在本地尺寸限制内保留底图比例，已保留模型原图。'}
-    if (!width || (width === original.width && height === original.height))
+    const result = {
+      purpose,
+      aspectRatio,
+      count: 1,
+      images: [original],
+      modelSize: original.width + 'x' + original.height,
+      outputSize: original.width + 'x' + original.height,
+    }
+    const inherit =
+      parent &&
+      !input.aspectRatio &&
+      !target &&
+      parent.width * original.height !== parent.height * original.width
+    const { width, height } = target ?? (inherit && parent ? parent : original)
+    if (inherit && (width > 4096 || height > 4096))
+      return {
+        ...result,
+        warning: '无法在本地尺寸限制内保留底图比例，已保留模型原图。',
+      }
+    if (width === original.width && height === original.height) {
+      const [x, y] = aspectRatio.split(':').map(Number)
+      // 渠道 1424×800 与 16:9 有微小舍入差，精确 size 始终逐像素核验。
+      if (
+        !target &&
+        !inherit &&
+        (!parent || input.aspectRatio) &&
+        Math.abs((width * y) / (height * x) - 1) > 0.01
+      )
+        return {
+          ...result,
+          warning:
+            '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
+        }
       return result
+    }
     try {
       const output = await this.save(
         resize(bytes, width, height, fit),
         original,
       )
       if (output.width !== width || output.height !== height) throw new Error()
-      return { ...result, images: [output], original,outputSize:output.width+'x'+output.height }
+      return {
+        ...result,
+        images: [output],
+        original,
+        outputSize: output.width + 'x' + output.height,
+      }
     } catch {
       return {
         ...result,

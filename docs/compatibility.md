@@ -33,3 +33,5 @@ DSH 插件介绍由 `apps/dsh/package.json` 的 `description` 提供，构建测
 ## 图片编辑与素材
 
 DSH 原生注册和 WorkBuddy Connector 所用 MCP 共用 image_generate、image_edit、image_inspect、article_compose。DSH 附件预览和 MCP image block 已有模拟验证。Expert 的 Agent 和内置图片 Skill 引用编辑和检查工具。旧生图输入保持兼容。Mock 覆盖版本分支、连续改图、有序多图、导入、重复请求、尺寸回读和文章单图替换。真实双端、跨系统安装与付费渠道效果待验证。
+
+图片参数由公共 Core 解析。DSH 预设、WorkBuddy 图片创作与智能配图技能共享自然语言规则。MCP 保持单次 count=1，扩展 purpose，支持本地按比例调整和 maxBytes 压缩。DSH 和 MCP 使用 Mock 验证压缩文件与实测大小，参数冲突在计费前拦截。场景意图识别、询问时机和费用授权依赖宿主模型，静态规则检查无法证明真实对话行为。

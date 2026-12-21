@@ -57,11 +57,11 @@ VERSION="$(npm view metaontic-media-mcp version)" && echo "$VERSION" && npx -y "
 
 修改原图请使用 `image_edit`，传入 prompt 和有序 images，第一张为底图，最多四张。优先引用当前实例返回的 assetId。仅在用户授权上传至 MetaOntic 并接受费用时编辑，失败不改用文生图。通过 `image_inspect` 查询历史或导入，例如 `{"image":{"localPath":"封面.png"}}`，须先由用户将文件放入输出根目录下的 imports 文件夹。仅接受单层 PNG/JPEG 文件名。不要传 URL 或 Base64。
 
-只调整尺寸时使用 `image_edit` 的 `mode=resize`，传入描述操作的 prompt、一张图片和 size，不传 aspectRatio、quality。此模式不联网，也不修改画面内容。
+只调整尺寸时使用 `image_edit` 的 `mode=resize`，传入描述操作的 prompt、一张图片和 size 或 aspectRatio，不传 quality。此模式不联网。仅压缩时选 mode=compress，加 maxBytes（例如 100KB 用 100000），保持像素尺寸，不透明图片可能另存为 JPEG。
 
 生成与模型编辑均可指定 quality（默认 preview，high 需明确授权）、size（例如 1440x1440，单边不超过 4096）和 fit（默认 contain 补透明边，cover 中心裁切）。本地缩放不提升模型细节。若需要转换，original 保存原图，images 返回实际交付文件；检查 warning。replace 指定 articleId 和 slot 时另存更新后的文章。
 
-`image_generate` 接受 `prompt`（必填）、`aspectRatio`（可选）、`count`（可选，当前为 1）和 `purpose`（`cover`、`illustration`、`general`）。封面默认 16:9，其他用途默认 1:1。提示词设计或配图建议不需要调用本工具；只有用户明确要求实际生成且调用方有授权时才调用。服务失败、超时或状态不明时不要自动重提。
+`image_generate` 接受 `prompt`（必填）、`aspectRatio`（可选）、`count`（可选，当前为 1）和 `purpose`。按上下文推断用途，例如 landscape 为 16:9、avatar 为 1:1、xiaohongshu_cover 为 3:4、wechat_cover 为 2.35:1。原有 cover 仍默认 16:9，illustration 与 general 默认 1:1。明确像素尺寸与比例冲突时先询问，不调用模型。多张请求按已授权的总数逐张完成，失败即停。提示词设计或配图建议不需要调用本工具；只有用户明确要求实际生成且调用方有授权时才调用。服务失败、超时或状态不明时不要自动重提。
 
 MCP 工具结果包括结构化结果和文本内容；图片生成成功时还会附带标准 MCP image 内容块。客户端是否在对话中渲染图片由客户端自身决定。`article_compose` 写入 Markdown 图片相对路径和离线 HTML；这些路径不保证能直接在每种客户端对话窗口中显示。
 

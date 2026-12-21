@@ -1,7 +1,10 @@
 const messages = {
- IMAGE_SIZE_CONFLICT:'指定的宽高与比例冲突，请确认以像素尺寸还是比例为准，尚未提交图片任务。',
- IMAGE_SIZE_LIMIT:'目标宽高每边需在 1 至 4096 像素之间。请确认可接受的替代尺寸。',
- IMAGE_BYTE_LIMIT:'保留当前尺寸和透明度无法压到指定大小，请确认是否允许缩小尺寸或放宽文件大小限制。',
+  IMAGE_SIZE_CONFLICT:
+    '指定的宽高与比例冲突，请确认以像素尺寸还是比例为准，尚未提交图片任务。',
+  IMAGE_SIZE_LIMIT:
+    '目标宽高每边需在 1 至 4096 像素之间。请确认可接受的替代尺寸。',
+  IMAGE_BYTE_LIMIT:
+    '保留当前尺寸和透明度无法压到指定大小，请确认是否允许缩小尺寸或放宽文件大小限制。',
   CONFIG_MISSING:
     '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/sign-up?aff=SuxW 获取 API Key。',
   IMAGE_UNSUPPORTED:

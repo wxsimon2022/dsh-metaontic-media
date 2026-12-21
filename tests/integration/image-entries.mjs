@@ -56,7 +56,11 @@ function check(result) {
         mimeType: 'image/png',
       },
     ],
-    modelSize:'864x1152',outputSize:'512x512',aspectRatio: '3:4',
+    warning:
+      '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
+    modelSize: '512x512',
+    outputSize: '512x512',
+    aspectRatio: '3:4',
     count: 1,
     purpose: 'illustration',
   })
@@ -72,7 +76,14 @@ const tools = new Map()
 const cleanup = []
 await dsh.apply({
   attachments: {
-    async saveImage({ data, mediaType }) {
+    async saveImage({ data, mediaType, name }) {
+      if (mediaType === 'image/jpeg') {
+        assert.deepEqual(
+          Buffer.from(data),
+          readFileSync(join(root, '.metaontic-media', 'images', name + '.jpg')),
+        )
+        return { attachmentId: 'compressed' }
+      }
       assert.deepEqual(Buffer.from(data), png)
       assert.equal(mediaType, 'image/png')
       return { attachmentId: 'preview' }
@@ -101,6 +112,21 @@ assert.equal(
   (await tools.get('image_edit').execute({ ...args, images: [target] })).data
     .images[0].parentId,
   target.assetId,
+)
+const localArgs = {
+  prompt: '只压缩到100KB以内',
+  mode: 'compress',
+  maxBytes: 100000,
+}
+const compressed = await tools
+  .get('image_edit')
+  .execute({ ...localArgs, images: [target] })
+assert.equal(compressed.success, true)
+assert.equal(compressed.data.attachment.attachmentId, 'compressed')
+assert(compressed.data.images[0].bytes <= 100000)
+assert.equal(
+  readFileSync(compressed.data.images[0].localPath).length,
+  compressed.data.images[0].bytes,
 )
 for (const stop of cleanup.reverse()) stop()
 const dir = join(root, 'connector')
@@ -156,6 +182,22 @@ try {
     arguments: { image },
   })
   assert.equal(inspected.structuredContent.data.history.length, 2)
+  const local = await client.callTool({
+    name: 'image_edit',
+    arguments: { ...localArgs, images: [image] },
+  })
+  assert.equal(local.isError, false)
+  const raw = Buffer.from(local.content[1].data, 'base64')
+  assert(raw.length <= 100000)
+  assert.deepEqual(
+    raw,
+    readFileSync(local.structuredContent.data.images[0].localPath),
+  )
+  const conflict = await client.callTool({
+    name: 'image_generate',
+    arguments: { ...args, size: '1440×1440', aspectRatio: '16:9' },
+  })
+  assert.equal(conflict.structuredContent.error.code, 'IMAGE_SIZE_CONFLICT')
   assert.equal(reply.content.filter((item) => item.type === 'image').length, 1)
   assert.deepEqual(
     Buffer.from(
