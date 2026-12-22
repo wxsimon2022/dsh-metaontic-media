@@ -204,6 +204,43 @@ assert.equal(
   ).length,
   compressed.data.images[0].bytes,
 )
+const dshArticleTool = tools.get('article_compose')
+const dshArticle = await dshArticleTool.execute({
+  markdown:
+    '# 图文预览\n\n<!-- media:cover -->\n\n正文段落\n\n<!-- media:one -->\n\n结尾',
+  images: [
+    {
+      slot: 'one',
+      alt: '正文插图',
+      assetId: compressed.data.images[0].assetId,
+      versionId: compressed.data.images[0].versionId,
+    },
+    {
+      slot: 'cover',
+      alt: '封面',
+      assetId: target.assetId,
+      versionId: generated.data.images[0].versionId,
+    },
+  ],
+})
+assert.equal(dshArticle.success, true)
+assert.deepEqual(dshArticle.data.articlePreviewSlots, ['cover', 'one'])
+const dshBlocks = dshArticleTool.output.render({}, dshArticle).slice(1)
+assert.deepEqual(
+  dshBlocks.map((block) =>
+    block.type === 'text' ? block.text : block.attachment.attachmentId,
+  ),
+  ['# 图文预览', 'preview', '正文段落', 'compressed', '结尾'],
+)
+const html = readFileSync(
+  join(root, '.metaontic-media', dshArticle.data.standaloneHtmlPath),
+  'utf8',
+)
+assert.equal(
+  [...html.matchAll(/<img src="data:image\/(?:png|jpeg);base64,/g)].length,
+  2,
+)
+assert(!html.includes('src="images/'))
 for (const stop of cleanup.reverse()) stop()
 const dir = join(root, 'connector')
 mkdirSync(dir)
@@ -412,6 +449,28 @@ try {
     ...base,
   })
   assert.equal(next.parentVersionId, first.articleId)
+  const articleReply = await client.callTool({
+    name: 'article_get',
+    arguments: { articleId: next.articleId },
+  })
+  assert.equal(articleReply.isError, false)
+  const articleResult = articleReply.structuredContent.data
+  assert.deepEqual(articleResult.articlePreviewSlots, ['cover'])
+  assert.deepEqual(
+    articleReply.content
+      .slice(1)
+      .map((block) => (block.type === 'text' ? block.text : block.type)),
+    ['# 民勤', 'image', '正文'],
+  )
+  const standalone = readFileSync(
+    join(root, '.metaontic-media', articleResult.standaloneHtmlPath),
+    'utf8',
+  )
+  const embedded = /<img src="data:image\/png;base64,([^"]+)"/.exec(standalone)
+  assert(embedded)
+  assert(Buffer.from(embedded[1], 'base64').equals(png))
+  assert(!standalone.includes('src="images/'))
+  assert(!JSON.stringify(articleResult).includes('data:image'))
   const peers = [1, 2].map((i) => new Client({ name: 'peer' + i, version }))
   try {
     await Promise.all(

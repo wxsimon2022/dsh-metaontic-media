@@ -7,7 +7,44 @@ import type {
 import { MediaError } from '@metaontic/media-shared'
 import { imageMetadata } from '../image/metadata.js'
 import { renderArticleHtml } from './html-renderer.js'
+import { imagePreview } from '../image/resize.js'
 import { validateArticleMarkers } from './article-validator.js'
+
+// 原图合计不超过预算时内嵌原始字节，否则生成独立阅读预览，保留原图。
+const standaloneBudget = 32 * 1024 * 1024
+async function standaloneArticle(
+  markdown: string,
+  images: ArticleComposeResult['images'],
+  storage: StorageProvider,
+) {
+  const total = images.reduce((sum, image) => sum + (image.fileSize ?? 0), 0)
+  const limit =
+    total > standaloneBudget
+      ? Math.floor(standaloneBudget / Math.max(1, images.length))
+      : standaloneBudget
+  const embedded = new Map<string, string>()
+  let lightweight = false
+  let remaining = standaloneBudget
+  for (const image of images) {
+    const bytes = await storage.read(image.path)
+    if (!bytes || bytes.length !== image.fileSize)
+      throw new MediaError('IMAGE_INVALID')
+    const display = await imagePreview(bytes, Math.min(limit, remaining))
+    remaining -= display.bytes.length
+    lightweight ||= display.bytes !== bytes
+    embedded.set(
+      'images/' + image.relativePath,
+      'data:' +
+        display.mimeType +
+        ';base64,' +
+        Buffer.from(display.bytes).toString('base64'),
+    )
+  }
+  return {
+    html: renderArticleHtml(markdown, embedded),
+    quality: lightweight ? ('lightweight' as const) : ('original' as const),
+  }
+}
 
 export async function composeArticle(
   input: ArticleComposeInput,
@@ -30,10 +67,8 @@ export async function composeArticle(
     failedSlots.some((slot) => slots.includes(slot))
   )
     throw new MediaError('INVALID_ARGUMENT')
-  const markers = validateArticleMarkers(input.markdown, [
-    ...slots,
-    ...failedSlots,
-  ])
+  const draft = input.markdown.replace(/\r\n/g, '\n')
+  const markers = validateArticleMarkers(draft, [...slots, ...failedSlots])
   const articleId = crypto.randomUUID()
   const saved: ArticleComposeResult['images'] = []
   const createdPaths: string[] = []
@@ -83,7 +118,7 @@ export async function composeArticle(
         height: actual.height,
       })
     }
-    const markdown = input.markdown.replace(
+    const markdown = draft.replace(
       /^<!--\s*media:([a-z0-9][a-z0-9-]{0,63})\s*-->$/gm,
       (_token, slot: string) => {
         const image = saved.find((item) => item.slot === slot)
@@ -105,7 +140,34 @@ export async function composeArticle(
       new TextEncoder().encode(renderArticleHtml(finalMarkdown)),
     )
     createdPaths.push(htmlPath)
+    // 独立文件失败不丢失已排版的 Markdown、HTML 和原始图片。
+    let standalone: Pick<
+      ArticleComposeResult,
+      'standaloneHtmlPath' | 'standaloneHtmlQuality' | 'warning'
+    > = {}
+    try {
+      const preview = await standaloneArticle(finalMarkdown, saved, storage)
+      const standaloneHtmlPath = `articles/${articleId}/article-preview.html`
+      await storage.write(
+        standaloneHtmlPath,
+        new TextEncoder().encode(preview.html),
+      )
+      createdPaths.push(standaloneHtmlPath)
+      standalone = {
+        standaloneHtmlPath,
+        standaloneHtmlQuality: preview.quality,
+        ...(preview.quality === 'lightweight'
+          ? { warning: '独立 HTML 使用部分轻量图片，完整原图仍在文章目录。' }
+          : {}),
+      }
+    } catch {
+      standalone = {
+        warning:
+          '独立 HTML 无法生成，请保留 article.html 与其 images 目录整体打开；不要重新生图。',
+      }
+    }
     return {
+      ...standalone,
       articleId,
       markdown: finalMarkdown,
       articlePath,

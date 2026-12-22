@@ -114,6 +114,7 @@ test('超过旧 8MiB 预览上限的大图生成轻量附件，不覆盖原始�
   expect(mcp.content).toHaveLength(2)
   const preview = mcp.content[1]
   expect(preview.type).toBe('image')
+  if (preview.type !== 'image') throw Error('缺少图片内容块')
   const display = Buffer.from(preview.data, 'base64')
   expect(display.length).toBeLessThanOrEqual(previewLimits.imageBytes)
   expect(
@@ -132,3 +133,78 @@ test('超过旧 8MiB 预览上限的大图生成轻量附件，不覆盖原始�
     ),
   ).toBe(0)
 }, 20000)
+
+test('整篇文章按正文顺序返回真实图片，失败插槽不会导致图片错位，双端一致', async () => {
+  const store = memoryStorage()
+  const articleId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+  const make = (slot: string, relativePath: string, versionId: string) => ({
+    slot,
+    relativePath,
+    versionId,
+    alt: slot,
+    assetId: versionId,
+    path: 'articles/' + articleId + '/images/' + relativePath,
+    fileSize: 2,
+    mimeType: 'image/png',
+    width: 1,
+    height: 1,
+  })
+  const images = [
+    make('cover', 'cover.png', 'v-cover'),
+    make('one', 'illustration-01.png', 'v-one'),
+    make('two', 'illustration-02.png', 'v-two'),
+  ]
+  await store.write(images[0]!.path, Uint8Array.of(1, 2))
+  await store.write(images[2]!.path, Uint8Array.of(3, 4))
+  const data = {
+    articleId,
+    markdown:
+      '# 标题\n\n![封面](images/cover.png)\n\n第一段\n\n![一](images/illustration-01.png)\n\n第二段\n\n![二](images/illustration-02.png)\n\n结尾',
+    standaloneHtmlPath: 'articles/' + articleId + '/article-preview.html',
+    images,
+  }
+  const result = { success: true as const, data }
+  const mcp = await mcpResult(result, store)
+  expect(
+    mcp.content
+      .slice(1)
+      .map((block) => (block.type === 'text' ? block.text : block.data)),
+  ).toEqual([
+    '# 标题',
+    'AQI=',
+    '第一段',
+    '图片：one（请在完整图文文件中查看）',
+    '第二段',
+    'AwQ=',
+    '结尾',
+  ])
+  expect(mcp.structuredContent.success).toBe(true)
+  if (!mcp.structuredContent.success) throw Error('文章展示失败')
+  expect(mcp.structuredContent.data).toMatchObject({
+    articlePreviewSlots: ['cover', 'two'],
+    standaloneHtmlPath: data.standaloneHtmlPath,
+  })
+  const registry = {
+    list: () => [imageGenerateTool],
+    execute: async () => result,
+  } as unknown as ToolRegistry
+  const tool = toolAdapter(registry, store, {
+    saveImage: async ({ name }) => ({ attachmentId: name }),
+  }).list()[0]!
+  const value = await tool.execute({})
+  expect(
+    tool.output
+      .render({}, value)
+      .slice(1)
+      .map((block) => (block.type === 'text' ? block.text : block.attachment)),
+  ).toEqual([
+    '# 标题',
+    { attachmentId: 'v-cover' },
+    '第一段',
+    '图片：one（请在完整图文文件中查看）',
+    '第二段',
+    { attachmentId: 'v-two' },
+    '结尾',
+  ])
+  expect(JSON.stringify(mcp.structuredContent)).not.toContain('data:image')
+})

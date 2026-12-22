@@ -74,6 +74,9 @@ export interface ArticleComposeResult {
   markdown: string
   articlePath: string
   htmlPath: string
+  standaloneHtmlPath?: string
+  standaloneHtmlQuality?: 'original' | 'lightweight'
+  warning?: string
   images: ComposedArticleImage[]
   failedSlots: string[]
 }

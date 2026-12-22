@@ -57,9 +57,11 @@ test('原图可在确认后本地补入；跨文章恢复被拒绝，恢复后�
   await expect(
     restoreArticle(ctx, first.articleId, other.articleId),
   ).rejects.toThrow()
-  expect((await getArticle(ctx, first.articleId)).articleId).toBe(
-    second.articleId,
-  )
+  const loaded = await getArticle(ctx, first.articleId)
+  expect(loaded.articleId).toBe(second.articleId)
+  expect(loaded.standaloneHtmlPath).toEqual(second.standaloneHtmlPath)
+  expect(loaded.images[0]?.versionId).toBe(versionId)
+  expect(await ctx.storage.exists(loaded.standaloneHtmlPath!)).toBe(true)
   await restoreArticle(ctx, second.articleId, first.articleId)
   expect((await getArticle(ctx, second.articleId)).articleId).toBe(
     first.articleId,

@@ -10,7 +10,7 @@ export const METAONTIC_MEDIA_MCP_INSTRUCTIONS = [
   '第二张按候选选作品，第二版用 asset_history 查版本。asset_get 查看，明确恢复才用 asset_restore，上一版沿 parentVersionId。指定版本时传 assetId 与 versionId，目标不明先询问。',
   '按本轮明确要求、明确沿用的历史、原图、用途和默认值决定参数。从对话理解创作内容，不逐项追问。默认 aspectRatio 和 resolution 取 auto，标准档一张。精确尺寸须同时给 width 和 height，2K 需要额外费用授权，没有原生 4K。尺寸与比例冲突先询问。授权多张时按顺序逐张执行，失败即停。仅尺寸或压缩优先 image_edit 的 resize 或 compress。展示真实图片、数量、文件和实测尺寸，默认不展示技术参数。',
   '调用生图工具前完善主体、场景、构图、光线、风格和比例。生成成功后使用工具实际返回的图片内容或素材引用，不得虚构结果或地址。',
-  '图文组装使用 article_compose 和已生成的真实素材，并将图片放在语义对应的位置。',
+  '图文组装使用 article_compose 和已生成的真实素材，并将图片放在语义对应的位置。授权的全部预览任务结束后先组装整篇图文预览，展示供用户确认，再另行确认是否付费生成全部或指定 2K 高清图；通过 article_image_replace 逐槽替换已成功高清图，失败保留预览。按组装工具返回的正文与图片顺序展示，优先交付 standaloneHtmlPath 的独立 HTML；宿主不支持内联时说明限制，不把相对路径伪装成可显示图片。',
   '生成可能消耗账户额度。遵守用户授权，不自动重试状态不明或可能计费的请求。',
   '缺少凭证时提示配置 METAONTIC_API_KEY；API Key 可在 https://ai.bileego.com/sign-up?aff=SuxW 获取。禁止要求用户在聊天中发送密钥。',
   '服务官网：https://ai.bileego.com/',
