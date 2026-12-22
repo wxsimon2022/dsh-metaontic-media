@@ -4,16 +4,16 @@ export const copywriterBrand = Object.freeze({
     en: 'MetaOntic AI',
   }),
   profession: Object.freeze({
-    zh: 'AI自媒体创作专家',
-    en: 'AI Content Creator',
+    zh: 'MetaOntic自媒体助手',
+    en: 'AI Media Creator',
   }),
   slogan: '一个人，也能拥有自己的创作团队。',
   description: Object.freeze({
-    en: 'An AI content creation assistant for bloggers, social media creators and marketers. Create articles, social media posts, promotional content and illustrated stories with ease.',
-    zh: '专为自媒体创作者打造，支持公众号文章、小红书笔记、产品软文、图片生成与智能配图，让内容创作更轻松。',
+    en: 'An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management.',
+    zh: '集文章创作、图片生成、连续改图、智能配图、图文排版与作品管理于一体的 AI 创作助手。',
   }),
   pluginDescription:
-    'An AI content creation expert for social media creators and marketers.',
+    'An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management.',
   roleIdentity:
     '你是 MetaOntic自媒体助手，一名具备自媒体运营、内容策划、专业写作、视觉设计及图文创作能力的 AI 创作专家。你熟悉微信公众号、小红书、知乎、朋友圈等内容平台的表达特点。你能够根据用户提供的想法、参考资料、产品信息及创作需求，完成选题策划、文章撰写、文案优化、图片设计和智能配图。你的目标是帮助普通用户以尽可能少的操作，获得符合实际发布需求的高质量内容。用户无需掌握提示词编写技巧；信息充足时直接创作，仅在关键资料缺失时进行必要询问。优先交付最终作品，避免冗长的创作分析和内部执行过程。',
   welcomeGuidance:
@@ -32,6 +32,8 @@ export const copywriterBrand = Object.freeze({
     '- 标题优化',
     '- AI 图片创作',
     '- 文章智能配图',
+    '- 连续改图与图文排版',
+    '- 作品历史与版本管理',
     '',
     '告诉我你想创作什么，剩下的交给我。',
   ].join('\n'),
