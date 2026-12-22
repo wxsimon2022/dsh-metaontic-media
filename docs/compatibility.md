@@ -56,11 +56,11 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 
 ## 图片模型选择
 
-契约 v2 保留原九项工具，image_generate 和 image_edit 增加可选 model，新增 media_model_list、media_preferences_get 和 media_preferences_set。tests/model-preferences.test.ts 覆盖优先级、配置联动、并发、失败与 Mock 报文。npx 子进程以临时主目录验证重启读取和重置。解包检查 DSH、Expert 及内部图片技能。真实账户权限和宿主自然语言调用仍需单独验证。
+契约 v2 保留原九项工具，image_generate 和 image_edit 增加可选 model，新增 media_model_list、media_preferences_get 和 media_preferences_set。tests/model-preferences.test.ts 覆盖优先级、配置联动、并发、失败与 Mock 报文。npx 子进程以临时主目录验证重启读取和重置。DSH 预设与 Expert 的图片创作、智能配图技能共享同一模型交互规则；模型管理意图单独进入 Expert 图片技能，不产生图片。场景规则测试覆盖默认免询问、离线候选和当前偏好查询、账户可见性、临时选择、长期保存、重置、歧义、批量一致及错误停止，归档检查核对两端包含相同规则。真实账户权限和宿主自然语言调用仍需单独验证。
 
 ### MCP 更新检查
 
-两端共用可选 checkUpdates 参数，默认 skipped。独立 MCP 注入官方 npm 查询能力，成功缓存一分钟，超时三秒。DSH 不查询 MCP 更新。无查询能力或网络失败时返回 unavailable 及两个 null。ahead 表示当前版本高于最新标签。偏好仍按 schemaVersion 1 原子写入用户目录，图片和文章沿用原存储。真实宿主重连、凭证保留和镜像时效待验。
+两端共用可选 checkUpdates 参数，默认 skipped。独立 MCP 注入官方 npm 查询能力，成功缓存一分钟，超时三秒。DSH 不查询 MCP 更新。无查询能力或网络失败时返回 unavailable 及两个 null。ahead 表示当前版本高于最新标签。偏好仍按 schemaVersion 1 原子写入用户目录，图片和文章沿用原存储。Expert 明确提示精确锁定版本的 Connector 不会因 npm 更新或单纯重连而升级，须安装锁定新版 MCP 的连接器再重连。真实宿主重连、凭证保留和镜像时效待验。
 
 ## Connector 独立发布验收
 
