@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+
 const { paths } = JSON.parse(
   readFileSync('tsconfig.json', 'utf8'),
 ).compilerOptions
