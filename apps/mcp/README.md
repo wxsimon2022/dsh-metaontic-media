@@ -19,6 +19,10 @@
 | `asset_history`         | 查询作品版本和父子关系                                                           | 免费                 |
 | `asset_get`             | 查看当前或指定版本                                                               | 免费                 |
 | `asset_restore`         | 恢复指定版本，保留历史                                                           | 免费                 |
+| `article_get`           | 读取当前或指定文章版本及配图位置                                                 | 免费                 |
+| `article_history`       | 查看文章版本与当前指针                                                           | 免费                 |
+| `article_restore`       | 恢复指定文章版本，保留历史                                                       | 免费                 |
+| `article_image_replace` | 使用已保存的图片版本替换配图并生成文章新版本                                     | 免费                 |
 | `article_compose`       | 将已生成图片素材插入 Markdown，输出 Markdown 和离线 HTML；不生成图片             | 免费                 |
 
 `article_compose` 的素材 `assetId` 可在同一用户、输出根和工作目录重启后复用，versionId 固定具体版本。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。

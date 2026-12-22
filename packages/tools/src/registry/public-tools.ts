@@ -1,3 +1,4 @@
+import { articleVersionTools } from '../article/versions.js'
 import { modelTools } from '../system/models.js'
 import { assetTools } from '../asset/index.js'
 import {
@@ -19,6 +20,7 @@ export const publicTools = Object.freeze([
   imageEditTool,
   imageInspectTool,
   articleComposeTool,
+  ...articleVersionTools,
   ...assetTools,
   ...modelTools,
 ])

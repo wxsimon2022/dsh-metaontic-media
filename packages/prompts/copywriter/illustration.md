@@ -25,3 +25,5 @@
 方案先注明封面取舍和正文图数量，再按阅读顺序为每张图标注稳定编号、用途（封面或正文）、插入锚点（小标题及段落末句片段）、画面与作用、比例、风格和可独立使用的完整提示词。封面定位在标题后。沿用原有编号，不因某张图失败而重排。
 
 指定只换封面或第几张插图时，先按文章顺序定位 slot。保留其他插图、原文和统一风格，改图用 image_edit，明确要求全新重画才用 image_generate。传 replace 的 articleId 和 slot，成功后沿用新文章 ID。只改文字则复用已有各图 assetId 和 versionId 再调用 article_compose。不得重做全部配图。
+
+先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。

@@ -67,6 +67,7 @@ export class ToolRegistry {
       if (
         secret &&
         (name === 'article_compose' ||
+          name === 'article_image_replace' ||
           name === 'image_edit' ||
           name === 'image_generate') &&
         JSON.stringify(parsed.data).includes(secret)

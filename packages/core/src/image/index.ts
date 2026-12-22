@@ -403,13 +403,16 @@ export class ImageService {
         outputSize: output.width + 'x' + output.height,
       }
     } catch (error) {
-      if (error instanceof MediaError && error.code === 'IMAGE_SAVE_FAILED')
-        throw error
+      const saveFailed =
+        error instanceof MediaError && error.code === 'IMAGE_SAVE_FAILED'
       return {
         ...result,
         images: [raw],
+        processingStatus: 'partial',
         meetsRequirements: false,
-        warning: '未达到目标尺寸，仅交付模型原图。请勿自动重新生成。',
+        warning: saveFailed
+          ? '目标尺寸文件保存失败，已交付模型原图。请检查存储空间后使用 image_edit 的 resize 模式本地处理，不要重新生图。'
+          : '未达到目标尺寸，仅交付模型原图。请勿自动重新生成。',
       }
     }
   }
