@@ -49,9 +49,9 @@ test('七种比例转换并保留实际文件尺寸', async () => {
       mimeType: 'image/png',
       bytes: png.length,
     })
-    expect(Buffer.from((await storage.read(result.images[0].path))!)).toEqual(
-      png,
-    )
+    const saved = await storage.read(result.images[0].path)
+    expect(saved).toBeDefined()
+    expect(png.equals(saved!)).toBe(true)
   }
 })
 test('校验先于凭证检查，拒绝越权参数及多图，不发请求', async () => {
