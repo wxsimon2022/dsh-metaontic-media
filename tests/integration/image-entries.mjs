@@ -15,7 +15,8 @@ const { version } = require('../../package.json')
 const root = process.argv[2]
 const preload = new URL('image-api.mjs', import.meta.url).href
 const name = 'image_generate'
-const args = { prompt: '民勤蜜瓜', purpose: 'illustration', aspectRatio: '3:4' }
+const args = { prompt: '民勤蜜瓜', purpose: 'illustration', aspectRatio: '1:1' }
+const correctionArgs = { ...args, aspectRatio: '3:4' }
 const key = process.env.METAONTIC_API_KEY
 assert(root && key && process.env.HOME === root)
 const env = { HOME: root, USERPROFILE: root, METAONTIC_API_KEY: key }
@@ -68,17 +69,43 @@ function check(result) {
         mimeType: 'image/png',
       },
     ],
-    meetsRequirements: false,
-    warning:
-      '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
     modelSize: '512x512',
     outputSize: '512x512',
-    aspectRatio: '3:4',
+    aspectRatio: '1:1',
     requestedCount: 1,
     generatedCount: 1,
     count: 1,
     purpose: 'illustration',
   })
+}
+function checkCorrected(result) {
+  assert.equal(result.success, true)
+  const {
+    images,
+    original,
+    modelSize,
+    outputSize,
+    warning,
+    meetsRequirements,
+  } = result.data
+  assert.equal(images.length, 1)
+  assert.equal(modelSize, '512x512')
+  assert.equal(outputSize, '513x684')
+  assert.notEqual(meetsRequirements, false)
+  assert.equal(images[0].ratio, '3:4')
+  assert.equal(images[0].model, 'doubao-seedream-5-5-261028')
+  assert.match(warning, /本地等比补透明边/)
+  assert.match(warning, /本地插值放大/)
+  const file = (image) =>
+    readFileSync(join(root, '.metaontic-media', image.localPath))
+  assert.deepEqual(file(original), png)
+  assert.notEqual(original.versionId, images[0].versionId)
+  const bytes = file(images[0])
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [513, 684])
+  assert.equal(bytes.length, images[0].bytes)
+  assert(!JSON.stringify(result).includes(key))
+  assert(!JSON.stringify(result).includes(root))
+  return bytes
 }
 execFileSync('tar', [
   '-xzf',
@@ -99,7 +126,10 @@ await dsh.apply({
         )
         return { attachmentId: 'compressed' }
       }
-      assert.deepEqual(Buffer.from(data), png)
+      assert.deepEqual(
+        Buffer.from(data),
+        readFileSync(join(root, '.metaontic-media', 'images', name + '.png')),
+      )
       assert.equal(mediaType, 'image/png')
       return { attachmentId: 'preview' }
     },
@@ -109,6 +139,13 @@ await dsh.apply({
   webServer: { register: () => () => {} },
   tools: { register: (tool) => tools.set(tool.name, tool) },
 })
+const corrected = await tools.get(name).execute(correctionArgs)
+assert.equal(
+  tools.get(name).output.render(correctionArgs, corrected)[1].attachment
+    .attachmentId,
+  'preview',
+)
+checkCorrected(corrected)
 const generated = await tools.get(name).execute(args)
 assert.equal(
   tools.get(name).output.render(args, generated)[1].attachment.attachmentId,
@@ -167,6 +204,43 @@ assert.equal(
   ).length,
   compressed.data.images[0].bytes,
 )
+const dshArticleTool = tools.get('article_compose')
+const dshArticle = await dshArticleTool.execute({
+  markdown:
+    '# 图文预览\n\n<!-- media:cover -->\n\n正文段落\n\n<!-- media:one -->\n\n结尾',
+  images: [
+    {
+      slot: 'one',
+      alt: '正文插图',
+      assetId: compressed.data.images[0].assetId,
+      versionId: compressed.data.images[0].versionId,
+    },
+    {
+      slot: 'cover',
+      alt: '封面',
+      assetId: target.assetId,
+      versionId: generated.data.images[0].versionId,
+    },
+  ],
+})
+assert.equal(dshArticle.success, true)
+assert.deepEqual(dshArticle.data.articlePreviewSlots, ['cover', 'one'])
+const dshBlocks = dshArticleTool.output.render({}, dshArticle).slice(1)
+assert.deepEqual(
+  dshBlocks.map((block) =>
+    block.type === 'text' ? block.text : block.attachment.attachmentId,
+  ),
+  ['# 图文预览', 'preview', '正文段落', 'compressed', '结尾'],
+)
+const html = readFileSync(
+  join(root, '.metaontic-media', dshArticle.data.standaloneHtmlPath),
+  'utf8',
+)
+assert.equal(
+  [...html.matchAll(/<img src="data:image\/(?:png|jpeg);base64,/g)].length,
+  2,
+)
+assert(!html.includes('src="images/'))
 for (const stop of cleanup.reverse()) stop()
 const dir = join(root, 'connector')
 mkdirSync(dir)
@@ -206,6 +280,12 @@ try {
     (item) => item.name === name,
   )
   assert.deepEqual(tool.inputSchema, tools.get(name).parameters)
+  const correction = await client.callTool({ name, arguments: correctionArgs })
+  assert.equal(correction.isError, false)
+  assert.deepEqual(
+    Buffer.from(correction.content[1].data, 'base64'),
+    checkCorrected(correction.structuredContent),
+  )
   const reply = await client.callTool({ name, arguments: args })
   assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent)
   check(reply.structuredContent)
@@ -315,8 +395,20 @@ try {
       join(root, '.metaontic-media', images[0].localPath),
     )
     assert.equal(bytes.length, images[0].fileSize)
-    assert.equal(bytes.readUInt32BE(16), options.width ?? 512)
-    assert.equal(bytes.readUInt32BE(20), options.height ?? 512)
+    const [w, h] = (
+      options.aspectRatio === 'auto' || !options.aspectRatio
+        ? '1:1'
+        : options.aspectRatio
+    )
+      .split(':')
+      .map(Number)
+    const factor = Math.ceil(Math.max(512 / w, 512 / h))
+    assert.equal(bytes.readUInt32BE(16), options.width ?? w * factor)
+    assert.equal(bytes.readUInt32BE(20), options.height ?? h * factor)
+    if (options.resolution === '1K' || options.resolution === '2K') {
+      assert.equal(reply.structuredContent.data.meetsRequirements, false)
+      assert.match(reply.structuredContent.data.warning, /原始像素低于/)
+    }
   }
   const previous = edited.structuredContent.data.images[0]
   assert.equal(previous.mediaType, 'image')
@@ -357,6 +449,28 @@ try {
     ...base,
   })
   assert.equal(next.parentVersionId, first.articleId)
+  const articleReply = await client.callTool({
+    name: 'article_get',
+    arguments: { articleId: next.articleId },
+  })
+  assert.equal(articleReply.isError, false)
+  const articleResult = articleReply.structuredContent.data
+  assert.deepEqual(articleResult.articlePreviewSlots, ['cover'])
+  assert.deepEqual(
+    articleReply.content
+      .slice(1)
+      .map((block) => (block.type === 'text' ? block.text : block.type)),
+    ['# 民勤', 'image', '正文'],
+  )
+  const standalone = readFileSync(
+    join(root, '.metaontic-media', articleResult.standaloneHtmlPath),
+    'utf8',
+  )
+  const embedded = /<img src="data:image\/png;base64,([^"]+)"/.exec(standalone)
+  assert(embedded)
+  assert(Buffer.from(embedded[1], 'base64').equals(png))
+  assert(!standalone.includes('src="images/'))
+  assert(!JSON.stringify(articleResult).includes('data:image'))
   const peers = [1, 2].map((i) => new Client({ name: 'peer' + i, version }))
   try {
     await Promise.all(
@@ -430,6 +544,31 @@ try {
   } finally {
     await Promise.all(peers.map((c) => c.close()))
   }
+  // Published MCP candidate can collect the same task across separate calls.
+  const task = await call(client, 'image_task_submit', {
+    stage: 'preview',
+    input: { prompt: '异步取件' },
+  })
+  assert.equal(task.status, 'running')
+  assert.equal(
+    (await call(client, 'image_task_get', { taskId: task.taskId })).status,
+    'running',
+  )
+  const done = await client.callTool({
+    name: 'image_task_get',
+    arguments: { taskId: task.taskId },
+  })
+  assert.equal(done.isError, false)
+  assert.equal(done.structuredContent.data.status, 'succeeded')
+  assert.equal(done.structuredContent.data.outputSize, '768x768')
+  assert.equal(done.content.filter((x) => x.type === 'image').length, 1)
+  const preview = done.structuredContent.data.images[0]
+  assert.equal(
+    (await call(client, 'image_task_get', { taskId: task.taskId })).images[0]
+      .versionId,
+    preview.versionId,
+  )
+  assert(!JSON.stringify(done.structuredContent).includes('test-task-10'))
 } finally {
   await client.close()
 }

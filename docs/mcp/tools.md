@@ -118,3 +118,9 @@
 ```
 
 model 仅本次有效。模型生成与模型编辑返回 model、modelName 和 modelSource（explicit、user、system），并随素材版本保存。免费本地操作不接收 model。名称不明、含混、停用或能力冲突时不提交。列表中 accountVisibility 为 unverified，不调用 GET /models。type 为 video 或 text 时当前返回空列表。偏好写入使用独立用户文件，凭证和服务地址无法通过此工具修改。
+
+## 图文作品的独立预览与完整交付
+
+article_compose、article_image_replace、article_get 和 article_restore 保留已有字段；新文章可返回 standaloneHtmlPath（输出根目录相对路径，article-preview.html）及 standaloneHtmlQuality（original 或 lightweight）。独立 HTML 内嵌真实图片，无需 images 目录；超预算时轻量化，失败时保留 article.md、article.html 和 images 目录并提示。旧版文章没有独立文件时不伪造路径。文章直接结果新增有序 articlePreviewSlots，与实际成功返回的图片块对应，首个 content 文本块仍为 JSON，后续按正文位置交付文本与图片。预览受原数量及字节预算限制，全部图片可在独立 HTML 或完整素材目录查看。宿主必须使用真实文件交付能力，不能将相对路径当作可访问 URL。
+
+图文任务先获取所有获准的预览，再用 article_compose 组装完整文章让用户确认。再单独确认全部或指定图片的高清费用；成功后用 article_image_replace 逐个升级固定槽位，无需高清时直接交付确认过的图文预览。

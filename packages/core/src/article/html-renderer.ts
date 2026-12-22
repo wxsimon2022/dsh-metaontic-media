@@ -17,7 +17,10 @@ function inline(value: string) {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
 }
 
-export function renderArticleHtml(markdown: string) {
+export function renderArticleHtml(
+  markdown: string,
+  embedded?: ReadonlyMap<string, string>,
+) {
   const blocks: string[] = []
   const paragraph: string[] = []
   const flush = () => {
@@ -57,9 +60,12 @@ export function renderArticleHtml(markdown: string) {
         const level = heading[1]!.length
         blocks.push(`<h${level}>${inline(heading[2]!)}</h${level}>`)
       } else if (image) {
-        blocks.push(
-          `<figure><img src="${image[2]}" alt="${escapeHtml(image[1]!)}" loading="lazy"><figcaption>${escapeHtml(image[1]!)}</figcaption></figure>`,
-        )
+        const src = embedded ? embedded.get(image[2]!) : image[2]
+        if (src)
+          blocks.push(
+            `<figure><img src="${escapeHtml(src)}" alt="${escapeHtml(image[1]!)}" loading="lazy"><figcaption>${escapeHtml(image[1]!)}</figcaption></figure>`,
+          )
+        else blocks.push('<p>' + escapeHtml(image[1]!) + '</p>')
       } else if (unordered || ordered) {
         const next = unordered ? 'ul' : 'ol'
         if (list !== next) {

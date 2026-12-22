@@ -12,6 +12,8 @@ import type {
   ImageGenerateResult,
   StorageProvider,
   PreferencesProvider,
+  ImageRequest,
+  ModelSelection,
 } from '@metaontic/media-contracts'
 import { MediaError, imageProfile, imageLimits } from '@metaontic/media-shared'
 
@@ -28,11 +30,46 @@ import { validatePixels, resize, compress } from './resize.js'
 function gcd(a: number, b: number): number {
   return b ? gcd(b, a % b) : a
 }
+function resizeNotices(
+  source: { width: number; height: number },
+  target: { width: number; height: number },
+  fit: 'contain' | 'cover',
+) {
+  const scale = (fit === 'cover' ? Math.max : Math.min)(
+    target.width / source.width,
+    target.height / source.height,
+  )
+  const ratioAdjusted =
+    source.width * target.height !== source.height * target.width
+  return [
+    ratioAdjusted
+      ? fit === 'cover'
+        ? '已按明确授权的中心裁切调整画幅，原图已保留。'
+        : '已通过本地等比补透明边调整画幅，原图已保留。'
+      : undefined,
+    scale > 1
+      ? '最终文件包含本地插值放大，不代表模型原生清晰度提升。'
+      : undefined,
+  ].filter((message): message is string => !!message)
+}
 import { ImageVersions } from '../asset/image-versions.js'
 async function digest(data: Uint8Array) {
   return Buffer.from(
     await crypto.subtle.digest('SHA-256', new Uint8Array(data)),
   ).toString('hex')
+}
+// The completion plan contains no prompt, reference bytes or authorization data.
+export interface ImageCompletion {
+  input: Pick<
+    ImageGenerateInput,
+    'size' | 'aspectRatio' | 'quality' | 'resolution' | 'fit'
+  >
+  selected: ModelSelection
+  purpose: NonNullable<ImageGenerateInput['purpose']>
+  aspectRatio: ImageGenerateResult['aspectRatio']
+  size: string
+  target?: { width: number; height: number }
+  parent?: ImageAsset
 }
 export class ImageService {
   private versions: ImageVersions
@@ -97,7 +134,10 @@ export class ImageService {
     )
       throw new MediaError('IMAGE_INVALID')
     const output = await this.save(bytes, asset, mode)
+    const notices =
+      mode === 'resize' ? resizeNotices(asset, output, fit ?? 'contain') : []
     return {
+      ...(notices.length ? { warning: notices.join(' ') } : {}),
       images: [output],
       original: asset,
       purpose,
@@ -278,11 +318,32 @@ export class ImageService {
     await this.versions.append(asset, await digest(bytes))
     return asset
   }
-  private async create(
+  private async create(input: ImageGenerateInput, refs: ImageReference[]) {
+    const { request, completion } = await this.prepare(input, refs)
+    const bytes = await this.client!.generate(request)
+    return this.complete(bytes, completion)
+  }
+  async prepareTask(input: ImageGenerateInput | ImageEditInput) {
+    if (input.replace) throw new MediaError('INVALID_ARGUMENT')
+    if ('images' in input) {
+      if (
+        (input.mode && input.mode !== 'edit') ||
+        input.maxBytes ||
+        !input.images.length ||
+        input.images.length > imageProfile.maxReferences
+      )
+        throw new MediaError('INVALID_ARGUMENT')
+    }
+    return this.prepare(
+      normalizeInput(input),
+      'images' in input ? input.images : [],
+    )
+  }
+  private async prepare(
     input: ImageGenerateInput,
     refs: ImageReference[],
-  ): Promise<ImageGenerateResult> {
-    const { prompt, fit = 'contain' } = input
+  ): Promise<{ request: ImageRequest; completion: ImageCompletion }> {
+    const { prompt } = input
     explicitSize(input)
     const { entry, selected } = await resolveImageModel(
       this.preferences,
@@ -313,13 +374,38 @@ export class ImageService {
       output: target,
     } = resolveParameters(input, parent)
     checkImageSize(entry, native, input.quality === 'high' ? '2K' : '1K', size)
-    const bytes = await this.client.generate({
-      model: selected.model,
-      prompt,
-      size,
-      count: 1,
-      ...(parent ? { references } : {}),
-    })
+    return {
+      request: {
+        model: selected.model,
+        prompt,
+        size,
+        count: 1,
+        ...(parent ? { references } : {}),
+      },
+      completion: {
+        input: {
+          size: input.size,
+          aspectRatio: input.aspectRatio,
+          quality: input.quality,
+          resolution: input.resolution,
+          fit: input.fit,
+        },
+        selected,
+        purpose,
+        aspectRatio,
+        size,
+        target,
+        parent,
+      },
+    }
+  }
+  async complete(
+    bytes: Uint8Array,
+    completion: ImageCompletion,
+  ): Promise<ImageGenerateResult> {
+    const { input, selected, purpose, aspectRatio, size, target, parent } =
+      completion
+    const fit = input.fit ?? 'contain'
     const meta = imageMetadata(bytes)
     if (meta.extension !== 'webp') await validatePixels(bytes)
     const original = meta
@@ -332,56 +418,82 @@ export class ImageService {
       modelSize: meta.width + 'x' + meta.height,
       outputSize: meta.width + 'x' + meta.height,
     }
-    const result = {
+    const result: ImageGenerateResult = {
       ...selected,
       purpose,
       aspectRatio,
       requestedCount: 1,
       generatedCount: 1,
       count: 1,
-      images: [] as ImageAsset[],
+      images: [],
       modelSize: original.width + 'x' + original.height,
       outputSize: original.width + 'x' + original.height,
     }
+    // 只有用户明确选择原生档位才核验是否达到该档位。
+    // 允许渠道像素取整的微小偏差，本地插值不能弥补模型原始像素不足。
+    const [requestedWidth, requestedHeight] = size.split('x').map(Number)
+    if (
+      input.quality &&
+      original.width * original.height < requestedWidth * requestedHeight * 0.99
+    ) {
+      result.meetsRequirements = false
+      result.warning =
+        '模型原始像素低于明确请求的原生档位（请求 ' +
+        size +
+        '，实际 ' +
+        result.modelSize +
+        '），请勿将本地放大视为原生清晰度。'
+    }
+    const warning = (...messages: (string | undefined)[]) =>
+      [result.warning, ...messages].filter(Boolean).join(' ')
+
     const inherit =
       parent &&
       !input.aspectRatio &&
       !target &&
       parent.width * original.height !== parent.height * original.width
-    const { width, height } = target ?? (inherit && parent ? parent : original)
-    if (
-      (!target && !inherit) ||
-      (width === original.width && height === original.height) ||
-      (inherit &&
-        (width > imageLimits.outputEdge || height > imageLimits.outputEdge))
-    )
-      result.images = [await this.save(bytes, parent, undefined, parameters)]
-    if (
-      inherit &&
-      (width > imageLimits.outputEdge || height > imageLimits.outputEdge)
-    )
+    const [x, y] = aspectRatio.split(':').map(Number)
+    // 渠道原生尺寸存在微小取整差；明确像素仍须精确回读。
+    const ratioMismatch =
+      !target &&
+      !inherit &&
+      (!parent || !!input.aspectRatio) &&
+      Math.abs((original.width * y) / (original.height * x) - 1) > 0.01
+    let dimensions = target ?? (inherit && parent ? parent : original)
+    const retainOriginal = async (message: string) => {
+      const image = await this.save(bytes, parent, undefined, parameters)
       return {
         ...result,
+        images: [image],
+        processingStatus: 'partial' as const,
         meetsRequirements: false,
-        warning: '无法在本地尺寸限制内保留底图比例，已保留模型原图。',
+        warning: warning(message),
       }
-    if (width === original.width && height === original.height) {
-      const [x, y] = aspectRatio.split(':').map(Number)
-      // 渠道 1424×800 与 16:9 有微小舍入差，精确 size 始终逐像素核验。
-      if (
-        !target &&
-        !inherit &&
-        (!parent || input.aspectRatio) &&
-        Math.abs((width * y) / (height * x) - 1) > 0.01
+    }
+    if (
+      inherit &&
+      (dimensions.width > imageLimits.outputEdge ||
+        dimensions.height > imageLimits.outputEdge)
+    )
+      return retainOriginal(
+        '无法在本地尺寸限制内保留底图比例，已保留模型原图，请勿自动重新生成。',
       )
-        return {
-          ...result,
-          meetsRequirements: false,
-          warning:
-            '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
-        }
+    if (ratioMismatch) {
+      try {
+        // 已完成一次计费生成。仅使用无计费的本地等比处理校正比例。
+        dimensions = resizeTarget({ prompt: '', aspectRatio, fit }, original)
+      } catch {
+        return retainOriginal(
+          '未能在本地尺寸限制内校正比例，已保留模型原图，请勿自动重新生成。',
+        )
+      }
+    }
+    const { width, height } = dimensions
+    if (width === original.width && height === original.height) {
+      result.images = [await this.save(bytes, parent, undefined, parameters)]
       return result
     }
+    // 在任何本地处理之前保存真实模型原图。处理或保存失败仍可取回，不再次计费。
     const raw = await this.save(
       bytes,
       undefined,
@@ -396,11 +508,13 @@ export class ImageService {
         throw new MediaError('IMAGE_INVALID')
       const output = await this.save(resized, parent, undefined, parameters)
       if (output.width !== width || output.height !== height) throw new Error()
+      const adjustedWarning = warning(...resizeNotices(original, output, fit))
       return {
         ...result,
         images: [output],
         original: raw,
         outputSize: output.width + 'x' + output.height,
+        ...(adjustedWarning ? { warning: adjustedWarning } : {}),
       }
     } catch (error) {
       const saveFailed =
@@ -410,9 +524,11 @@ export class ImageService {
         images: [raw],
         processingStatus: 'partial',
         meetsRequirements: false,
-        warning: saveFailed
-          ? '目标尺寸文件保存失败，已交付模型原图。请检查存储空间后使用 image_edit 的 resize 模式本地处理，不要重新生图。'
-          : '未达到目标尺寸，仅交付模型原图。请勿自动重新生成。',
+        warning: warning(
+          saveFailed
+            ? '目标尺寸文件保存失败，已交付模型原图。请检查存储空间后使用 image_edit 的 resize 模式本地处理，不要重新生图。'
+            : '未达到目标尺寸，仅交付模型原图。请勿自动重新生成。',
+        ),
       }
     }
   }

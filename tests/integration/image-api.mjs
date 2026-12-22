@@ -5,6 +5,7 @@ const base = 'https://ai.bileego.com/v1/tasks/'
 const artifact = 'https://ai.bileego.com/image'
 let submitted = 0
 let activeTask = ''
+let asyncPolls = 0
 globalThis.fetch = async (url, options) => {
   if (url === artifact) {
     assert.equal(options.headers, undefined)
@@ -27,12 +28,12 @@ globalThis.fetch = async (url, options) => {
   )
   if (url === base + 'doubao') {
     submitted++
-    assert(submitted <= 8)
+    assert(submitted <= 10)
     assert.equal(options.method, 'POST')
     assert.deepEqual(JSON.parse(options.body), {
       model: 'doubao-seedream-5-5-261028',
       prompt: JSON.parse(options.body).prompt,
-      ...([2, 8].includes(submitted)
+      ...([3, 9].includes(submitted)
         ? {
             image: [
               'data:image/png;base64,' +
@@ -47,11 +48,13 @@ globalThis.fetch = async (url, options) => {
         : {}),
       size: [
         '864x1152',
-        '864x1152',
+        '1024x1024',
+        '1024x1024',
         '1024x1024',
         '1424x800',
         '800x1424',
         '2816x1584',
+        '1024x1024',
         '1024x1024',
         '1024x1024',
       ][submitted - 1],
@@ -63,7 +66,13 @@ globalThis.fetch = async (url, options) => {
     return Response.json({ task_id: activeTask })
   }
   assert.equal(options.method, 'GET')
-  if (url === base + activeTask) return Response.json({ status: 'completed' })
+  if (url === base + activeTask)
+    return Response.json({
+      status:
+        activeTask === 'test-task-10' && ++asyncPolls === 1
+          ? 'running'
+          : 'completed',
+    })
   assert.equal(url, base + activeTask + '/artifacts')
   return Response.json({
     artifacts: [{ type: 'image', content_url: artifact }],

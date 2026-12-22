@@ -1,6 +1,7 @@
 import { METAONTIC_MEDIA_MCP_INSTRUCTIONS as overview } from '@metaontic/media-shared'
 export const METAONTIC_MEDIA_MCP_INSTRUCTIONS = [
   overview,
+  '真实图片创作优先 image_task_submit(stage=preview) 然后 image_task_get 查询同一 taskId，直到 succeeded 且有 images 才交付。1K 原生模型免费本地生成最长边 768px 预览；先确认构图满意，再单独确认是否付费生成 2K，二次确认后才 stage=final，复用 previewTaskId。若宿主未显示图片，用 asset_get 按 assetId/versionId 免费取回一次，并提供真实文件名和相对 localPath；不虚构链接、不展示 Base64、不因预览失败重复生图。',
   '需要找回作品时先按当前工作区调用 media_history_list 或 media_history_search，结合标题、收藏标签、模型和时间定位。候选有歧义时让用户选择，不能猜测“上一张”。media_history_get 返回当前版本；用户选中的历史版本优先。仅明确授权后调用 media_history_favorite。连续修图将选中图片的 assetId 和 versionId 同时传入 image_edit 的 images 首项，后续跟随本轮成功返回的新版本，失败不切换。确认账户是否可见时才给 media_model_list 传 checkAvailability=true，未列出不等于无权限。',
   '先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。',
   '查询支持的图片模型用 media_model_list，当前默认用 media_preferences_get。仅用户明确要求长期修改时调用 media_preferences_set，恢复系统默认传 imageModel=null。临时选择用 image_generate 或 image_edit 的 model。批量配图沿用首次选定的模型。查询与设置不生图，未验证的账户权限不可承诺。',
@@ -9,7 +10,7 @@ export const METAONTIC_MEDIA_MCP_INSTRUCTIONS = [
   '第二张按候选选作品，第二版用 asset_history 查版本。asset_get 查看，明确恢复才用 asset_restore，上一版沿 parentVersionId。指定版本时传 assetId 与 versionId，目标不明先询问。',
   '按本轮明确要求、明确沿用的历史、原图、用途和默认值决定参数。从对话理解创作内容，不逐项追问。默认 aspectRatio 和 resolution 取 auto，标准档一张。精确尺寸须同时给 width 和 height，2K 需要额外费用授权，没有原生 4K。尺寸与比例冲突先询问。授权多张时按顺序逐张执行，失败即停。仅尺寸或压缩优先 image_edit 的 resize 或 compress。展示真实图片、数量、文件和实测尺寸，默认不展示技术参数。',
   '调用生图工具前完善主体、场景、构图、光线、风格和比例。生成成功后使用工具实际返回的图片内容或素材引用，不得虚构结果或地址。',
-  '图文组装使用 article_compose 和已生成的真实素材，并将图片放在语义对应的位置。',
+  '图文组装使用 article_compose 和已生成的真实素材，并将图片放在语义对应的位置。授权的全部预览任务结束后先组装整篇图文预览，展示供用户确认，再另行确认是否付费生成全部或指定 2K 高清图；通过 article_image_replace 逐槽替换已成功高清图，失败保留预览。按组装工具返回的正文与图片顺序展示，优先交付 standaloneHtmlPath 的独立 HTML；宿主不支持内联时说明限制，不把相对路径伪装成可显示图片。',
   '生成可能消耗账户额度。遵守用户授权，不自动重试状态不明或可能计费的请求。',
   '缺少凭证时提示配置 METAONTIC_API_KEY；API Key 可在 https://ai.bileego.com/sign-up?aff=SuxW 获取。禁止要求用户在聊天中发送密钥。',
   '服务官网：https://ai.bileego.com/',

@@ -6,6 +6,7 @@ import {
   sceneRatios,
 } from '@metaontic/media-core'
 import { memoryStorage } from '../apps/dsh/src/adapters/storage-adapter'
+import { resizeTarget } from '../packages/core/src/image/parameters'
 import type {
   ImageClient,
   ImageGenerateInput,
@@ -186,4 +187,164 @@ test('21:9 使用 16:9 高档映射和实际本地宽幅输出', async () => {
   const file = Buffer.from((await storage.read(result.images[0].path))!)
   expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([2520, 1080])
   expect(result.images[0].fileSize).toBe(file.length)
+})
+
+test('仅明确裁切才使用 cover，偏离请求比例时免费本地校正且保留真实原图', async () => {
+  const { service, generate, storage } = fixture()
+  const contained = await service.generate({
+    prompt: '横屏封面',
+    aspectRatio: '16:9',
+  })
+  expect(contained.images[0]).toMatchObject({
+    width: 912,
+    height: 513,
+    ratio: '16:9',
+  })
+  expect(contained.warning).toContain('本地等比补透明边')
+  expect(contained.modelSize).toBe('512x512')
+  expect(contained.outputSize).toBe('912x513')
+  expect(contained.meetsRequirements).not.toBe(false)
+  expect(await storage.read(contained.original!.path)).toEqual(png)
+  const cropped = await service.generate({
+    prompt: '允许裁切的横屏封面',
+    aspectRatio: '16:9',
+    fit: 'cover',
+  })
+  expect(cropped.images[0]).toMatchObject({
+    width: 512,
+    height: 288,
+    ratio: '16:9',
+  })
+  expect(cropped.warning).toContain('明确授权的中心裁切')
+  expect(await storage.read(cropped.original!.path)).toEqual(png)
+  expect(generate).toHaveBeenCalledTimes(2)
+})
+
+test('用户明确要求原生2K时，不能用本地插值冒充原生2K', async () => {
+  const { service, generate, storage } = fixture()
+  const result = await service.generate({
+    prompt: '高清商品图',
+    resolution: '2K',
+    width: 1440,
+    height: 1440,
+  })
+  expect(generate.mock.lastCall?.[0].size).toBe('2048x2048')
+  expect(result).toMatchObject({
+    modelSize: '512x512',
+    outputSize: '1440x1440',
+    meetsRequirements: false,
+    images: [{ width: 1440, height: 1440 }],
+  })
+  expect(result.warning).toContain('模型原始像素低于明确请求的原生档位')
+  expect(result.warning).toContain('本地插值放大')
+  expect(await storage.read(result.original!.path)).toEqual(png)
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
+test.each([
+  ['470x200', '2.35:1'],
+  ['252x108', '21:9'],
+] as const)(
+  '精确宽幅 %s 识别实际比例 %s，连续改图继承底图而非固定尺寸',
+  async (size, ratio) => {
+    const { service, generate } = fixture()
+    const first = await service.generate({ prompt: '宽幅素材', size })
+    expect(first.aspectRatio).toBe(ratio)
+    expect(first.outputSize).toBe(size)
+    const input = {
+      prompt: '仅修改颜色',
+      images: [
+        {
+          assetId: first.images[0].assetId,
+          versionId: first.images[0].versionId,
+        },
+      ],
+    }
+    const next = await service.edit(input)
+    expect(next.aspectRatio).toBe(ratio)
+    expect(next.outputSize).toBe(size)
+    expect(next.images[0].parentVersionId).toBe(first.images[0].versionId)
+    expect(generate.mock.calls.map(([r]) => r.size)).toEqual([
+      '1424x800',
+      '1424x800',
+    ])
+  },
+)
+
+test('比例校正保存失败只交付原图，不再次调用模型', async () => {
+  const { service, generate, storage } = fixture()
+  const write = storage.write.bind(storage)
+  let writes = 0
+  storage.write = async (path, bytes) => {
+    if (++writes === 2) throw Error('disk full')
+    await write(path, bytes)
+  }
+  const result = await service.generate({ prompt: '横屏', aspectRatio: '16:9' })
+  expect(result).toMatchObject({
+    processingStatus: 'partial',
+    meetsRequirements: false,
+    modelSize: '512x512',
+    outputSize: '512x512',
+    images: [{ width: 512, height: 512 }],
+  })
+  expect(result.warning).toContain('保存失败')
+  expect(await storage.read(result.images[0].path)).toEqual(png)
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
+test('本地放大说明插值且不调用模型', async () => {
+  const { service, generate } = fixture()
+  const initial = (await service.generate({ prompt: '素材' })).images[0]
+  const result = await service.edit({
+    prompt: '本地放大',
+    images: [{ assetId: initial.assetId }],
+    mode: 'resize',
+    width: 1024,
+    height: 1024,
+  })
+  expect(result).toMatchObject({
+    outputSize: '1024x1024',
+    original: { versionId: initial.versionId },
+  })
+  expect(result.warning).toContain('本地插值放大')
+  expect(result.modelSize).toBeUndefined()
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
+test('比例调整在边长预算内保留非裁切主体', () => {
+  expect(
+    resizeTarget(
+      { prompt: '横幅', aspectRatio: '16:9' },
+      { width: 4096, height: 4096 },
+    ),
+  ).toEqual({ width: 4096, height: 2304 })
+  expect(
+    resizeTarget(
+      { prompt: '竖幅', aspectRatio: '9:16' },
+      { width: 4096, height: 4096 },
+    ),
+  ).toEqual({ width: 2304, height: 4096 })
+})
+
+test('生图技能提示词覆盖商业场景、文字核对、参考角色及真实输出', () => {
+  const rules = readFileSync('packages/prompts/image/prompt-rules.md', 'utf8')
+  for (const requirement of [
+    '人像与纪实',
+    '商品与电商',
+    '文章封面与海报',
+    '多参考图编辑',
+    '不能声称文字已经正确',
+    '不编造规格、认证或效果',
+  ])
+    expect(rules).toContain(requirement)
+  const parameters = readFileSync(
+    'packages/prompts/image/parameters.md',
+    'utf8',
+  )
+  for (const requirement of [
+    '免费本地补边',
+    '原生像素不足',
+    '不自动重提付费任务',
+  ])
+    expect(parameters).toContain(requirement)
 })

@@ -1,5 +1,7 @@
 import type {
   ArticleComposeInput,
+  ComposedArticleImage,
+  ArticleComposeResult,
   ImageGenerateInput,
   ImageEditInput,
   AssetVersion,
@@ -19,7 +21,8 @@ interface Template extends ArticleComposeInput {
 type ArticleVersion = AssetVersion & {
   title?: string
   filePath: string
-  images: ArticleComposeInput['images']
+  images: ComposedArticleImage[]
+  standaloneHtmlQuality?: ArticleComposeResult['standaloneHtmlQuality']
 }
 export async function articleTemplate(ctx: ToolContext, id: string) {
   const cached = ctx.articles.get(id) as Template | undefined
@@ -76,6 +79,7 @@ export async function composeVersion(
     filePath: result.articlePath,
     createdAt: new Date().toISOString(),
     images: result.images,
+    standaloneHtmlQuality: result.standaloneHtmlQuality,
   }
   const template = { ...pinned, assetId, versionId, version: 1 }
   const store = ctx.storage.manifests
@@ -97,6 +101,7 @@ export async function composeVersion(
           [
             result.articlePath,
             result.htmlPath,
+            ...(result.standaloneHtmlPath ? [result.standaloneHtmlPath] : []),
             ...result.images.map((i) => i.path),
           ].map(async (path) => ctx.storage.remove(path)),
         )
@@ -288,7 +293,24 @@ export async function getArticle(
     )
       throw new MediaError('IMAGE_INVALID')
   }
+  const standaloneHtmlPath = 'articles/' + id + '/article-preview.html'
+  const standalone: Pick<
+    ArticleComposeResult,
+    'standaloneHtmlPath' | 'standaloneHtmlQuality' | 'warning'
+  > =
+    (await ctx.storage.exists(standaloneHtmlPath)) &&
+    entry.standaloneHtmlQuality
+      ? {
+          standaloneHtmlPath,
+          standaloneHtmlQuality: entry.standaloneHtmlQuality,
+          ...(entry.standaloneHtmlQuality === 'lightweight'
+            ? { warning: '独立 HTML 使用部分轻量图片，完整原图仍在文章目录。' }
+            : {}),
+        }
+      : {}
   return {
+    ...standalone,
+    images: entry.images,
     articleId: id,
     assetId: state.assetId,
     versionId: id,

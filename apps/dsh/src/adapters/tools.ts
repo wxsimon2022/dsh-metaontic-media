@@ -1,5 +1,6 @@
 import {
   describeTools,
+  articleDisplayBlocks,
   presentResult,
   type ToolRegistry,
 } from '@metaontic/media-tools'
@@ -36,12 +37,15 @@ export function toolAdapter(
             const all =
               payload?.attachments ??
               (payload?.attachment ? [payload.attachment] : [])
+            const imageBlocks = all.map((attachment) => ({
+              type: 'image' as const,
+              attachment,
+            }))
             return [
               { type: 'text', text: JSON.stringify(value) },
-              ...all.map((attachment) => ({
-                type: 'image' as const,
-                attachment,
-              })),
+              ...(value.success
+                ? (articleDisplayBlocks(value.data, imageBlocks) ?? imageBlocks)
+                : imageBlocks),
             ] as const
           },
         },
@@ -54,10 +58,10 @@ export function toolAdapter(
             result,
             storage,
             attachments
-              ? async (data, image) => {
+              ? async (data, image, mimeType) => {
                   const { attachmentId } = await attachments.saveImage({
                     data,
-                    mediaType: image.mimeType,
+                    mediaType: mimeType,
                     name: image.versionId,
                   })
                   if (!attachmentId) throw Error()

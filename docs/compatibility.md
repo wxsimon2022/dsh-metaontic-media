@@ -40,7 +40,7 @@ DSH 原生注册和 WorkBuddy Connector 所用 MCP 共用 image_generate、image
 
 图片参数由公共 Core 解析。DSH 预设、WorkBuddy 图片创作与智能配图技能共享自然语言规则。MCP 保持单次 count=1，扩展 purpose，支持本地按比例调整和 maxBytes 压缩。DSH 和 MCP 使用 Mock 验证压缩文件与实测大小，参数冲突在计费前拦截。场景意图识别、询问时机和费用授权依赖宿主模型，静态规则检查无法证明真实对话行为。
 
-MCP 图片协议沿用已发布 image_generate 的 prompt、aspectRatio、count、purpose。三端共用 Zod Schema，支持 auto、21:9、resolution、width/height 以及模型编辑的公网 HTTPS 直链。计费通道保持 n=1。真实 stdio Client 核验工具枚举、字段描述、旧参数、宽高冲突、实测大小及连续编辑。模型 API、DNS 和第三方图片下载测试使用 Mock。
+MCP 图片协议沿用已发布 image_generate 的 prompt、aspectRatio、count、purpose。三端共用 Zod Schema，支持 auto、21:9、resolution、width/height 以及模型编辑的公网 HTTPS 直链。计费通道保持 n=1。真实 stdio Client 核验工具枚举、字段描述、旧参数、宽高冲突、实测大小及连续编辑。 模拟渠道返回错误比例时，两端实际归档均使用公共本地校正规则，独立保留原图；比例校正失败不重提。明确原生 1K/2K 像素不足标记未达要求，本地放大说明原生与实际输出的区别。测试覆盖默认补边、授权裁切、宽幅继承和失败保留原图；未改变工具名称或输入契约。模型 API、DNS 和第三方图片下载测试使用 Mock。
 
 ## 公共媒体协议兼容
 
@@ -67,3 +67,13 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 本地双端验证保持离线候选 MCP 构建。正式 Connector 读取 npm 实际版本并核对 integrity、隔离 npx 启动、initialize、tools/list 和无付费调用；独立修订清单分别记录 Connector 和 MCP 版本。新增注册表模拟测试覆盖最新版本解析、精确覆盖、网络/摘要失败及版本不一致的成功打包配置。MCP/DSH 运行时及 Expert 依赖标识不变。正式 npm 联网打包与 WorkBuddy 真实宿主安装需在发版时验证。
 
 WorkBuddy 正式 Connector 按自身版本交付到 `releases/{version}/workbuddy/connector/`，与同版本 Expert 并列。交付副本与验收修订逐字节一致，保留历史修订。DSH 和 MCP 包、协议及启动参数不变。
+
+## 图片异步任务及分阶段交付
+
+DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增量工具；保留二十项已有工具、参数及同步兼容路径。异步模型请求仅提交一次，查询每次最多 40 秒 SDK 预算，工作区本地记录渠道任务句柄和完成参数，不保存提示词、参考图字节或原始凭证。按 taskId 查询并在成功后保存图片；返回任务受理状态不是生成成功。预览阶段原生 1K，最长边 768px 本地文件，保留模型原图；高清阶段复用已确认预览，同一预览只允许一个高清任务，先确认构图，再明确确认 2K 费用。轻量传输预览不改变素材。真实 WorkBuddy 内联显示和渠道异步耗时需宿主实测。若进程在取件持锁阶段被强制结束，暂不自动抢占遗留锁，避免重复写入版本；查询状态未知不得重复计费提交。
+
+## 整篇图文预览与独立 HTML
+
+复用 article_compose、article_get、article_restore、article_image_replace；不新增工具或修改现有输入契约。两端共享 slot 到真实图片附件的映射，图文结果第一个文本块仍为原 JSON，其后按正文阅读顺序返回文本和已成功预览的图片；失败、超限或宿主不支持的预览不挪动其他图片位置。仍限制传输预览数量和字节数。新增可选 standaloneHtmlPath、standaloneHtmlQuality 字段，原 Markdown 和相对引用 HTML 保留。独立 article-preview.html 内嵌已保存的真实图片，原图合计 32 MiB 以内使用原始字节，超出时尝试轻量化且明确提示；无法生成独立文件时保留原目录和警告。Base64 只写入本地 HTML，不进入结构化工具结果。文章读取与恢复返回已绑定的图片及存在的独立文件，旧版本无此文件时保持兼容。
+
+整篇图文任务先确定封面及正文插槽和获准预览数量，全部任务取件到终态才组装预览；确认整篇后再单独确认 2K 费用。高清升级使用成功的已确认预览任务和逐槽替换，保持文章版本历史，未升级或失败保留预览。归档验证真实图片字节、独立 HTML、插槽顺序、双端内容块与失败回退；宿主自然语言确认、WorkBuddy 聊天内联渲染及本地文件交付仍须真实客户端验证。

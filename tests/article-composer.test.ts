@@ -114,12 +114,56 @@ test('按文章标记顺序组装封面及三张正文图，来源完成顺序�
   expect([
     ...html.matchAll(/<figure><img src="(images\/[^\"]+)/g),
   ]).toHaveLength(4)
+  expect(result.standaloneHtmlQuality).toBe('original')
+  expect(result.standaloneHtmlPath).toMatch(/article-preview\.html$/)
+  const standalone = new TextDecoder().decode(
+    files.get(result.standaloneHtmlPath!)!,
+  )
+  const embedded = [
+    ...standalone.matchAll(/<img src="data:image\/png;base64,([^"]+)"/g),
+  ]
+  expect(embedded).toHaveLength(4)
+  expect(standalone).not.toContain('src="images/')
+  expect(standalone.indexOf(embedded[0]![0])).toBeLessThan(
+    standalone.indexOf('民勤的风'),
+  )
+  expect(standalone.indexOf('田间蜜瓜')).toBeLessThan(
+    standalone.indexOf('二、水从田间流过'),
+  )
+  for (const match of embedded)
+    expect(Buffer.from(match[1]!, 'base64').equals(Buffer.from(png))).toBe(true)
   for (const image of result.images) {
-    expect(files.get(image.path)).toEqual(png)
     expect(files.has(image.path)).toBe(true)
+    // 字节级比较仍核验完整内容，不对大 Uint8Array 逐属性深比较。
+    expect(
+      Buffer.compare(Buffer.from(files.get(image.path)!), Buffer.from(png)),
+    ).toBe(0)
   }
 })
 
+test('独立 HTML 写入失败仍交付原图文文件，不伪造预览路径', async () => {
+  const source = generated('cover', 'images/source.png')
+  const { storage, files } = memoryStorage({ [source.path]: png })
+  const write = storage.write
+  storage.write = async (path, bytes) => {
+    if (path.endsWith('article-preview.html')) throw Error('no space')
+    return write(path, bytes)
+  }
+  const result = await composeArticle(
+    {
+      markdown: '# 标题\r\n\r\n<!-- media:cover -->\r\n\r\n正文',
+      images: [images[0]!],
+    },
+    storage,
+    () => source,
+  )
+  expect(result.markdown).toContain('![民勤蜜瓜绿洲封面](images/cover.png)')
+  expect(result.markdown).not.toContain('<!-- media:')
+  expect(result.standaloneHtmlPath).toBeUndefined()
+  expect(result.warning).toContain('独立 HTML 无法生成')
+  expect(files.has(result.htmlPath)).toBe(true)
+  expect(files.has(result.images[0]!.path)).toBe(true)
+})
 test('纯文字文章保存并渲染，不要求生成图片', async () => {
   const { storage, files } = memoryStorage()
   const result = await composeArticle(

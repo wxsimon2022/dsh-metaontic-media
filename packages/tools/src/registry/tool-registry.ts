@@ -56,7 +56,11 @@ export class ToolRegistry {
       if (!tool) throw new MediaError('TOOL_NOT_FOUND')
       const parsed = tool.inputSchema.safeParse(input)
       if (!parsed.success) throw new MediaError('INVALID_ARGUMENT')
-      if (name === 'image_generate' || name === 'image_edit') {
+      if (
+        name === 'image_generate' ||
+        name === 'image_edit' ||
+        name === 'image_task_submit'
+      ) {
         const key = JSON.stringify([name, parsed.data])
         if (this.#pending.has(key)) throw new MediaError('IMAGE_BUSY')
         this.#pending.add(key)
@@ -70,7 +74,8 @@ export class ToolRegistry {
           name === 'article_compose' ||
           name === 'article_image_replace' ||
           name === 'image_edit' ||
-          name === 'image_generate') &&
+          name === 'image_generate' ||
+          name === 'image_task_submit') &&
         JSON.stringify(parsed.data).includes(secret)
       )
         throw new MediaError('INVALID_ARGUMENT')

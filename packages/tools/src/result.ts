@@ -4,7 +4,8 @@ import type {
   StorageProvider,
   ToolResult,
 } from '@metaontic/media-contracts'
-import { sanitize } from '@metaontic/media-shared'
+import { imagePreview } from '@metaontic/media-core'
+import { imageLimits, sanitize } from '@metaontic/media-shared'
 
 const publicImage = new Set(
   'model modelName modelSource assetId versionId parentVersionId operation mediaType id rootId parentId version createdAt ratio format hasAlpha fileSize bytes width height mimeType'.split(
@@ -52,7 +53,7 @@ function project(value: unknown): unknown {
         if (/path$/i.test(key))
           return (
             typeof v === 'string' &&
-            /^(?:articles\/[a-f0-9-]+\/article\.(md|html)|[\w-]+\.(png|jpg|webp))$/.test(
+            /^(?:articles\/[a-f0-9-]+\/(?:article\.(md|html)|article-preview\.html)|[\w-]+\.(png|jpg|webp))$/.test(
               v,
             )
           )
@@ -64,15 +65,24 @@ function project(value: unknown): unknown {
       ]),
   )
 }
-export const previewLimits = { count: 4, bytes: 8 * 1024 * 1024 } as const
+export const previewLimits = {
+  count: 4,
+  bytes: 8 * 1024 * 1024,
+  imageBytes: 1024 * 1024,
+} as const
 
 export async function presentResult<T>(
   result: ToolResult,
   storage?: StorageProvider,
-  preview?: (bytes: Uint8Array, image: ImageAsset) => Promise<T>,
+  preview?: (
+    bytes: Uint8Array,
+    image: ImageAsset,
+    mimeType: string,
+  ) => Promise<T>,
 ) {
   const output = project(result) as ToolResult
   const previews: T[] = []
+  const articlePreviewSlots: string[] = []
   if (
     result.success &&
     output.success &&
@@ -94,22 +104,45 @@ export async function presentResult<T>(
         i >= previewLimits.count ||
         !Number.isSafeInteger(image.fileSize) ||
         image.fileSize <= 0 ||
-        image.fileSize > remaining
+        image.fileSize > imageLimits.referenceBytes ||
+        remaining <= 0
       ) {
         warnings.add('部分预览超出数量或大小限制。')
         continue
       }
-      remaining -= image.fileSize
       try {
         const data = storage.readPreview
           ? await storage.readPreview(image.path, image.fileSize)
           : await storage.read(image.path)
         if (!data || data.length !== image.fileSize) throw Error()
-        previews.push(await preview(data, image))
+        const budget = Math.min(remaining, previewLimits.imageBytes)
+        let display = { bytes: data, mimeType: image.mimeType }
+        if (data.length > budget) {
+          try {
+            display = await imagePreview(data, budget)
+          } catch (error) {
+            // 现有 WebP 解析仅校验文件头，无法重编码；保留旧预算内的合法预览。
+            if (image.mimeType !== 'image/webp' || data.length > remaining)
+              throw error
+            warnings.add(
+              '第' + (i + 1) + '张 WebP 无法缩小预览，已保留原格式。',
+            )
+          }
+        }
+        previews.push(await preview(display.bytes, image, display.mimeType))
+        if ('slot' in image && typeof image.slot === 'string')
+          articlePreviewSlots.push(image.slot)
+        remaining -= display.bytes.length
+        if (display.bytes !== data)
+          warnings.add(
+            '第' + (i + 1) + '张已提供轻量预览，成品原始文件和尺寸不变。',
+          )
       } catch {
         warnings.add('第' + (i + 1) + '张图片预览不可用。')
       }
     }
+    if ('articleId' in result.data && 'markdown' in result.data)
+      Object.assign(output.data as object, { articlePreviewSlots })
     if (warnings.size) {
       const body = output.data as { warning?: string }
       body.warning = [
@@ -123,22 +156,75 @@ export async function presentResult<T>(
   }
   return { output, previews }
 }
+// 保留第一个 JSON 文本块作为既有协议；文章额外按正文顺序交付文本与已返回的附件。
+// slot 只关联真正生成的预览，某张读取失败不能导致后续图片错位。
+export function articleDisplayBlocks<T>(
+  data: unknown,
+  previews: T[],
+): (T | { type: 'text'; text: string })[] | undefined {
+  if (!data || typeof data !== 'object') return
+  const article = data as {
+    articleId?: string
+    markdown?: string
+    images?: { slot: string; relativePath: string; alt: string }[]
+    articlePreviewSlots?: string[]
+  }
+  if (
+    !article.articleId ||
+    typeof article.markdown !== 'string' ||
+    !Array.isArray(article.images) ||
+    !Array.isArray(article.articlePreviewSlots)
+  )
+    return
+  const ordered: (T | { type: 'text'; text: string })[] = []
+  let textLines: string[] = []
+  const flush = () => {
+    const text = textLines.join('\n').trim()
+    if (text) ordered.push({ type: 'text', text })
+    textLines = []
+  }
+  for (const line of article.markdown.split('\n')) {
+    const match =
+      /^!\[([^\]]*)\]\(images\/([a-z0-9-]+\.(?:png|jpg|webp))\)$/.exec(line)
+    const image =
+      match && article.images.find((i) => i.relativePath === match[2])
+    if (!image) {
+      textLines.push(line)
+      continue
+    }
+    flush()
+    const index = article.articlePreviewSlots.indexOf(image.slot)
+    if (index >= 0 && previews[index]) ordered.push(previews[index]!)
+    else
+      ordered.push({
+        type: 'text',
+        text: '图片：' + image.alt + '（请在完整图文文件中查看）',
+      })
+  }
+  flush()
+  return ordered
+}
 export async function mcpResult(result: ToolResult, storage: StorageProvider) {
   const { output, previews } = await presentResult(
     result,
     storage,
-    async (data, image) => ({
+    async (data, _image, mimeType) => ({
       type: 'image' as const,
       data: Buffer.from(data).toString('base64'),
-      mimeType: image.mimeType,
+      mimeType,
     }),
   )
   return {
     isError: !output.success,
     structuredContent: { ...output },
-    content: [{ type: 'text', text: JSON.stringify(output) }, ...previews] as [
+    content: [
+      { type: 'text', text: JSON.stringify(output) },
+      ...(output.success
+        ? (articleDisplayBlocks(output.data, previews) ?? previews)
+        : previews),
+    ] as [
       { type: 'text'; text: string },
-      ...typeof previews,
+      ...((typeof previews)[number] | { type: 'text'; text: string })[],
     ],
   }
 }
