@@ -15,6 +15,7 @@ import { basename, join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
 import { artifactPaths, writeOnce } from './paths.mjs'
 import { renderConnectorConfig } from '../build/connector-config.mjs'
+import { connectorVersions } from '../build/connector.mjs'
 
 const [, , action, platform] = process.argv
 if (action === 'publish') {
@@ -26,7 +27,30 @@ if (action === 'publish') {
 assert(['pack', 'verify'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
-const dist = resolve(dsh ? 'dist/dsh' : 'dist/workbuddy/connector')
+const dist = resolve(
+  dsh
+    ? 'dist/dsh'
+    : (process.env.MEDIA_CONNECTOR_DIST ?? 'dist/workbuddy/connector'),
+)
+const isolatedConnector = !dsh && Boolean(process.env.MEDIA_CONNECTOR_DIST)
+if (isolatedConnector)
+  assert(
+    process.env.MEDIA_CONNECTOR_VERSION &&
+      process.env.MEDIA_CONNECTOR_MCP_VERSION &&
+      process.env.MEDIA_CONNECTOR_ARTIFACT &&
+      process.env.MEDIA_CONNECTOR_VERIFY_ARTIFACT,
+    '正式 Connector 独立打包必须显式传入版本及归档路径',
+  )
+const versions = dsh
+  ? undefined
+  : connectorVersions(
+      isolatedConnector
+        ? {
+            connectorVersion: process.env.MEDIA_CONNECTOR_VERSION,
+            mcpVersion: process.env.MEDIA_CONNECTOR_MCP_VERSION,
+          }
+        : undefined,
+    )
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
   : basename(artifactPaths.connector)
@@ -91,31 +115,24 @@ function checkDist() {
   } else {
     const meta = JSON.parse(read('connector-meta.json'))
     assert(
-      meta.version === pkg.version &&
+      meta.version === versions.connectorVersion &&
         meta.name === 'MetaOntic AI' &&
         meta.name_zh === 'MetaOntic AI' &&
         meta.name_en === 'MetaOntic AI' &&
-        meta.description_zh ===
-          '为 AI 智能体提供图片生成、文章配图及视觉素材创作能力，支持通过自然语言创建封面、插画、产品宣传图等内容。' &&
-        meta.description_en ===
-          'AI-powered image generation and visual content creation for AI agents, supporting article illustrations, cover design, product visuals and creative artwork.' &&
-        JSON.stringify(meta.examples_zh) ===
-          JSON.stringify([
-            '帮我生成一张具有电影质感的自然风景图片。',
-            '根据文章内容生成封面和正文配图。',
-            '为我的产品设计一张简约高级的宣传海报。',
-          ]) &&
-        JSON.stringify(meta.examples_en) ===
-          JSON.stringify([
-            'Generate a cinematic natural landscape image.',
-            'Create a cover image and illustrations based on an article.',
-            'Design a minimalist premium promotional poster for my product.',
-          ]) &&
         meta.type === 'mcp' &&
         meta.auth_mode === 'token' &&
         meta.source === 'metaontic-ai' &&
         meta.minWorkbuddyVersion === '5.0.0',
     )
+    // 展示内容只维护源码中的官方元数据，避免修改文案后校验仍引用旧文案。
+    assert.deepEqual(meta, {
+      ...JSON.parse(
+        readFileSync('apps/workbuddy/connector/connector-meta.json', 'utf8'),
+      ),
+      version: versions.connectorVersion,
+    })
+    assert(meta.description_zh?.trim() && meta.description_en?.trim())
+    assert(meta.examples_zh?.length && meta.examples_en?.length)
     const icon = readFileSync(join(dist, 'icon.png'))
     assert(
       icon.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
@@ -143,7 +160,7 @@ function checkDist() {
     assert.deepEqual(config.mcpServers['metaontic-ai'], {
       type: 'stdio',
       command: 'npx',
-      args: ['-y', `metaontic-media-mcp@${pkg.version}`],
+      args: ['-y', `metaontic-media-mcp@${versions.mcpVersion}`],
       timeout: 60000,
       runtime: { type: 'node', version: '22' },
       env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
@@ -237,7 +254,7 @@ function verify() {
     const expected = JSON.parse(
       renderConnectorConfig(
         readFileSync('apps/workbuddy/connector/mcp.json', 'utf8'),
-        pkg.version,
+        versions.mcpVersion,
       ),
     )
     const actual = JSON.parse(readFileSync(join(temp, 'mcp.json'), 'utf8'))

@@ -75,8 +75,8 @@ test('统一专家品牌配置供 WorkBuddy 使用，名称按 Unicode 码点符
     validateExpertNameLength(copywriterBrand.displayName.zh),
   ).not.toThrow()
   expect(copywriterBrand.profession).toEqual({
-    zh: 'AI自媒体创作专家',
-    en: 'AI Content Creator',
+    zh: 'MetaOntic自媒体助手',
+    en: 'AI Media Creator',
   })
   expect(copywriterBrand.slogan).toBe('一个人，也能拥有自己的创作团队。')
 })

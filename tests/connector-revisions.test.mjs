@@ -22,7 +22,7 @@ test('按修订号倒序，排除损坏、未验收及错误版本的 ZIP', () =
       const config = readFileSync(
         'apps/workbuddy/connector/mcp.json',
         'utf8',
-      ).replace('{{VERSION}}', n === 11 ? '1.0.8' : '1.0.7')
+      ).replace('{{MCP_VERSION}}', n === 11 ? '1.0.8' : '1.2.3')
       writeFileSync(join(dir, 'mcp.json'), config)
       writeFileSync(
         join(dir, 'connector-meta.json'),
@@ -50,7 +50,14 @@ test('按修订号倒序，排除损坏、未验收及错误版本的 ZIP', () =
         JSON.stringify({
           connectorRevision: rev,
           productVersion: '1.0.7',
-          mcpDependencyVersion: '1.0.7',
+          connectorVersion: '1.0.7',
+          file: 'metaontic-ai-connector-1.0.7-' + rev + '.zip',
+          size: readFileSync(zip).length,
+          sha512: createHash('sha512').update(readFileSync(zip)).digest('hex'),
+          mcpIntegrity:
+            'sha512-' + createHash('sha512').update('fixture').digest('base64'),
+          mcpRegistry: 'https://registry.npmjs.org/',
+          mcpDependencyVersion: '1.2.3',
           sha256,
           npmRemoteVerified: true,
           protocolVerified: n !== 4,
@@ -58,8 +65,12 @@ test('按修订号倒序，排除损坏、未验收及错误版本的 ZIP', () =
       )
       if (n === 10) writeFileSync(zip, 'broken')
     }
-    const rows = revisionReport(root, '1.0.7')
+    const rows = revisionReport(join(root, 'workbuddy/revisions'), '1.0.7')
     expect(rows.map((r) => r.revision)).toEqual(['r11', 'r10', 'r4', 'r2'])
+    expect(rows.find((r) => r.verified)).toMatchObject({
+      connectorVersion: '1.0.7',
+      mcpDependencyVersion: '1.2.3',
+    })
     expect(rows.filter((r) => r.verified).map((r) => r.revision)).toEqual([
       'r2',
     ])

@@ -3,7 +3,10 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { renderConnectorConfig } from '../build/connector-config.mjs'
+import {
+  assertReleaseVersion,
+  renderConnectorConfig,
+} from '../build/connector-config.mjs'
 
 export function revisionNumbers(dir) {
   if (!existsSync(dir)) return []
@@ -13,7 +16,17 @@ export function revisionNumbers(dir) {
     .sort((a, b) => b - a)
 }
 
-export function checkConnector(file, version) {
+export function connectorRevisionsDir(version) {
+  return join(
+    'releases',
+    'workbuddy',
+    'connector',
+    assertReleaseVersion(version),
+    'revisions',
+  )
+}
+
+export function checkConnector(file, version, mcpVersion) {
   assert(lstatSync(file).isFile())
   const unzip = (...args) => execFileSync('unzip', args, { encoding: 'utf8' })
   assert.deepEqual(unzip('-Z1', file).trim().split('\n').sort(), [
@@ -27,12 +40,11 @@ export function checkConnector(file, version) {
   assert.equal(meta.version, version)
   assert.equal(meta.source, 'metaontic-ai')
   const config = unzip('-p', file, 'mcp.json')
-  assert(!config.includes('{{VERSION}}'))
-  renderConnectorConfig(config, version)
+  assert(!config.includes('{{'))
+  renderConnectorConfig(config, mcpVersion)
 }
 
-export function revisionReport(dir, version) {
-  const base = join(dir, 'workbuddy', 'revisions')
+export function revisionReport(base, version) {
   return revisionNumbers(base).map((n) => {
     const revision = 'r' + n
     const folder = join(base, revision)
@@ -43,7 +55,6 @@ export function revisionReport(dir, version) {
       )
       assert(
         record.productVersion === version &&
-          record.mcpDependencyVersion === version &&
           record.connectorRevision === revision,
       )
       const file = join(
@@ -56,11 +67,30 @@ export function revisionReport(dir, version) {
         createHash('sha256').update(bytes).digest('hex'),
         record.sha256,
       )
-      checkConnector(file, version)
+      if (record.connectorVersion !== undefined) {
+        assert.equal(record.connectorVersion, version)
+        assert.equal(
+          record.file,
+          `metaontic-ai-connector-${version}-${revision}.zip`,
+        )
+        assert.equal(record.size, bytes.length)
+        assert.equal(
+          createHash('sha512').update(bytes).digest('hex'),
+          record.sha512,
+        )
+        assert.match(record.mcpIntegrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
+        assert.equal(record.mcpRegistry, 'https://registry.npmjs.org/')
+      } else {
+        // 旧修订格式在解耦前只能使用同版本 MCP。
+        assert.equal(record.mcpDependencyVersion, version)
+      }
+      checkConnector(file, version, record.mcpDependencyVersion)
       const verified =
         record.npmRemoteVerified === true && record.protocolVerified === true
       return {
         revision,
+        connectorVersion: version,
+        mcpDependencyVersion: record.mcpDependencyVersion,
         file,
         verified,
         status: verified ? '验收通过，市场状态未确认' : '仅本地验收',

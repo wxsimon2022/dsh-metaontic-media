@@ -131,7 +131,7 @@ set -eu
 case "$1" in
  -v) echo 10.20.0 ;;
  verify:source) echo tests >> releases/calls ;;
- pack:workbuddy:connector) node mock-build.mjs pack:connector ;;
+ pack:workbuddy:connector:local) node mock-build.mjs pack:connector ;;
  pack:mcp|pack:dsh|pack:all)
  echo build >> releases/calls
  node mock-build.mjs "$1" ;;
@@ -175,9 +175,8 @@ esac`,
         put('releases/resume', 'ok')
         expect(() => cli(target)).toThrow(/核准/)
         const manifest = JSON.parse(read(dir + 'manifest.json'))
-        expect(Object.keys(manifest.artifacts)).toEqual(
-          keys.includes('mcp') ? [...keys, 'connector'] : keys,
-        )
+        expect(Object.keys(manifest.artifacts)).toEqual(keys)
+        expect(manifest.mcpDependencyVersion).toBeNull()
         if (keys.includes('mcp'))
           expect(() =>
             call(process.execPath, 'scripts/release/delivery.mjs'),
@@ -199,12 +198,14 @@ esac`,
         cli('resume')
         const state = JSON.parse(read(dir + 'release-status.json'))
         expect(state.complete).toBe(true)
-        expect(existsSync(path(dir + 'workbuddy'))).toBe(keys.includes('mcp'))
+        expect(existsSync(path(dir + 'workbuddy'))).toBe(false)
         if (keys.includes('mcp')) {
-          expect(read('releases/calls')).toContain('verify:workbuddy:connector')
-          expect(
+          expect(read('releases/calls')).not.toContain(
+            'verify:workbuddy:connector',
+          )
+          expect(() =>
             call(process.execPath, 'scripts/release/delivery.mjs'),
-          ).toContain(manifest.artifacts.connector.relativePath)
+          ).toThrow(/尚未完成正式 Connector 验收/)
         }
         for (const k of keys) {
           const name =

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { renderConnectorConfig } from '../scripts/build/connector-config.mjs'
 
-const template = `{"mcpServers":{"metaontic-ai":{"type":"stdio","command":"npx","args":["-y","metaontic-media-mcp@{{VERSION}}"],"timeout":60000,"runtime":{"type":"node","version":"22"},"env":{"METAONTIC_API_KEY":"\u0024{METAONTIC_API_KEY}"}}}}`
+const template = `{"mcpServers":{"metaontic-ai":{"type":"stdio","command":"npx","args":["-y","metaontic-media-mcp@{{MCP_VERSION}}"],"timeout":60000,"runtime":{"type":"node","version":"22"},"env":{"METAONTIC_API_KEY":"\u0024{METAONTIC_API_KEY}"}}}}`
 
 describe('Connector MCP 精确版本配置', () => {
   it('渲染精确版本并保留环境变量占位符', () => {
     const value = renderConnectorConfig(template, '1.0.7')
     expect(value).toContain('metaontic-media-mcp@1.0.7')
     expect(value).toContain('${METAONTIC_API_KEY}')
-    expect(value).not.toContain('{{VERSION}}')
+    expect(value).not.toContain('{{MCP_VERSION}}')
   })
   it.each(['latest', 'next', '1.0', '1.*', '^1.0.7', '~1.0.7', '1.0.7-beta'])(
     '拒绝非正式精确版本 %s',
@@ -23,7 +23,7 @@ describe('Connector MCP 精确版本配置', () => {
           env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
           runtime: { version: '22', type: 'node' },
           timeout: 60000,
-          args: ['-y', 'metaontic-media-mcp@{{VERSION}}'],
+          args: ['-y', 'metaontic-media-mcp@{{MCP_VERSION}}'],
           command: 'npx',
           type: 'stdio',
         },

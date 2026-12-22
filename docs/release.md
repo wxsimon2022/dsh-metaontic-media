@@ -8,11 +8,11 @@
 2. 加载 nvm，执行 `nvm use 22`，确认 Node.js 22.x、pnpm 10.20.0。
 3. 执行 `pnpm install --frozen-lockfile`、相关测试和构建。
 4. 日常构建/打包不递增版本；完整验收执行 `pnpm verify`。
-5. 所有历史发布归档位于 `releases/{version}/`，`pnpm clean` 永远不删除它们。
+5. 历史工程归档位于 `releases/{version}/`，正式 Connector 独立位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，`pnpm clean` 永远不删除它们。
 
 ## 命令与授权边界
 
-所有命令均从仓库根目录执行。下列九个入口支持 --dry-run。预览不会执行上传、写入版本、创建提交或标签，也不能替代联网预检。status 和 verify 是只读命令。
+所有命令均从仓库根目录执行。下列发布入口支持 --dry-run（只读 status 和 verify 除外）。预览不会执行上传、写入版本、创建提交或标签，也不能替代联网预检。status 和 verify 是只读命令。
 
 | 命令                         | 行为                                                                                                        |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -23,7 +23,7 @@
 | pnpm release:build           | 无任务时按当前版本打包。有任务时完成准备或复用封存归档                                                      |
 | pnpm release:verify          | 复核版本、文件大小与校验和。--remote 加查官方 npm                                                           |
 | pnpm release:npm             | 核查归档和 Git，创建本地版本提交，发布 MCP，验收远程包与精确版本 npx，再发布和验证 DSH                      |
-| pnpm release:tag             | 两个包验收成功后创建本地标签并输出人工交付路径                                                              |
+| pnpm release:tag             | 两个包验收成功后创建本地标签并提示独立 Connector 打包和 Expert 交付路径                                     |
 | pnpm release:resume          | 沿用失败前的目标阶段继续。不会把仅准备任务扩展成发布                                                        |
 | pnpm release                 | 在一次任务中执行准备、版本提交、两个 npm 包的发布和验收、本地标签及人工交付提示                             |
 
@@ -49,18 +49,18 @@ dry-run 只读，不递增版本、不写清单、不打包、不发布。获准
 ```sh
 pnpm build:mcp && pnpm pack:mcp && pnpm verify:mcp
 pnpm build:dsh && pnpm pack:dsh && pnpm verify:dsh
-pnpm build:workbuddy:connector && pnpm pack:workbuddy:connector && pnpm verify:workbuddy:connector
+pnpm build:workbuddy:connector && pnpm pack:workbuddy:connector:local && pnpm verify:workbuddy:connector
 pnpm build:workbuddy:expert && pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
 ```
 
-完整本地包集合使用 `pnpm pack:all`；WorkBuddy 只用 `pnpm pack:workbuddy` 生成两个 ZIP。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
+完整本地包集合使用 `pnpm pack:all`；WorkBuddy 使用 `pnpm pack:workbuddy` 生成两个本地 ZIP，其中 Connector 为离线候选，不能直接提审。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
 
 ## 归档与断点
 
 每个 releases/{version}/ 目录至少包含以下内容。
 
 - npm/ 保存验收通过的两个 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
-- workbuddy/connector/ 和 workbuddy/expert/ 各有一个 ZIP。Connector 使用 npx -y --prefer-online metaontic-media-mcp@latest，保留密钥变量。Expert 内有三个 Skill，依赖 metaontic-ai。
+- workbuddy/connector/ 和 workbuddy/expert/ 各有一个 ZIP。其中 Connector 仅为本地候选，锁定当前本地 MCP 版本并保留密钥变量，不能直接提审。Expert 内有三个 Skill，依赖 metaontic-ai。
 - manifest.json 记录产品及依赖版本、构建时间、Node、pnpm、Git、文件大小及摘要。准备时记录来源提交，提交成功时绑定正式提交。gitTag 是预期标签，是否已创建以 release-status.json 和 Git 为准。release-manifest.json 为旧工具保留。
 - checksums.sha256 可在版本目录用 shasum -a 256 -c checksums.sha256 复核。CHANGELOG.md 从最近已合并版本标签之后的 Git 标题生成，没有标签时读取全部提交，按六类输出。正式准备前应先核对提交标题，封存后不要手改日志。
 - release-status.json 记录 pending、running、success、failed、skipped。每次更新使用同目录暂存与重命名。发布锁 releases/.publish-lock 保存主机、PID 和令牌。异常中断后先执行 pnpm release:status 和 pnpm release:resume --dry-run。确认后运行 pnpm release:resume，只接管本机已退出进程的锁。旧版遗留 .release-in-progress.json 时停止，须先人工核对历史归档与远程状态。
@@ -84,8 +84,17 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 ## WorkBuddy 提审顺序
 
-1. 先确认 Connector 引用的 MCP 版本已在目标 npm 源可下载，并通过本地 tgz npx 协议验证。
-2. Connector ZIP：`releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip`。确认连接器 `metaontic-ai` 已上架后提交。
+1. 先发布 MCP 并完成 npm 稳定版本验收。独立 MCP 发布不打包 Connector、DSH 或 Expert。
+2. 正式打包 Connector，指定连接器自身版本（例如 2.0.1）：
+
+   ```sh
+   pnpm release:connector --version 2.0.1 --dry-run
+   pnpm release:connector --version 2.0.1
+   pnpm release:delivery --version 2.0.1
+   ```
+
+   默认读取官方 npm latest 实际版本；`--mcp-version X.Y.Z` 可指定已发布精确版本。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再以隔离缓存 npx 启动并验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest。正式 ZIP 独立保存于 `releases/workbuddy/connector/2.0.1/revisions/rN/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
+
 3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。
 4. 本地 ZIP 打包成功不代表审核通过或市场已发布。审核状态须人工更新到 release manifest。
 
@@ -119,7 +128,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - 只发生一次统一版本递增；恢复流程没有再次 bump。
 - `pnpm verify` 通过，四个归档均有 SHA-512 和验证记录。
 - MCP/DSH 包无 workspace 依赖、凭证和本机绝对路径。
-- Connector 跟随已验收的 latest，Expert 依赖 Connector source。
+- 正式 Connector 构建时解析 npm latest，ZIP 锁定实际精确版本，Expert 依赖 Connector source。
 - 归档 Git commit、文件哈希和 release manifest 一致。
 
 ## 发布后清单
@@ -133,13 +142,13 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ## MCP 文档验收
 
 - npm 展示内容来自 `apps/mcp/README.md`。工具或启动方式变更时同步检查 `docs/mcp/`、客户端示例和 WorkBuddy 专家说明。保留中文「能力」表，每项工具占一行，首列用行内代码写工具名。
-- 通用示例不写死包版本，不记录 latest 数字快照或临时未发布结论。需要锁定版本时先查询官方源，再将确认的完整版本写入客户端。正式 Connector 使用 @latest。
+- 通用示例不写死包版本，不记录 latest 数字快照或临时未发布结论。需要锁定版本时先查询官方源，再将确认的完整版本写入客户端。正式 Connector 不使用 @latest。
 - 发布前运行 `pnpm verify`，核对源码与构建 README、包内能力表和 stdio 实测工具清单。人工检查参数、权限、费用和中英文说明。已发布版本的归档不可覆盖，同版本开发验证使用隔离副本。
 - 发布后核对官方版本、integrity、下载包 SHA-512，并比对 registry 的 readme 和 tgz 中的 README。若有差异，记录状态并排查，禁止重复发布同一版本。
 
 ## 独立发布与回滚
 
-先用 `pnpm release:mcp --dry-run` 预览。获得授权后运行 `pnpm release:mcp`，核准 MCP SHA-512，流程以 next 发布候选，核对官方精确版本下载摘要及隔离 npx 协议后才提升 latest 并回读。候选阶段失败保留原 latest。提升请求结果不确定时先回读标签。使用 `pnpm release:resume` 续发，沿用版本和归档。仅 MCP 业务变化无需重发 DSH 或提交 ZIP。修改启动参数、凭证表单、图标或元数据时重提 Connector。修改专家提示、内置技能或依赖时重提 Expert。
+先用 `pnpm release:mcp --dry-run` 预览。获得授权后运行 `pnpm release:mcp`，核准 MCP SHA-512，流程以 next 发布候选，核对官方精确版本下载摘要及隔离 npx 协议后才提升 latest 并回读。候选阶段失败保留原 latest。提升请求结果不确定时先回读标签。使用 `pnpm release:resume` 续发，沿用版本和归档。仅 MCP 业务变化无需重发 DSH 或 Expert。旧 Connector 不自动升级；希望用户端使用新的 MCP 时，单独打包并重提 Connector。修改启动参数、凭证表单、图标或元数据时同样重提 Connector。修改专家提示、内置技能或依赖时重提 Expert。
 
 使用 `pnpm release:mcp:rollback --version 1.0.6 --dry-run` 核对历史稳定归档、摘要、当前和目标标签。用隔离副本确认旧版可读取当前偏好、素材与文章索引；未经确认禁止回退。授权后设置 MEDIA_ROLLBACK_APPROVED_SHA512 为目标摘要，执行 `pnpm release:mcp:rollback --version 1.0.6 --data-compatible`。只切换 latest 并回读，不删除版本或更改用户文件。所有跟随该标签的客户端下次启动可能运行较低版本，已有进程需重启。
 

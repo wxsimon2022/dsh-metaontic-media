@@ -1,5 +1,5 @@
-import { revisionReport } from './revisions.mjs'
-import { existsSync } from 'node:fs'
+import { connectorRevisionsDir, revisionReport } from './revisions.mjs'
+import { existsSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
 import { readReleaseManifest } from './manifest.mjs'
@@ -89,5 +89,16 @@ for (const row of history()) {
   }
 }
 
-const revisions = revisionReport(releaseDir, projectVersion)
-if (revisions.length) console.table(revisions)
+const legacy = revisionReport(
+  releaseDir + '/workbuddy/revisions',
+  projectVersion,
+)
+if (legacy.length) console.table(legacy)
+const connectorRoot = 'releases/workbuddy/connector'
+if (existsSync(connectorRoot))
+  for (const version of readdirSync(connectorRoot).filter((v) =>
+    /^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)$/.test(v),
+  )) {
+    const revisions = revisionReport(connectorRevisionsDir(version), version)
+    if (revisions.length) console.table(revisions)
+  }
