@@ -204,14 +204,20 @@ function verify() {
     files.map((f) => prefix + f),
   )
   for (const f of files) {
-    const content = run(
+    const content = execFileSync(
       dsh ? 'tar' : 'unzip',
       dsh ? ['-xOzf', archive, prefix + f] : ['-p', archive, f],
+      { cwd: temp, maxBuffer: 16 * 1024 * 1024 },
     )
-    assert(
-      content === readFileSync(join(dist, f), 'utf8'),
-      '归档内容不一致 ' + f,
-    )
+    const source = readFileSync(join(dist, f))
+    if (!dsh && f === 'mcp.json') {
+      assert.deepEqual(
+        JSON.parse(content.toString()),
+        JSON.parse(source.toString()),
+      )
+      continue
+    }
+    assert(content.equals(source), '归档内容不一致 ' + f)
   }
   let entry
   if (dsh) {

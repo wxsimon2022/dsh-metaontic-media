@@ -92,6 +92,9 @@ export class AssetRepository<T extends AssetVersion> {
       invalid()
     return state
   }
+  async hasVersion(id: string, versionId: string) {
+    return (await this.load(id)).versions.some((v) => v.versionId === versionId)
+  }
   async get(id: string) {
     const state = await this.load(id)
     if (!state.revision) invalid()

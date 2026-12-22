@@ -362,6 +362,7 @@ export class ImageService {
     )
       return {
         ...result,
+        meetsRequirements: false,
         warning: '无法在本地尺寸限制内保留底图比例，已保留模型原图。',
       }
     if (width === original.width && height === original.height) {
@@ -375,6 +376,7 @@ export class ImageService {
       )
         return {
           ...result,
+          meetsRequirements: false,
           warning:
             '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
         }
@@ -406,6 +408,7 @@ export class ImageService {
       return {
         ...result,
         images: [raw],
+        meetsRequirements: false,
         warning: '未达到目标尺寸，仅交付模型原图。请勿自动重新生成。',
       }
     }

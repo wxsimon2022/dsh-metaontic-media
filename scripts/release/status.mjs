@@ -1,3 +1,4 @@
+import { revisionReport } from './revisions.mjs'
 import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
@@ -87,3 +88,6 @@ for (const row of history()) {
     }
   }
 }
+
+const revisions = revisionReport(releaseDir, projectVersion)
+if (revisions.length) console.table(revisions)
