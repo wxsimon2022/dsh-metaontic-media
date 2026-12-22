@@ -8,7 +8,7 @@ import {
 } from '@metaontic/media-tools'
 import { createConfig, errorCodes } from '@metaontic/media-shared'
 import { memoryStorage } from '../../apps/dsh/src/adapters/storage-adapter'
-test('十六项公开工具描述、输入契约、返回字段和错误码', async () => {
+test('二十项公开工具描述、输入契约、返回字段和错误码', async () => {
   const baseline = JSON.parse(
     readFileSync('docs/mcp/tool-contract.json', 'utf8'),
   )
@@ -101,6 +101,18 @@ test('十六项公开工具描述、输入契约、返回字段和错误码', as
     await check('article_history', { articleId })
     await check('article_get', { articleId })
     await check('article_restore', { articleId, versionId: articleId })
+    await check('media_history_favorite', {
+      assetId,
+      favorite: true,
+      label: '民勤',
+    })
+    await check('media_history_get', { assetId })
+    expect(
+      await check('media_history_search', { query: '民勤' }),
+    ).toMatchObject({ total: 1 })
+    expect(await check('media_history_list', { favorite: true })).toMatchObject(
+      { total: 1 },
+    )
   } finally {
     await app.dispose()
   }

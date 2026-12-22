@@ -5,6 +5,7 @@ export function manifestStorage(
   root: string,
   scope: string,
   ops: {
+    readdir?(path: string): Promise<string[]>
     join(...parts: string[]): string
     mkdir(
       path: string,
@@ -55,6 +56,23 @@ export function manifestStorage(
     }
   }
   return {
+    async listIds() {
+      if (!ops.readdir) throw Error('Listing unavailable')
+      const folder = ops.join(root, 'assets', scope)
+      try {
+        if (
+          (await ops.realpath(folder)) !==
+          ops.join(await ops.realpath(root), 'assets', scope)
+        )
+          throw Error('invalid scope')
+        return (await ops.readdir(folder)).filter((id) =>
+          /^[a-f0-9-]{36}$/.test(id),
+        )
+      } catch (error) {
+        if ((error as { code?: string }).code === 'ENOENT') return []
+        throw error
+      }
+    },
     imagePath: (name) => ops.join(root, 'images', name),
     async read(id, revision) {
       const path = ops.join(directory(id), filename(revision))

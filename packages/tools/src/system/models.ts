@@ -7,6 +7,10 @@ import {
 } from '@metaontic/media-core'
 import { modelName } from '../image/schema.js'
 const list = z.strictObject({
+  checkAvailability: z
+    .boolean()
+    .optional()
+    .describe('仅用户要求核实账户时传 true。只请求模型列表，不验证付费调用。'),
   type: z
     .enum(['image', 'video', 'text'])
     .optional()
@@ -27,11 +31,36 @@ export const modelTools = [
   {
     name: 'media_model_list',
     description:
-      '免费查询本地支持的模型、操作、适配能力和默认模型。不联网，账户可见性未验证，不代表账户权限。',
+      '免费查询本地支持的模型、操作、适配能力和默认模型。默认离线；指定 checkAvailability 时查询账户可见性，不能证明调用权限。',
     inputSchema: list,
-    execute(input, ctx) {
-      const { type, operation } = list.parse(input)
-      return listModels(ctx.preferences, type, operation)
+    async execute(input, ctx) {
+      const { type, operation, checkAvailability } = list.parse(input)
+      const local = await listModels(ctx.preferences, type, operation)
+      if (!checkAvailability) return local
+      const result = ctx.config.configured
+        ? await ctx.testConnection?.().catch(() => undefined)
+        : undefined
+      const ids =
+        result?.success && Array.isArray(result.models)
+          ? new Set(result.models)
+          : undefined
+      return {
+        ...local,
+        availabilityStatus: ids
+          ? 'checked'
+          : !ctx.config.configured
+            ? 'CONFIG_MISSING'
+            : (result?.code ?? 'SERVICE_UNAVAILABLE'),
+        models: local.models.map((m) => ({
+          ...m,
+          accountVisibility: !ids
+            ? 'unverified'
+            : ids.has(m.id)
+              ? 'visible'
+              : 'not_listed',
+          invocationVerified: false,
+        })),
+      }
     },
   },
   {

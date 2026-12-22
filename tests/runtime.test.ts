@@ -120,6 +120,10 @@ test('注册、异步执行、查询与注销', async () => {
     'media_model_list',
     'media_preferences_get',
     'media_preferences_set',
+    'media_history_list',
+    'media_history_search',
+    'media_history_get',
+    'media_history_favorite',
     'echo',
   ])
   expect(() => tools.register(tool)).toThrow(
@@ -178,7 +182,7 @@ test('双端共享工具，未配置仍可检查，释放后拒绝执行', async
       configured: true,
       status: 'ready',
       runtimeStatus: 'ready',
-      toolCount: 16,
+      toolCount: 20,
       toolContractVersion: 2,
       latestVersion: null,
       updateAvailable: null,
@@ -195,7 +199,7 @@ test('双端共享工具，未配置仍可检查，释放后拒绝执行', async
       configured: false,
       status: 'unconfigured',
       runtimeStatus: 'unconfigured',
-      toolCount: 16,
+      toolCount: 20,
       toolContractVersion: 2,
       latestVersion: null,
       updateAvailable: null,

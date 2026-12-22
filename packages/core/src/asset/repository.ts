@@ -6,6 +6,8 @@ import type {
 import { MediaError } from '@metaontic/media-shared'
 
 interface Manifest<T> extends Asset {
+  favorite?: boolean
+  label?: string
   revision: number
   versions: T[]
 }
@@ -13,6 +15,8 @@ interface Change<T> {
   type?: Asset['type']
   currentVersionId: string
   updatedAt: string
+  favorite?: boolean
+  label?: string
   entry?: T
 }
 function invalid(): never {
@@ -67,6 +71,8 @@ export class AssetRepository<T extends AssetVersion> {
           invalid()
         state.versions.push(change.entry)
       }
+      if (typeof change.favorite === 'boolean') state.favorite = change.favorite
+      if (typeof change.label === 'string') state.label = change.label
       state.currentVersionId = change.currentVersionId
       state.updatedAt = change.updatedAt
       state.createdAt ||= change.updatedAt
@@ -100,9 +106,23 @@ export class AssetRepository<T extends AssetVersion> {
     if (!state.revision) invalid()
     return state
   }
-  async update(id: string, target: string, entry?: T) {
+  async update(
+    id: string,
+    target: string,
+    entry?: T,
+    bookmark?: { favorite: boolean; label?: string },
+  ) {
     for (;;) {
       const state = await this.load(id)
+      if (bookmark) {
+        if (!state.revision) invalid()
+        target = state.currentVersionId
+        if (
+          !!state.favorite === bookmark.favorite &&
+          (bookmark.label === undefined || state.label === bookmark.label)
+        )
+          return
+      }
       const parent = entry ? entry.parentVersionId : target
       if (
         parent
@@ -114,7 +134,8 @@ export class AssetRepository<T extends AssetVersion> {
       const change: Change<T> = {
         type: this.type,
         currentVersionId: target,
-        updatedAt: new Date().toISOString(),
+        ...bookmark,
+        updatedAt: bookmark ? state.updatedAt : new Date().toISOString(),
         entry,
       }
       if (

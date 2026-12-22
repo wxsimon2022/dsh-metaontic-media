@@ -24,6 +24,7 @@ export interface AssetVersion {
   createdAt: string
 }
 export interface ManifestStorage {
+  listIds?(): Promise<string[]>
   read(id: string, revision?: number): Promise<string | undefined>
   commit(id: string, revision: number, data: string): Promise<boolean>
   snapshot(id: string, data: string): Promise<void>
