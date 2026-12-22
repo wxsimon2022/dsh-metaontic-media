@@ -1,7 +1,7 @@
 {
   "name": "metaontic-creator",
   "version": "{{VERSION}}",
-  "description": "An AI content creation expert for social media creators and marketers.",
+  "description": "An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management.",
   "author": { "name": "MetaOntic", "email": "metaonticai@bileego.com" },
   "agents": ["./agents/copywriter.md"],
   "skills": [
@@ -19,12 +19,12 @@
     "en": "MetaOntic AI"
   },
   "profession": {
-    "zh": "AI自媒体创作专家",
-    "en": "AI Content Creator"
+    "zh": "MetaOntic自媒体助手",
+    "en": "AI Media Creator"
   },
   "displayDescription": {
-    "zh": "专为自媒体创作者打造，支持公众号文章、小红书笔记、产品软文、图片生成与智能配图，让内容创作更轻松。",
-    "en": "An AI content creation assistant for bloggers, social media creators and marketers. Create articles, social media posts, promotional content and illustrated stories with ease."
+    "zh": "集文章创作、图片生成、连续改图、智能配图、图文排版与作品管理于一体的 AI 创作助手。",
+    "en": "An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management."
   },
   "avatar": "avatars/expert.png",
   "categoryId": "06-ContentCreative",
