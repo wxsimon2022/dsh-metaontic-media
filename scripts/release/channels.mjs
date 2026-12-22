@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readFileSync, existsSync } from 'node:fs'
+import { setTimeout as delay } from 'node:timers/promises'
 import { names, registry, output, run, permission, remote } from './check.mjs'
 import { locked, pending, read, save } from './journal.mjs'
 import { verifyRemote } from './registry.mjs'
@@ -19,12 +20,17 @@ const record = 'releases/.channels.json'
 export function channelHistory() {
   return existsSync(record) ? read(record) : []
 }
-export function moveLatest(key, version, previous, action) {
+export async function moveLatest(key, version, previous, action) {
   const name = names[key]
   const before = tags(name).latest
   assert([previous, version].includes(before), 'latest 已变化，停止更新')
   if (before !== version)
     run('npm', 'dist-tag', 'add', name + '@' + version, 'latest', flag)
+  // npm 元数据传播存在延迟，轮询确认标签，避免把已成功提升误判为失败。
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (tags(name).latest === version) break
+    await delay(5000)
+  }
   assert.equal(tags(name).latest, version, 'latest 未确认，核实后续发')
   save(record, [
     ...channelHistory(),
@@ -56,7 +62,7 @@ export async function promote(key, dir, state) {
     item.sha512,
     '提升前请重新核准 ' + approval,
   )
-  moveLatest(key, version, before.latest, 'promote')
+  await moveLatest(key, version, before.latest, 'promote')
   Object.assign(item, {
     stableVersion: version,
     promotedAt: new Date().toISOString(),
@@ -129,7 +135,7 @@ export async function rollback(args) {
       (await remote(names[key], version))?.dist?.integrity,
       item.integrity,
     )
-    moveLatest(key, version, current, 'rollback')
+    await moveLatest(key, version, current, 'rollback')
   })
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

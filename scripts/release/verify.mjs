@@ -12,9 +12,13 @@ const state = existsSync(stateFile) ? read(stateFile) : undefined
 const targets = state?.artifactTargets ?? state?.targets
 for (const [key, path] of Object.entries(artifactPaths)) {
   if (targets && !targets.includes(key)) continue
+  const record = manifest.artifacts[key]
+  if (!existsSync(path) && record?.buildStatus === 'pending') {
+    console.log(`${key}: pending（npm 发布后由 release:connector 生成）`)
+    continue
+  }
   assert(existsSync(path), `缺少产物 ${path}`)
   const digest = createHash('sha512').update(readFileSync(path)).digest()
-  const record = manifest.artifacts[key]
   assert.equal(
     digest.toString('hex'),
     record.sha512,

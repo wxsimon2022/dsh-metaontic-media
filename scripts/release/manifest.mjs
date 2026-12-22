@@ -58,7 +58,9 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
       const relativePath = path.slice(releaseDir.length + 1)
       const record = prior?.artifacts?.[key]
       const workbuddy = key === 'connector' || key === 'expert'
-      if (!exists)
+      if (!exists) {
+        // 正式 Connector 只能在 npm 发布后由 release:connector 生成，准备阶段先占位。
+        const pendingConnector = key === 'connector'
         return [
           key,
           {
@@ -68,8 +70,8 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
             fileSize: 0,
             sha512: null,
             integrity: null,
-            buildStatus: 'missing',
-            verifyStatus: 'not-run',
+            buildStatus: pendingConnector ? 'pending' : 'missing',
+            verifyStatus: pendingConnector ? 'pending' : 'not-run',
             publishStatus: 'not-published',
             registryStatus: 'not-checked',
             mirrorStatus: 'not-requested',
@@ -77,6 +79,7 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
             errorMessage: null,
           },
         ]
+      }
       const digest = sha512(path)
       return [
         key,
@@ -120,9 +123,8 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
   return {
     version: projectVersion,
     projectVersion,
-    // 此清单仅记录本地候选 Connector；正式 Connector 使用独立修订清单。
-    mcpDependencyVersion:
-      artifacts.connector.buildStatus === 'success' ? projectVersion : null,
+    // 正式 Connector 与 MCP 同版本锁定，发布后由 release:connector 补齐摘要。
+    mcpDependencyVersion: artifacts.connector ? projectVersion : null,
     gitCommit: prior?.gitCommit ?? currentCommit(),
     gitDirty: workingTreeDirty(),
     createdAt: prior?.createdAt ?? now,

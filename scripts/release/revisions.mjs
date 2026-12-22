@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  copyFileSync,
   mkdirSync,
   renameSync,
   rmSync,
-  writeFileSync,
   existsSync,
   lstatSync,
   readFileSync,
@@ -16,6 +16,8 @@ import {
   assertReleaseVersion,
   renderConnectorConfig,
 } from '../build/connector-config.mjs'
+import { atomic } from './journal.mjs'
+import { sums } from './archive.mjs'
 
 export function revisionNumbers(dir) {
   if (!existsSync(dir)) return []
@@ -120,19 +122,148 @@ export function connectorDeliveryPath(version, root = 'releases') {
   )
 }
 
-// 在发布锁内更新交付副本，修订目录始终保留原始 ZIP 和校验记录。
+export function connectorDeliveryDir(version, root = 'releases') {
+  return join(root, assertReleaseVersion(version), 'workbuddy', 'connector')
+}
+
+export function connectorManifestPath(version, root = 'releases') {
+  return join(connectorDeliveryDir(version, root), 'manifest.json')
+}
+
+// 新规范只在 releases/{version}/workbuddy/connector/ 保留提审版 ZIP、清单和校验和。
+export function writeConnectorDelivery({ version, zip, manifest, root = 'releases' }) {
+  const dir = connectorDeliveryDir(version, root)
+  const output = connectorDeliveryPath(version, root)
+  assert.equal(manifest.file, 'metaontic-ai-connector-' + version + '.zip')
+  checkConnector(zip, version, manifest.mcpDependencyVersion)
+  mkdirSync(dir, { recursive: true })
+  if (existsSync(output)) {
+    assert(
+      readFileSync(output).equals(readFileSync(zip)),
+      '拒绝覆盖已有提审 Connector 归档，请递增 Connector 版本',
+    )
+  } else {
+    const temp = output + '.tmp-' + process.pid
+    try {
+      copyFileSync(zip, temp)
+      renameSync(temp, output)
+    } finally {
+      rmSync(temp, { force: true })
+    }
+  }
+  atomic(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
+  atomic(
+    join(dir, 'checksums.sha256'),
+    manifest.sha256 + '  ' + manifest.file + '\n',
+  )
+  return output
+}
+
+export function readConnectorDelivery(version, root = 'releases') {
+  const dir = connectorDeliveryDir(version, root)
+  const file = connectorDeliveryPath(version, root)
+  const manifestFile = connectorManifestPath(version, root)
+  if (!existsSync(file) || !existsSync(manifestFile)) return null
+  try {
+    const record = JSON.parse(readFileSync(manifestFile, 'utf8'))
+    assert.equal(record.connectorVersion, version)
+    assert.equal(record.file, 'metaontic-ai-connector-' + version + '.zip')
+    const bytes = readFileSync(file)
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), record.sha256)
+    assert.equal(createHash('sha512').update(bytes).digest('hex'), record.sha512)
+    assert.equal(record.size, bytes.length)
+    assert.match(record.mcpIntegrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
+    assert.equal(record.mcpRegistry, 'https://registry.npmjs.org/')
+    assert.equal(
+      readFileSync(join(dir, 'checksums.sha256'), 'utf8'),
+      record.sha256 + '  ' + record.file + '\n',
+    )
+    checkConnector(file, version, record.mcpDependencyVersion)
+    const verified =
+      record.npmRemoteVerified === true && record.protocolVerified === true
+    return {
+      connectorVersion: version,
+      mcpDependencyVersion: record.mcpDependencyVersion,
+      file,
+      verified,
+      status: verified ? '验收通过，市场状态未确认' : '仅本地验收',
+      record,
+    }
+  } catch {
+    return {
+      connectorVersion: version,
+      mcpDependencyVersion: null,
+      file,
+      verified: false,
+      status: '产物不完整或校验失败',
+      record: null,
+    }
+  }
+}
+
+// 把正式提审版同步进版本归档清单，保持单目录、四产物和校验和一致。
+export function recordConnectorInRelease(version, manifest, root = 'releases') {
+  const dir = join(root, version)
+  const legacyFile = join(dir, 'release-manifest.json')
+  if (!existsSync(legacyFile)) return
+  const legacy = JSON.parse(readFileSync(legacyFile, 'utf8'))
+  const digest = Buffer.from(manifest.sha512, 'hex').toString('base64')
+  const artifact = {
+    artifactName: manifest.file,
+    artifactType: 'connector',
+    relativePath: 'workbuddy/connector/' + manifest.file,
+    fileSize: manifest.size,
+    sha256: manifest.sha256,
+    sha512: manifest.sha512,
+    integrity: 'sha512-' + digest,
+    buildStatus: 'success',
+    verifyStatus: 'passed',
+    publishStatus: 'not-published',
+    registryStatus: 'not-checked',
+    mirrorStatus: 'not-requested',
+    reviewStatus: 'not-submitted',
+    errorMessage: null,
+    mcpDependencyVersion: manifest.mcpDependencyVersion,
+    mcpIntegrity: manifest.mcpIntegrity,
+    mcpRegistry: manifest.mcpRegistry,
+    npmRemoteVerified: manifest.npmRemoteVerified,
+    protocolVerified: manifest.protocolVerified,
+    sourceCommit: manifest.sourceCommit,
+  }
+  legacy.artifacts.connector = artifact
+  legacy.mcpDependencyVersion = manifest.mcpDependencyVersion
+  legacy.updatedAt = new Date().toISOString()
+  atomic(legacyFile, JSON.stringify(legacy, null, 2) + '\n')
+  const sealedFile = join(dir, 'manifest.json')
+  if (!existsSync(sealedFile)) return
+  const sealed = JSON.parse(readFileSync(sealedFile, 'utf8'))
+  sealed.artifacts.connector = { ...artifact }
+  sealed.mcpDependencyVersion = manifest.mcpDependencyVersion
+  atomic(sealedFile, JSON.stringify(sealed, null, 2) + '\n')
+  const checksums = sums(sealed)
+  atomic(join(dir, 'checksums.sha256'), checksums)
+  const statusFile = join(dir, 'release-status.json')
+  if (existsSync(statusFile)) {
+    const state = JSON.parse(readFileSync(statusFile, 'utf8'))
+    state.checksum = createHash('sha256').update(checksums).digest('hex')
+    state.updatedAt = new Date().toISOString()
+    atomic(statusFile, JSON.stringify(state, null, 2) + '\n')
+  }
+}
+
+// 兼容历史归档：旧版本修订目录只读保留，新版本直接使用单目录提审版。
 export function syncConnectorDelivery(version, root = 'releases') {
-  const base = connectorRevisionsDir(version, root)
-  const latest = revisionReport(base, version)[0]
-  assert(latest?.verified, '最新 Connector 修订未通过验收')
+  const current = readConnectorDelivery(version, root)
+  if (current?.verified) return current.file
+  const legacy = revisionReport(connectorRevisionsDir(version, root), version)[0]
+  assert(legacy?.verified, '尚未完成正式 Connector 验收')
   const output = connectorDeliveryPath(version, root)
   mkdirSync(dirname(output), { recursive: true })
-  const temp = output + '.tmp-' + process.pid
-  try {
-    writeFileSync(temp, readFileSync(latest.file), { flag: 'wx' })
-    renameSync(temp, output)
-  } finally {
-    rmSync(temp, { force: true })
-  }
+  if (!existsSync(output)) copyFileSync(legacy.file, output)
+  else
+    assert(
+      readFileSync(output).equals(readFileSync(legacy.file)),
+      '交付副本与验收修订不一致',
+    )
   return output
 }

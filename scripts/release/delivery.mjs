@@ -4,6 +4,7 @@ import {
   connectorDeliveryPath,
   syncConnectorDelivery,
   connectorRevisionsDir,
+  readConnectorDelivery,
   revisionReport,
 } from './revisions.mjs'
 import assert from 'node:assert/strict'
@@ -29,7 +30,9 @@ if (
   )
   const version = args[1] ?? readProject().pkg.version
   if (sync) await locked(false, async () => syncConnectorDelivery(version))
+  const currentDelivery = readConnectorDelivery(version)
   const revisions = [
+    ...(currentDelivery ? [currentDelivery] : []),
     ...revisionReport(connectorRevisionsDir(version), version),
     ...revisionReport(
       join('releases', version, 'workbuddy', 'revisions'),
@@ -44,11 +47,11 @@ if (
       version,
   )
   const output = connectorDeliveryPath(version)
-  const current =
+  const matches =
     existsSync(output) &&
     readFileSync(output).equals(readFileSync(recommended.file))
   console.log(
     '推荐提交已锁定 npm 版本的修订包（市场状态需另行确认）',
-    resolve(current ? output : recommended.file),
+    resolve(matches ? output : recommended.file),
   )
 }

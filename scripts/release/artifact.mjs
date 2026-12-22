@@ -13,7 +13,11 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
-import { artifactPaths, writeOnce } from './paths.mjs'
+import {
+  artifactPaths,
+  candidateConnectorPath,
+  writeOnce,
+} from './paths.mjs'
 import { renderConnectorConfig } from '../build/connector-config.mjs'
 import { connectorVersions } from '../build/connector.mjs'
 
@@ -54,7 +58,7 @@ const versions = dsh
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
   : basename(artifactPaths.connector)
-const artifact = dsh ? artifactPaths.dsh : artifactPaths.connector
+const artifact = dsh ? artifactPaths.dsh : candidateConnectorPath
 const requestedArtifact = process.env.MEDIA_CONNECTOR_ARTIFACT
 const verifyArtifact = process.env.MEDIA_CONNECTOR_VERIFY_ARTIFACT
 const outputArtifact =
@@ -201,7 +205,9 @@ function pack() {
   } else {
     run('zip', ['-X', '-q', join(temp, filename), ...files], dist)
   }
-  writeOnce(join(temp, filename), outputArtifact)
+  writeOnce(join(temp, filename), outputArtifact, {
+    sealed: dsh || isolatedConnector,
+  })
   console.log(outputArtifact, sha(outputArtifact))
 }
 

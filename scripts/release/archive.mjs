@@ -38,8 +38,9 @@ export function scan(file) {
     '产物可能包含敏感信息 ' + file,
   )
 }
-function sums(manifest) {
+export function sums(manifest) {
   return Object.values(manifest.artifacts)
+    .filter((r) => r.sha256)
     .map((r) => r.sha256 + '  ' + r.relativePath + '\n')
     .join('')
 }
@@ -82,6 +83,7 @@ export function seal(dir, state) {
   }
   mkdirSync(join(dir, 'npm'), { recursive: true })
   for (const [k, r] of Object.entries(manifest.artifacts)) {
+    if (k === 'connector' && r.buildStatus === 'pending') continue
     assert.equal(r.verifyStatus, 'passed')
     const source = join(dir, r.relativePath)
     assertArtifactIntegrity(r, readFileSync(source))
@@ -125,6 +127,7 @@ export function validate(dir, state) {
   )
   for (const k of targets) {
     const r = manifest.artifacts[k]
+    if (k === 'connector' && r.buildStatus === 'pending') continue
     const file = join(dir, r.relativePath)
     assert(lstatSync(file).isFile())
     assert.equal(r.fileSize, lstatSync(file).size)

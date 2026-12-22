@@ -18,7 +18,7 @@ export const artifactPaths = {
   connector: join(
     releaseDir,
     'workbuddy/connector',
-    `metaontic-ai-${projectVersion}.zip`,
+    `metaontic-ai-connector-${projectVersion}.zip`,
   ),
   expert: join(
     releaseDir,
@@ -26,8 +26,18 @@ export const artifactPaths = {
     `metaontic-creator-${projectVersion}.zip`,
   ),
 }
+// 离线候选仅用于本地验收，不进入 releases 归档目录。
+export const candidateConnectorPath = join(
+  root,
+  'dist/workbuddy/connector-candidate',
+  `metaontic-ai-connector-${projectVersion}.zip`,
+)
 
-export function writeOnce(source, destination, { published = false } = {}) {
+export function writeOnce(
+  source,
+  destination,
+  { published = false, sealed = true } = {},
+) {
   mkdirSync(resolve(destination, '..'), { recursive: true })
   if (existsSync(destination)) {
     const incoming = readFileSync(source)
@@ -35,9 +45,9 @@ export function writeOnce(source, destination, { published = false } = {}) {
 
     const manifestPath = join(releaseDir, 'release-manifest.json')
     if (published) throw new Error(`拒绝覆盖已发布归档：${destination}`)
-    if (existsSync(join(releaseDir, 'manifest.json')))
+    if (sealed && existsSync(join(releaseDir, 'manifest.json')))
       throw Error('拒绝覆盖已封存归档 ' + destination)
-    if (existsSync(manifestPath)) {
+    if (sealed && existsSync(manifestPath)) {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
       const record = Object.values(manifest.artifacts ?? {}).find(
         (item) => join(releaseDir, item.relativePath) === destination,

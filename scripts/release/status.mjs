@@ -17,7 +17,11 @@ const rows = Object.entries(artifactPaths).map(([key, path]) => {
   const item = manifest?.artifacts?.[key]
   return {
     artifact: item?.artifactName ?? path.split('/').at(-1),
-    local: existsSync(path) ? 'present' : 'missing',
+    local: existsSync(path)
+      ? 'present'
+      : item?.buildStatus === 'pending'
+        ? 'pending'
+        : 'missing',
     verified: item?.verifyStatus ?? 'unknown',
     npm:
       item?.publishStatus ??
