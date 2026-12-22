@@ -49,3 +49,7 @@ export * from './article/versions.js'
 
 export * from './image/models.js'
 export * from './asset/history.js'
+
+export * from './image/tasks.js'
+
+export { imagePreview } from './image/resize.js'

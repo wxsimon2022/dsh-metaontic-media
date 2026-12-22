@@ -162,3 +162,7 @@ shared/src/constants/models.ts 集中维护图片适配能力。原生尺寸按�
 contracts/src/media/models.ts 定义 ImageModelDefinition、PreferencesProvider 和 ModelSelection。shared/src/constants/models.ts 维护唯一注册表。core/src/image/models.ts 按本次明确指定、已保存偏好、系统默认的顺序选择。名称按全半角、大小写和空格归一后精确匹配，歧义、失效或操作不兼容时停止。超宽幅先映射原生比例，再校验型号及档位。SDK 使用已解析的完整 ID，旧 SDK 直调仍支持原有配置入口。生成与编辑写入实际提交的型号和来源，本地操作不虚构模型。
 
 DSH 复用原 JSON 全局设置槽，工具写入和页面保存共享写入保护。imageModelExplicit 区分明确选择系统同款和未设置，旧配置中的非默认型号继续生效。独立 MCP 与实际 Connector 使用系统用户主目录下的 .metaontic-media/preferences.json，格式为 schemaVersion 1 和 imageModel。该文件只管理一个字段，进程间同目录独占创建临时文件、刷新后原子重命名，最后一次提交生效。未知格式拒绝覆盖。各系统用户需使用独立主目录，同一主目录的不同凭证不隔离偏好。
+
+## 图片任务异步交付
+
+原 image_generate / image_edit 保持同步兼容，SDK 内共用 submit/query 渠道请求。新增 image_task_submit / image_task_get 按公共注册表同时暴露，优先用于专家和 Agent。提交返回本地 UUID，查询只读取同一上游任务，待成功后才获取 artifacts、校验文件、持久化素材版本和返回 images。SDK 两段独立请求的预算均为 40 秒，旧同步路径保持原 300 秒总预算。任务记录存储于 image-tasks/<taskId>/，不向模型暴露渠道句柄、账户摘要或存储绝对路径；查询检查提交账户指纹。完成记录供重连时复用，同一预览只允许提交一次高清阶段，存储独占写约束取件并发；状态未知、锁遗留不得自动重复提交。预览阶段按 1K 渠道原生档出图，再免费本地生成最长边 768px 预览成品，高清阶段确认构图和费用后按 2K 走参考编辑，沿用同一模型和已批准预览。传输层对超大图片生成独立轻量预览而不改动原文件；未显示可按固定素材版本取回。

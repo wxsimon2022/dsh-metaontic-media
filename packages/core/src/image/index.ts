@@ -12,6 +12,8 @@ import type {
   ImageGenerateResult,
   StorageProvider,
   PreferencesProvider,
+  ImageRequest,
+  ModelSelection,
 } from '@metaontic/media-contracts'
 import { MediaError, imageProfile, imageLimits } from '@metaontic/media-shared'
 
@@ -55,6 +57,19 @@ async function digest(data: Uint8Array) {
   return Buffer.from(
     await crypto.subtle.digest('SHA-256', new Uint8Array(data)),
   ).toString('hex')
+}
+// The completion plan contains no prompt, reference bytes or authorization data.
+export interface ImageCompletion {
+  input: Pick<
+    ImageGenerateInput,
+    'size' | 'aspectRatio' | 'quality' | 'resolution' | 'fit'
+  >
+  selected: ModelSelection
+  purpose: NonNullable<ImageGenerateInput['purpose']>
+  aspectRatio: ImageGenerateResult['aspectRatio']
+  size: string
+  target?: { width: number; height: number }
+  parent?: ImageAsset
 }
 export class ImageService {
   private versions: ImageVersions
@@ -303,11 +318,32 @@ export class ImageService {
     await this.versions.append(asset, await digest(bytes))
     return asset
   }
-  private async create(
+  private async create(input: ImageGenerateInput, refs: ImageReference[]) {
+    const { request, completion } = await this.prepare(input, refs)
+    const bytes = await this.client!.generate(request)
+    return this.complete(bytes, completion)
+  }
+  async prepareTask(input: ImageGenerateInput | ImageEditInput) {
+    if (input.replace) throw new MediaError('INVALID_ARGUMENT')
+    if ('images' in input) {
+      if (
+        (input.mode && input.mode !== 'edit') ||
+        input.maxBytes ||
+        !input.images.length ||
+        input.images.length > imageProfile.maxReferences
+      )
+        throw new MediaError('INVALID_ARGUMENT')
+    }
+    return this.prepare(
+      normalizeInput(input),
+      'images' in input ? input.images : [],
+    )
+  }
+  private async prepare(
     input: ImageGenerateInput,
     refs: ImageReference[],
-  ): Promise<ImageGenerateResult> {
-    const { prompt, fit = 'contain' } = input
+  ): Promise<{ request: ImageRequest; completion: ImageCompletion }> {
+    const { prompt } = input
     explicitSize(input)
     const { entry, selected } = await resolveImageModel(
       this.preferences,
@@ -338,13 +374,38 @@ export class ImageService {
       output: target,
     } = resolveParameters(input, parent)
     checkImageSize(entry, native, input.quality === 'high' ? '2K' : '1K', size)
-    const bytes = await this.client.generate({
-      model: selected.model,
-      prompt,
-      size,
-      count: 1,
-      ...(parent ? { references } : {}),
-    })
+    return {
+      request: {
+        model: selected.model,
+        prompt,
+        size,
+        count: 1,
+        ...(parent ? { references } : {}),
+      },
+      completion: {
+        input: {
+          size: input.size,
+          aspectRatio: input.aspectRatio,
+          quality: input.quality,
+          resolution: input.resolution,
+          fit: input.fit,
+        },
+        selected,
+        purpose,
+        aspectRatio,
+        size,
+        target,
+        parent,
+      },
+    }
+  }
+  async complete(
+    bytes: Uint8Array,
+    completion: ImageCompletion,
+  ): Promise<ImageGenerateResult> {
+    const { input, selected, purpose, aspectRatio, size, target, parent } =
+      completion
+    const fit = input.fit ?? 'contain'
     const meta = imageMetadata(bytes)
     if (meta.extension !== 'webp') await validatePixels(bytes)
     const original = meta
@@ -420,7 +481,7 @@ export class ImageService {
     if (ratioMismatch) {
       try {
         // 已完成一次计费生成。仅使用无计费的本地等比处理校正比例。
-        dimensions = resizeTarget({ prompt, aspectRatio, fit }, original)
+        dimensions = resizeTarget({ prompt: '', aspectRatio, fit }, original)
       } catch {
         return retainOriginal(
           '未能在本地尺寸限制内校正比例，已保留模型原图，请勿自动重新生成。',

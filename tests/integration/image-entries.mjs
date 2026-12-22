@@ -485,6 +485,31 @@ try {
   } finally {
     await Promise.all(peers.map((c) => c.close()))
   }
+  // Published MCP candidate can collect the same task across separate calls.
+  const task = await call(client, 'image_task_submit', {
+    stage: 'preview',
+    input: { prompt: '异步取件' },
+  })
+  assert.equal(task.status, 'running')
+  assert.equal(
+    (await call(client, 'image_task_get', { taskId: task.taskId })).status,
+    'running',
+  )
+  const done = await client.callTool({
+    name: 'image_task_get',
+    arguments: { taskId: task.taskId },
+  })
+  assert.equal(done.isError, false)
+  assert.equal(done.structuredContent.data.status, 'succeeded')
+  assert.equal(done.structuredContent.data.outputSize, '768x768')
+  assert.equal(done.content.filter((x) => x.type === 'image').length, 1)
+  const preview = done.structuredContent.data.images[0]
+  assert.equal(
+    (await call(client, 'image_task_get', { taskId: task.taskId })).images[0]
+      .versionId,
+    preview.versionId,
+  )
+  assert(!JSON.stringify(done.structuredContent).includes('test-task-10'))
 } finally {
   await client.close()
 }

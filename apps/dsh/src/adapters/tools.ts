@@ -54,10 +54,10 @@ export function toolAdapter(
             result,
             storage,
             attachments
-              ? async (data, image) => {
+              ? async (data, image, mimeType) => {
                   const { attachmentId } = await attachments.saveImage({
                     data,
-                    mediaType: image.mimeType,
+                    mediaType: mimeType,
                     name: image.versionId,
                   })
                   if (!attachmentId) throw Error()

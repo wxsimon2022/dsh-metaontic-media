@@ -4,7 +4,8 @@ import type {
   StorageProvider,
   ToolResult,
 } from '@metaontic/media-contracts'
-import { sanitize } from '@metaontic/media-shared'
+import { imagePreview } from '@metaontic/media-core'
+import { imageLimits, sanitize } from '@metaontic/media-shared'
 
 const publicImage = new Set(
   'model modelName modelSource assetId versionId parentVersionId operation mediaType id rootId parentId version createdAt ratio format hasAlpha fileSize bytes width height mimeType'.split(
@@ -64,12 +65,20 @@ function project(value: unknown): unknown {
       ]),
   )
 }
-export const previewLimits = { count: 4, bytes: 8 * 1024 * 1024 } as const
+export const previewLimits = {
+  count: 4,
+  bytes: 8 * 1024 * 1024,
+  imageBytes: 1024 * 1024,
+} as const
 
 export async function presentResult<T>(
   result: ToolResult,
   storage?: StorageProvider,
-  preview?: (bytes: Uint8Array, image: ImageAsset) => Promise<T>,
+  preview?: (
+    bytes: Uint8Array,
+    image: ImageAsset,
+    mimeType: string,
+  ) => Promise<T>,
 ) {
   const output = project(result) as ToolResult
   const previews: T[] = []
@@ -94,18 +103,37 @@ export async function presentResult<T>(
         i >= previewLimits.count ||
         !Number.isSafeInteger(image.fileSize) ||
         image.fileSize <= 0 ||
-        image.fileSize > remaining
+        image.fileSize > imageLimits.referenceBytes ||
+        remaining <= 0
       ) {
         warnings.add('部分预览超出数量或大小限制。')
         continue
       }
-      remaining -= image.fileSize
       try {
         const data = storage.readPreview
           ? await storage.readPreview(image.path, image.fileSize)
           : await storage.read(image.path)
         if (!data || data.length !== image.fileSize) throw Error()
-        previews.push(await preview(data, image))
+        const budget = Math.min(remaining, previewLimits.imageBytes)
+        let display = { bytes: data, mimeType: image.mimeType }
+        if (data.length > budget) {
+          try {
+            display = await imagePreview(data, budget)
+          } catch (error) {
+            // 现有 WebP 解析仅校验文件头，无法重编码；保留旧预算内的合法预览。
+            if (image.mimeType !== 'image/webp' || data.length > remaining)
+              throw error
+            warnings.add(
+              '第' + (i + 1) + '张 WebP 无法缩小预览，已保留原格式。',
+            )
+          }
+        }
+        previews.push(await preview(display.bytes, image, display.mimeType))
+        remaining -= display.bytes.length
+        if (display.bytes !== data)
+          warnings.add(
+            '第' + (i + 1) + '张已提供轻量预览，成品原始文件和尺寸不变。',
+          )
       } catch {
         warnings.add('第' + (i + 1) + '张图片预览不可用。')
       }
@@ -127,10 +155,10 @@ export async function mcpResult(result: ToolResult, storage: StorageProvider) {
   const { output, previews } = await presentResult(
     result,
     storage,
-    async (data, image) => ({
+    async (data, _image, mimeType) => ({
       type: 'image' as const,
       data: Buffer.from(data).toString('base64'),
-      mimeType: image.mimeType,
+      mimeType,
     }),
   )
   return {

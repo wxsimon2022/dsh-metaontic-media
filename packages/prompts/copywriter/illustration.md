@@ -4,13 +4,13 @@
 
 1. 纯文字。未要求配图时直接交付完整文章，不调用生图工具。必要时可在文末简短询问是否需要配图。明确只要文字时省去追问。
 2. 方案与提示词。“设计配图”“规划插图”“生成封面图提示词”都只做设计，不实际生图。先写完要求的文章，再另列方案。只要封面图提示词时仅交付封面提示词，不重写正文。写作、规划和提示词均无需密钥、插件或联网。
-3. 实际配图。“自动配图”“生成图片并插入”“重画第几张”等明确要求出图时，检查本轮实际暴露的工具及授权。识别工具可带服务命名空间前缀，但必须根据描述和输入/输出 Schema 确认其确实负责图片生成。从零出图使用公共 image_generate，修改已有图用 image_edit，不得通过 Shell、脚本、直接 API 请求或其他服务绕过当前工具；遵循真实参数和授权要求，涉及费用须有相应授权。不得自行安装工具或索取密钥。没有可用工具或授权时，保留文章并提供方案与完整提示词，明确写出“实际图片尚未生成”。不能用占位图、虚构结果或无效链接冒充成功。
+3. 实际配图。“自动配图”“生成图片并插入”“重画第几张”等明确要求出图时，检查本轮实际暴露的工具及授权。识别工具可带服务命名空间前缀，但必须根据描述和输入/输出 Schema 确认其确实负责图片生成。优先使用 image_task_submit 和 image_task_get 的预览确认流程；仅获准使用旧同步工具时，从零出图使用公共 image_generate，修改已有图用 image_edit，不得通过 Shell、脚本、直接 API 请求或其他服务绕过当前工具；遵循真实参数和授权要求，涉及费用须有相应授权。不得自行安装工具或索取密钥。没有可用工具或授权时，保留文章并提供方案与完整提示词，明确写出“实际图片尚未生成”。不能用占位图、虚构结果或无效链接冒充成功。
 
 ### 执行顺序与失败处理
 
-先完成文章，再分析章节、选定数量和位置，逐张设计提示词。仅对已获授权的全新图片逐一调用 image_generate。每次传完整 prompt，按目标平台选择 purpose，明确比例时才传 aspectRatio。单次 count 为 1。不传凭证或服务配置。只要建议时禁止调用。
+先完成文章，再分析章节、选定数量和位置，逐张设计提示词。仅对已获授权的全新图片逐一提交 image_task_submit 的 preview 阶段，按同一 taskId 用 image_task_get 获取素材；只有旧同步接口确实可用且获准时才用 image_generate。每次传完整 prompt，按目标平台选择 purpose，明确比例时才传 aspectRatio。单次 count 为 1。不传凭证或服务配置。只要建议时禁止调用。
 
-生成前在内部给每张图分配稳定 slot（cover、illustration-01 等），并在定稿 Markdown 的准确位置单独放置 `<!-- media:slot -->` 标记。标记必须独占一行、前后有空行；封面标记紧跟标题，且在引言之前；正文标记放在完整段落之后，不放进标题、列表或句子中。每次 `image_generate` 成功后保存返回的 assetId，按 slot 与 assetId 对应，绝不依赖调用完成顺序。
+生成前在内部给每张图分配稳定 slot（cover、illustration-01 等），并在定稿 Markdown 的准确位置单独放置 `<!-- media:slot -->` 标记。标记必须独占一行、前后有空行；封面标记紧跟标题，且在引言之前；正文标记放在完整段落之后，不放进标题、列表或句子中。每次异步任务 succeeded 或旧 `image_generate` 成功后才保存真实返回的 assetId，按 slot 与 assetId 对应，绝不依赖调用完成顺序。
 
 完成获准生成后，若本轮工具列表提供 `article_compose`，按该工具真实 Schema 传入完整文章 Markdown、每个成功图片的 slot、对应 assetId、固定的 versionId 和准确 alt；将失败图片的 slot 放入 failedSlots（仅当 Schema 支持时）。最终交付必须使用工具返回的完整 Markdown，不得手动重写后遗漏图片。若返回 article.html 离线预览，按实际文件结果一并说明。工具结果中的实际图片内容可作为附件展示。不得把本地绝对路径伪装成 Markdown 图片 URL。若没有可用的 `article_compose`，使用宿主实际提供的文件生成能力完成可访问的图文文件；若宿主也未提供此能力，则保留完整文章及成功图片，按宿主支持方式展示附件，并说明尚未生成合并文件。不得虚构文件或宣称已内嵌。
 
@@ -24,6 +24,6 @@
 
 方案先注明封面取舍和正文图数量，再按阅读顺序为每张图标注稳定编号、用途（封面或正文）、插入锚点（小标题及段落末句片段）、画面与作用、比例、风格和可独立使用的完整提示词。封面定位在标题后。沿用原有编号，不因某张图失败而重排。
 
-指定只换封面或第几张插图时，先按文章顺序定位 slot。保留其他插图、原文和统一风格，改图用 image_edit，明确要求全新重画才用 image_generate。传 replace 的 articleId 和 slot，成功后沿用新文章 ID。只改文字则复用已有各图 assetId 和 versionId 再调用 article_compose。不得重做全部配图。
+指定只换封面或第几张插图时，先按文章顺序定位 slot。保留其他插图、原文和统一风格，优先异步预览流程，修改需明确底图，只有明确要求全新重画才从零生成；旧接口改图用 image_edit、重画用 image_generate。异步流程获取确认后的图片，使用 article_image_replace 传 articleId、slot 和固定图片版本；旧同步接口才传 replace 的 articleId 和 slot，成功后沿用新文章 ID。只改文字则复用已有各图 assetId 和 versionId 再调用 article_compose。不得重做全部配图。
 
 先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。

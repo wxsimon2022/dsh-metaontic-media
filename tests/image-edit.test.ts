@@ -88,7 +88,7 @@ test('牧羊老人连续改图、历史分支和隔离', async () => {
   expect(branch.parentId).toBe(first.id)
   expect(result.latestAssetId).toBe(branch.id)
   expect(new Set(result.history.map((x) => x.assetId)).size).toBe(6)
-  expect(Buffer.from((await storage.read(first.path))!)).toEqual(png)
+  expect(Buffer.from((await storage.read(first.path))!).equals(png)).toBe(true)
   await expect(
     new ImageService({ generate }, storage).inspect({ assetId: first.id }),
   ).rejects.toMatchObject({ code: 'IMAGE_INVALID' })
@@ -142,8 +142,8 @@ test('本地授权导入、原图保护、伪造文件与路径限制', async ()
       height: 512,
       version: 1,
     })
-    expect(await readFile(image.path)).toEqual(png)
-    expect(await readFile(join(folder, '原图.png'))).toEqual(png)
+    expect((await readFile(image.path)).equals(png)).toBe(true)
+    expect((await readFile(join(folder, '原图.png'))).equals(png)).toBe(true)
     for (const localPath of [
       'link.png',
       '../原图.png',
@@ -358,7 +358,7 @@ test('磁盘重启、V1 分支、恢复、失败回滚与作品隔离', async ()
     expect((await recovered.get(ref.assetId)).versionId).toBe(v5.versionId)
     expect((await recovered.get(v1.versionId)).version).toBe(1)
     expect(await storage.manifests!.read(ref.assetId)).not.toContain('敏感描述')
-    expect(await readFile(v1.path)).toEqual(png)
+    expect((await readFile(v1.path)).equals(png)).toBe(true)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

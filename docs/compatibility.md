@@ -67,3 +67,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 本地双端验证保持离线候选 MCP 构建。正式 Connector 读取 npm 实际版本并核对 integrity、隔离 npx 启动、initialize、tools/list 和无付费调用；独立修订清单分别记录 Connector 和 MCP 版本。新增注册表模拟测试覆盖最新版本解析、精确覆盖、网络/摘要失败及版本不一致的成功打包配置。MCP/DSH 运行时及 Expert 依赖标识不变。正式 npm 联网打包与 WorkBuddy 真实宿主安装需在发版时验证。
 
 WorkBuddy 正式 Connector 按自身版本交付到 `releases/{version}/workbuddy/connector/`，与同版本 Expert 并列。交付副本与验收修订逐字节一致，保留历史修订。DSH 和 MCP 包、协议及启动参数不变。
+
+## 图片异步任务及分阶段交付
+
+DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增量工具；保留二十项已有工具、参数及同步兼容路径。异步模型请求仅提交一次，查询每次最多 40 秒 SDK 预算，工作区本地记录渠道任务句柄和完成参数，不保存提示词、参考图字节或原始凭证。按 taskId 查询并在成功后保存图片；返回任务受理状态不是生成成功。预览阶段原生 1K，最长边 768px 本地文件，保留模型原图；高清阶段复用已确认预览，同一预览只允许一个高清任务，先确认构图，再明确确认 2K 费用。轻量传输预览不改变素材。真实 WorkBuddy 内联显示和渠道异步耗时需宿主实测。若进程在取件持锁阶段被强制结束，暂不自动抢占遗留锁，避免重复写入版本；查询状态未知不得重复计费提交。

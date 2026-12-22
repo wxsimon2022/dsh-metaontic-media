@@ -115,8 +115,11 @@ test('按文章标记顺序组装封面及三张正文图，来源完成顺序�
     ...html.matchAll(/<figure><img src="(images\/[^\"]+)/g),
   ]).toHaveLength(4)
   for (const image of result.images) {
-    expect(files.get(image.path)).toEqual(png)
     expect(files.has(image.path)).toBe(true)
+    // 字节级比较仍核验完整内容，不对大 Uint8Array 逐属性深比较。
+    expect(
+      Buffer.compare(Buffer.from(files.get(image.path)!), Buffer.from(png)),
+    ).toBe(0)
   }
 })
 

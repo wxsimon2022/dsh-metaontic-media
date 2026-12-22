@@ -94,13 +94,23 @@ export interface ImageGenerateResult extends Partial<ModelSelection> {
   aspectRatio: ImageRatio
   count: number
 }
+export interface ImageRequest {
+  model?: string
+  prompt: string
+  size: string
+  references?: Array<{ data: Uint8Array; mimeType: string }>
+  count: 1
+}
+// Private provider handle: never returned to the model, and no raw credential is persisted.
+export interface ImageTaskHandle {
+  id: string
+  account: string
+}
+export type ImageTaskQuery =
+  { status: 'running' | 'failed' } | { status: 'succeeded'; bytes: Uint8Array }
 export interface ImageClient {
   downloadReference?(url: string, limit: number): Promise<Uint8Array>
-  generate(request: {
-    model?: string
-    prompt: string
-    size: string
-    references?: Array<{ data: Uint8Array; mimeType: string }>
-    count: 1
-  }): Promise<Uint8Array>
+  generate(request: ImageRequest): Promise<Uint8Array>
+  submit?(request: ImageRequest): Promise<ImageTaskHandle>
+  query?(handle: ImageTaskHandle): Promise<ImageTaskQuery>
 }

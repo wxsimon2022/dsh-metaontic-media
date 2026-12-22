@@ -7,6 +7,7 @@ import {
   imageEditTool,
   imageInspectTool,
 } from '../image/index.js'
+import { imageTaskTools } from '../image/tasks.js'
 import { articleComposeTool } from '../article/index.js'
 export { imageGenerateTool, imageEditTool, imageInspectTool }
 export { articleComposeTool }
@@ -20,6 +21,7 @@ export const publicTools = Object.freeze([
   imageGenerateTool,
   imageEditTool,
   imageInspectTool,
+  ...imageTaskTools,
   articleComposeTool,
   ...articleVersionTools,
   ...assetTools,

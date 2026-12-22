@@ -44,7 +44,7 @@ test('双端逐张预览、读取失败与容量边界不改变版本和素材�
   }
   const result = { success: true as const, data }
   const mcp = await mcpResult(result, store)
-  expect(read).toHaveBeenCalledTimes(3)
+  expect(read).toHaveBeenCalledTimes(4)
   expect(mcp.content.map((i) => i.type)).toEqual(['text', 'image', 'image'])
   expect(mcp.structuredContent).toMatchObject({
     data: { warning: expect.stringMatching(/保留原始提示.*第1张.*限制/) },
@@ -76,3 +76,59 @@ test('双端逐张预览、读取失败与容量边界不改变版本和素材�
     data: { warning: expect.stringContaining('第2张') },
   })
 })
+
+test('超过旧 8MiB 预览上限的大图生成轻量附件，不覆盖原始成品', async () => {
+  const { createRequire } = await import('node:module')
+  const { randomBytes } = await import('node:crypto')
+  const require = createRequire(
+    new URL('../packages/core/package.json', import.meta.url),
+  )
+  const { encode } = require('fast-png') as {
+    encode: (image: {
+      width: number
+      height: number
+      channels: number
+      data: Uint8Array
+    }) => Uint8Array
+  }
+  const width = 1600,
+    height = 1600
+  const bytes = encode({
+    width,
+    height,
+    channels: 4,
+    data: randomBytes(width * height * 4),
+  })
+  expect(bytes.length).toBeGreaterThan(previewLimits.bytes)
+  const store = memoryStorage()
+  const large = {
+    ...image('large'),
+    width,
+    height,
+    fileSize: bytes.length,
+    bytes: bytes.length,
+  }
+  await store.write(large.path, bytes)
+  const result = { success: true as const, data: { images: [large] } }
+  const mcp = await mcpResult(result, store)
+  expect(mcp.content).toHaveLength(2)
+  const preview = mcp.content[1]
+  expect(preview.type).toBe('image')
+  const display = Buffer.from(preview.data, 'base64')
+  expect(display.length).toBeLessThanOrEqual(previewLimits.imageBytes)
+  expect(
+    Math.max(display.readUInt32BE(16), display.readUInt32BE(20)),
+  ).toBeLessThanOrEqual(768)
+  expect(mcp.structuredContent).toMatchObject({
+    data: {
+      images: [{ width, height, fileSize: bytes.length }],
+      warning: expect.stringContaining('轻量预览'),
+    },
+  })
+  expect(
+    Buffer.compare(
+      Buffer.from((await store.read(large.path))!),
+      Buffer.from(bytes),
+    ),
+  ).toBe(0)
+}, 20000)

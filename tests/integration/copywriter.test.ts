@@ -225,6 +225,8 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
   for (const tool of [
     'image_edit',
     'image_inspect',
+    'image_task_submit',
+    'image_task_get',
     'media_model_list',
     'media_preferences_get',
     'media_preferences_set',

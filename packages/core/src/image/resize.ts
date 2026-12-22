@@ -140,3 +140,19 @@ export function compress(bytes: Uint8Array, maxBytes: number) {
   }
   throw new MediaError('IMAGE_BYTE_LIMIT')
 }
+
+// 传输预览独立于成品，始终从已保存的文件生成，不修改素材或追加版本。
+// 最大原图大小及解码像素上限由 imageMetadata/validatePixels 保守限制。
+export async function imagePreview(bytes: Uint8Array, limit: number) {
+  const meta = imageMetadata(bytes)
+  if (bytes.length <= limit) return { bytes, mimeType: meta.mimeType }
+  await validatePixels(bytes)
+  for (const edge of [768, 512, 384, 256]) {
+    const scale = Math.min(1, edge / Math.max(meta.width, meta.height))
+    const width = Math.max(1, Math.floor(meta.width * scale))
+    const height = Math.max(1, Math.floor(meta.height * scale))
+    const result = resize(bytes, width, height, 'contain')
+    if (result.length <= limit) return { bytes: result, mimeType: 'image/png' }
+  }
+  throw new MediaError('IMAGE_BYTE_LIMIT')
+}
