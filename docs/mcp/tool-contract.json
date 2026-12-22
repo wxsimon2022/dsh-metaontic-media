@@ -3,11 +3,16 @@
   "tools": [
     {
       "name": "media_health_check",
-      "description": "检查 MetaOntic Media MCP 当前运行平台、服务版本、Runtime 状态及本地 METAONTIC_API_KEY 是否已配置。适用于查看本地运行状态；不发起模型请求、不验证密钥有效性或账户余额，也不产生模型服务费用。无需输入参数。返回 platform、version、status、runtimeStatus 和 configured。",
+      "description": "检查 MetaOntic Media MCP 当前运行平台、服务版本、Runtime 状态及本地 METAONTIC_API_KEY 是否已配置。适用于查看本地运行状态；不发起模型请求、不验证密钥有效性或账户余额，也不产生模型服务费用。仅用户主动检查更新时设 checkUpdates=true。返回 platform、version、status、runtimeStatus 和 configured。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "checkUpdates": {
+            "type": "boolean",
+            "description": "查询 npm 正式版本"
+          }
+        },
         "additionalProperties": false
       }
     },
@@ -593,7 +598,7 @@
     }
   ],
   "requiredResults": {
-    "media_health_check": "platform version configured status runtimeStatus toolCount toolContractVersion storageAvailable",
+    "media_health_check": "platform version configured status runtimeStatus toolCount toolContractVersion storageAvailable packageName latestVersion updateAvailable versionCheckStatus",
     "media_connection_test": "success code message",
     "image_generate": "purpose aspectRatio images count outputSize requestedCount generatedCount",
     "image_edit": "purpose aspectRatio images count outputSize requestedCount generatedCount",

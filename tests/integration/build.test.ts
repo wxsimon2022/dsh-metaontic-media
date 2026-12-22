@@ -33,6 +33,13 @@ for (const platform of ['dsh']) {
             runtimeStatus: 'ready',
             toolCount: 12,
             toolContractVersion: 2,
+            latestVersion: null,
+            updateAvailable: null,
+            versionCheckStatus: 'skipped',
+            packageName:
+              platform === 'dsh'
+                ? 'dsh-metaontic-media'
+                : 'metaontic-media-mcp',
             storageAvailable: true,
           },
         },

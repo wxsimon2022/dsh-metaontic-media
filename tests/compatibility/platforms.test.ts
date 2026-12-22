@@ -81,6 +81,13 @@ test.each([true, false])(
             runtimeStatus,
             toolCount: names.length,
             toolContractVersion: 2,
+            latestVersion: null,
+            updateAvailable: null,
+            versionCheckStatus: 'skipped',
+            packageName:
+              platform === 'dsh'
+                ? 'dsh-metaontic-media'
+                : 'metaontic-media-mcp',
             storageAvailable: true,
             status: runtimeStatus,
             configured,

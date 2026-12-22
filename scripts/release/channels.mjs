@@ -69,7 +69,9 @@ export async function promote(key, dir, state) {
   writeReleaseManifest(doc)
 }
 export async function rollback(args) {
-  const [key, version, ...flags] = args.filter((a) => a !== '--')
+  const [key, version, ...flags] = args.filter(
+    (a) => a !== '--' && a !== '--version',
+  )
   assert(
     ['mcp', 'dsh'].includes(key) && /^\d+\.\d\.\d{1,2}$/.test(version),
     '用法 release:rollback mcp|dsh X.Y.Z --dry-run',
@@ -91,6 +93,16 @@ export async function rollback(args) {
   )
   const path = join(dir, item.relativePath)
   assertArtifactIntegrity(item, readFileSync(path))
+  const previous = tags(names[key]).latest
+  assert(
+    previous && previous.localeCompare(version, 'en', { numeric: true }) > 0,
+    '只能回退至更早版本',
+  )
+  assert.equal(
+    (await remote(names[key], version))?.dist?.integrity,
+    item.integrity,
+  )
+  console.log('当前 latest', previous, '影响所有跟随 latest 的新进程')
   console.log(
     '回退计划',
     names[key],
@@ -108,6 +120,7 @@ export async function rollback(args) {
     assert(!pending(), '存在未完成的发布')
     permission([key])
     const current = tags(names[key]).latest
+    assert.equal(current, previous)
     assert(
       current && current.localeCompare(version, 'en', { numeric: true }) > 0,
       '只能回退至更早版本',

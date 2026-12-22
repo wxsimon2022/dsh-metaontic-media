@@ -14,6 +14,8 @@ export function compareContracts(previous, tools, results) {
       failures.push(path + ' 已删除，请保留旧入口或字段')
       return
     }
+    if (!isDeepStrictEqual(old.default, next.default))
+      failures.push(path + ' 默认值变化')
     // 旧 count 是 number 且常量 1，有效值集合并未缩小。
     const integerConstant =
       old.type === 'number' &&

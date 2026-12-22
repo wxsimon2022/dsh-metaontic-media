@@ -54,6 +54,7 @@
     "pack:workbuddy:expert": "pnpm version:check && pnpm build:packages && node scripts/release/expert.mjs pack",
     "verify:workbuddy:expert": "pnpm version:check && pnpm build:packages && node scripts/release/expert.mjs verify",
     "release:prepare": "node scripts/release/prepare.mjs",
+    "release:mcp:rollback": "node scripts/release/channels.mjs mcp",
     "release:rollback": "node scripts/release/channels.mjs",
     "release:delivery": "node scripts/release/delivery.mjs",
     "release:mcp": "node scripts/release/release.mjs mcp",

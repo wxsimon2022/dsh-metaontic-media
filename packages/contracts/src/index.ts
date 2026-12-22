@@ -67,6 +67,8 @@ export interface ConnectionClient {
   testConnection(key: string): Promise<ConnectionTestResult>
 }
 export interface Platform {
+  packageName?: string
+  latestVersion?: () => Promise<string>
   id: PlatformId
   name: string
   version: string

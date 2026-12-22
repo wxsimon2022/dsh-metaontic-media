@@ -52,7 +52,7 @@ try {
 
   await call('article_compose', {
     markdown: '正文\n\n<!-- media:one -->',
-    images: [{ slot: 'one', alt: 'test', assetId }],
+    images: [{ slot: 'one', alt: 'test', ...ref }],
   })
   compareContracts(published, tools, results)
   console.log('历史 MCP 调用和返回字段兼容', published.version)

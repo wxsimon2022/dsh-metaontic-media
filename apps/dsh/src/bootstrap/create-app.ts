@@ -75,7 +75,7 @@ export async function createDshApp(host: DshHost) {
       config,
       credentials,
     })),
-    platform: { id: 'dsh', name: 'DSH', version },
+    platform: { id: 'dsh', packageName:'dsh-metaontic-media', name: 'DSH', version },
     config,
     logger: loggerAdapter(host.logger, config, !!host.credentials),
     storage: storageAdapter(host.storage),

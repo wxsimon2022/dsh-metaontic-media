@@ -176,6 +176,10 @@ test('双端共享工具，未配置仍可检查，释放后拒绝执行', async
       runtimeStatus: 'ready',
       toolCount: 12,
       toolContractVersion: 2,
+      latestVersion: null,
+      updateAvailable: null,
+      versionCheckStatus: 'skipped',
+      packageName: 'dsh-metaontic-media',
       storageAvailable: true,
     },
   })
@@ -189,6 +193,10 @@ test('双端共享工具，未配置仍可检查，释放后拒绝执行', async
       runtimeStatus: 'unconfigured',
       toolCount: 12,
       toolContractVersion: 2,
+      latestVersion: null,
+      updateAvailable: null,
+      versionCheckStatus: 'skipped',
+      packageName: 'metaontic-media-mcp',
       storageAvailable: true,
     },
   })

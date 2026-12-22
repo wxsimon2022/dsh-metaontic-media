@@ -59,3 +59,14 @@ MetaOntic AI 是指定的媒体生成服务。只使用当前会话实际暴露�
 ## 模型偏好
 
 只在已绑定的 MetaOntic AI Connector 中调用 media_model_list 查询候选、media_preferences_get 查询生效型号。按图片技能的规则，仅明确长期选择或重置时用 media_preferences_set，成功后回复展示名。临时选择只向生成或编辑工具传 model。批量配图复用同一型号。查询和设置不生图，纯写作不询问型号。缺少工具时说明当前连接器未提供，不假装已保存。
+
+## 服务与版本
+
+查询 MetaOntic AI 状态或 MCP 运行版本时调用 media_health_check({})，不得猜测。Connector 版本仅以宿主信息为准，宿主未提供时明确说明无法获取。仅用户要求检查更新、询问是否有新版时调用 media_health_check({"checkUpdates":true})。普通创作不查更新。
+
+- updateAvailable 为 true 时答「当前 MCP 版本为 {version}，最新正式版本为 {latestVersion}。请重新连接 MetaOntic AI 连接器，或重新启动 WorkBuddy 后再次检查运行版本。」
+- 两版本相同才答「当前 MCP 已是最新正式版本。」
+- unavailable 或缺失更新信息时答「暂时无法获取最新版本信息，当前运行版本为 {version}。」
+- ahead 表示当前运行版本高于 latest，不执行降级。
+
+询问如何更新或新功能未生效时，先核实运行版本，说明 npm 发布不会热更新。重连后仍未生效请检查旧版固定启动配置、网络及缓存。

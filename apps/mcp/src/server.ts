@@ -1,3 +1,4 @@
+import { latestVersion } from './registry.js'
 import { filePreferences } from '@metaontic/media-shared'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -49,6 +50,7 @@ export async function createMcpServer(options: McpOptions) {
     imageClient: createImageClient(async () => ({ config, credentials })),
     platform: {
       id: 'mcp',
+      latestVersion,
       name: 'MetaOntic Media MCP',
       version: options.version,
     },
