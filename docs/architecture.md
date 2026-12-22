@@ -60,7 +60,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 平台交付边界
 
-DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四个正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。正式归档统一放在 `releases/{version}`，详见[构建规范](build.md)与[发布手册](release.md)。
+DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四个正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，详见[构建规范](build.md)与[发布手册](release.md)。
 
 ## 当前运行时
 
@@ -72,7 +72,7 @@ DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录�
 
 ## 发布单元
 
-私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。四个归档共享根版本，版本发布状态由 `release-manifest.json` 记录，详见[版本管理](version.md)。
+私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选四个归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录，详见[版本管理](version.md)。
 
 ## 媒体创作助手
 

@@ -11,94 +11,146 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { readProject } from '../version/version-utils.mjs'
+import { assertReleaseVersion } from '../build/connector-config.mjs'
+import { buildConnector } from '../build/connector.mjs'
+import { environment, git } from './check.mjs'
 import { locked, read } from './journal.mjs'
-import { validate } from './archive.mjs'
-import { verifyRemote } from './registry.mjs'
-import { checkConnector, revisionNumbers } from './revisions.mjs'
+import { scan, validate } from './archive.mjs'
+import {
+  checkConnector,
+  connectorRevisionsDir,
+  revisionNumbers,
+} from './revisions.mjs'
+import {
+  resolvePublishedMcp,
+  downloadPublishedMcp,
+} from './connector-registry.mjs'
 
-const args = process.argv.slice(2)
-const version = args[args.indexOf('--version') + 1]
-assert(args.includes('--version') && version, '请指定 --version x.y.z')
-assert.match(version, /^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)$/)
-const current = readProject().pkg.version
-const dir = join('releases', version)
-
-await locked(false, async () => {
-  const base = join(dir, 'workbuddy', 'revisions')
-  const historical = version !== current
-  const state = historical ? read(join(dir, 'release-status.json')) : undefined
-  const sealed = historical ? validate(dir, state) : undefined
-  if (historical)
-    assert(
-      sealed.artifacts.connector && state.targetVersion === version,
-      '缺少该版本已封存的 Connector',
-    )
-  mkdirSync(base, { recursive: true })
-  const rev = 'r' + ((revisionNumbers(base)[0] ?? 0) + 1)
-  const stage = mkdtempSync(join(base, '.staging-'))
-  try {
-    const file = `metaontic-ai-connector-${version}-${rev}.zip`
-    const zip = resolve(stage, file)
-    if (historical) {
-      // 历史版本只允许恢复不可变归档，不执行历史脚本或使用当前模板。
-      copyFileSync(join(dir, sealed.artifacts.connector.relativePath), zip)
-    } else {
-      execFileSync('pnpm', ['build:workbuddy:connector'], { stdio: 'inherit' })
-      for (const action of ['pack', 'verify'])
-        execFileSync(
-          process.execPath,
-          ['scripts/release/artifact.mjs', action, 'workbuddy'],
-          {
-            stdio: 'inherit',
-            env: {
-              ...process.env,
-              MEDIA_CONNECTOR_ARTIFACT: zip,
-              MEDIA_CONNECTOR_VERIFY_ARTIFACT: zip,
-            },
-          },
-        )
-    }
-    checkConnector(zip, version)
-    let verified = false
+const args = process.argv.slice(2).filter((a) => a !== '--')
+const options = {}
+for (let i = 0; i < args.length; i++) {
+  const flag = args[i]
+  assert(
+    ['--version', '--mcp-version', '--dry-run', '--restore'].includes(flag) &&
+      !Object.hasOwn(options, flag),
+    '未知或重复参数 ' + flag,
+  )
+  options[flag] = ['--dry-run', '--restore'].includes(flag)
+    ? true
+    : assertReleaseVersion(args[++i])
+}
+assert(options['--version'], '请指定 Connector 自身版本 --version x.y.z')
+assert(
+  !options['--restore'] || !options['--mcp-version'],
+  '历史还原禁止替换 MCP 依赖',
+)
+const version = options['--version']
+const historicalDir = join('releases', version)
+const historical = options['--restore']
+const sealed = historical
+  ? validate(historicalDir, read(join(historicalDir, 'release-status.json')))
+  : undefined
+if (historical) assert(sealed.artifacts.connector, '缺少历史 Connector 归档')
+const override = historical
+  ? sealed.mcpDependencyVersion
+  : options['--mcp-version']
+if (options['--dry-run']) {
+  console.log(
+    JSON.stringify(
+      {
+        connectorVersion: version,
+        mcpSelector: override ?? 'npm latest（打包时解析并锁定）',
+        output: connectorRevisionsDir(version),
+        restore: Boolean(historical),
+        npmPublish: false,
+      },
+      null,
+      2,
+    ),
+  )
+} else {
+  environment()
+  assert(!git('status', '--porcelain'), '正式打包要求干净 Git 工作区')
+  await locked(false, async () => {
+    const record = await resolvePublishedMcp(override)
+    const base = connectorRevisionsDir(version)
+    mkdirSync(base, { recursive: true })
+    const rev = 'r' + ((revisionNumbers(base)[0] ?? 0) + 1)
+    const stage = mkdtempSync(join(base, '.staging-'))
     try {
-      const release = state ?? read(join(dir, 'release-status.json'))
-      assert.equal(release.targetVersion, version)
-      assert.equal(release.steps.mcpVerify, 'success')
-      await verifyRemote('mcp', dir, release, true)
-      verified = true
-    } catch (error) {
-      console.warn(
-        '未完成封存记录、远程 npm 完整性及 MCP 协议验证，仅供本地核验',
-        error.code ?? error.name,
+      // 先校验实际下载的 tgz，再用冷缓存 npx 启动已锁定的线上精确版本。
+      const archive = resolve(stage, 'mcp.tgz')
+      writeFileSync(archive, await downloadPublishedMcp(record))
+      execFileSync(
+        process.execPath,
+        ['tests/integration/mcp-npx.mjs', archive, record.version],
+        { stdio: 'inherit' },
       )
+      const file = `metaontic-ai-connector-${version}-${rev}.zip`
+      const zip = resolve(stage, file)
+      const dist = resolve(stage, 'dist')
+      if (historical) {
+        copyFileSync(
+          join(historicalDir, sealed.artifacts.connector.relativePath),
+          zip,
+        )
+      } else {
+        buildConnector(dist, {
+          connectorVersion: version,
+          mcpVersion: record.version,
+        })
+        for (const action of ['pack', 'verify'])
+          execFileSync(
+            process.execPath,
+            ['scripts/release/artifact.mjs', action, 'workbuddy'],
+            {
+              stdio: 'inherit',
+              env: {
+                ...process.env,
+                MEDIA_CONNECTOR_VERSION: version,
+                MEDIA_CONNECTOR_MCP_VERSION: record.version,
+                MEDIA_CONNECTOR_DIST: dist,
+                MEDIA_CONNECTOR_ARTIFACT: zip,
+                MEDIA_CONNECTOR_VERIFY_ARTIFACT: zip,
+              },
+            },
+          )
+      }
+      checkConnector(zip, version, record.version)
+      scan(zip)
+      const data = readFileSync(zip)
+      const digest = (algorithm) =>
+        createHash(algorithm).update(data).digest('hex')
+      const manifest = {
+        productVersion: version,
+        connectorVersion: version,
+        connectorRevision: rev,
+        mcpDependencyVersion: record.version,
+        mcpIntegrity: record.integrity,
+        mcpRegistry: 'https://registry.npmjs.org/',
+        sourceCommit: historical ? sealed.gitCommit : git('rev-parse', 'HEAD'),
+        npmRemoteVerified: true,
+        protocolVerified: true,
+        file,
+        size: data.length,
+        sha256: digest('sha256'),
+        sha512: digest('sha512'),
+        createdAt: new Date().toISOString(),
+      }
+      writeFileSync(
+        join(stage, 'manifest.json'),
+        JSON.stringify(manifest, null, 2) + '\n',
+      )
+      writeFileSync(
+        join(stage, 'checksums.sha256'),
+        manifest.sha256 + '  ' + file + '\n',
+      )
+      rmSync(archive)
+      rmSync(dist, { recursive: true, force: true })
+      renameSync(stage, join(base, rev))
+      console.log(JSON.stringify(manifest, null, 2), resolve(base, rev, file))
+    } finally {
+      rmSync(stage, { recursive: true, force: true })
     }
-    const data = readFileSync(zip)
-    const digest = (algorithm) =>
-      createHash(algorithm).update(data).digest('hex')
-    const manifest = {
-      productVersion: version,
-      connectorRevision: rev,
-      mcpDependencyVersion: version,
-      npmRemoteVerified: verified,
-      protocolVerified: verified,
-      file,
-      size: data.length,
-      sha256: digest('sha256'),
-      sha512: digest('sha512'),
-      createdAt: new Date().toISOString(),
-    }
-    writeFileSync(
-      join(stage, 'manifest.json'),
-      JSON.stringify(manifest, null, 2) + '\n',
-    )
-    writeFileSync(
-      join(stage, 'checksums.sha256'),
-      manifest.sha256 + '  ' + file + '\n',
-    )
-    renameSync(stage, join(base, rev))
-    console.log(JSON.stringify(manifest, null, 2), resolve(base, rev, file))
-  } finally {
-    rmSync(stage, { recursive: true, force: true })
-  }
-})
+  })
+}

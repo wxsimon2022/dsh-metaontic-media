@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
-import { renderConnectorConfig } from './connector-config.mjs'
+import { buildConnector, connectorVersions } from './connector.mjs'
 
 const require = createRequire(import.meta.url)
 const dir = process.cwd()
@@ -143,31 +143,8 @@ if (app && basename(dir) === 'dsh') {
   copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
 }
 if (buddy && (target === 'all' || target === 'connector')) {
-  const output = join(dir, '../../dist/workbuddy/connector')
-  const meta = JSON.parse(readFileSync('connector/connector-meta.json', 'utf8'))
-  const schema = JSON.parse(readFileSync('connector/token-schema.json', 'utf8'))
-  const [field] = schema.fields
-  if (
-    schema.fields.length !== 1 ||
-    field.key !== 'METAONTIC_API_KEY' ||
-    field.type !== 'password' ||
-    field.required !== true ||
-    'defaultValue' in field
+  buildConnector(
+    join(dir, '../../dist/workbuddy/connector'),
+    connectorVersions(),
   )
-    throw Error('发布表单仅允许单个无默认值的密码字段')
-  writeFileSync(
-    join(output, 'connector-meta.json'),
-    JSON.stringify(
-      { ...meta, version: manifest('workbuddy').version },
-      null,
-      2,
-    ) + '\n',
-  )
-  copyFileSync('connector/token-schema.json', join(output, 'token-schema.json'))
-  copyFileSync('connector/icon.png', join(output, 'icon.png'))
-  const mcpConfig = renderConnectorConfig(
-    readFileSync('connector/mcp.json', 'utf8'),
-    manifest('workbuddy').version,
-  )
-  writeFileSync(join(output, 'mcp.json'), mcpConfig)
 }

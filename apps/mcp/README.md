@@ -15,6 +15,31 @@
 
 当前提供 20 项公开工具。文章文本由调用方创作，MCP 不独立生成文章正文。历史搜索不识别图片画面，模型可见性不等于调用权限。实际生图和模型编辑可能收费，本地处理不调用图片模型。视频尚未开放。
 
+### 能力工具清单
+
+| 工具                     | 能力                                   |
+| ------------------------ | -------------------------------------- |
+| `media_health_check`     | 查看运行状态及密钥配置情况             |
+| `media_connection_test`  | 按需检查模型服务连接                   |
+| `media_model_list`       | 查看可用的本地图片模型目录             |
+| `media_preferences_get`  | 查看当前模型偏好                       |
+| `media_preferences_set`  | 选择模型并保存偏好                     |
+| `image_generate`         | 按照描述生成图片                       |
+| `image_edit`             | 连续改图、多图参考及本地调整尺寸与压缩 |
+| `image_inspect`          | 查看图片信息和素材版本                 |
+| `asset_history`          | 查看图片历史版本                       |
+| `asset_get`              | 读取指定图片版本                       |
+| `asset_restore`          | 恢复历史图片版本                       |
+| `article_compose`        | 将已有图片按位置组装成图文作品         |
+| `article_get`            | 查看指定文章版本                       |
+| `article_history`        | 查看文章的历史版本                     |
+| `article_image_replace`  | 替换文章指定位置的配图                 |
+| `article_restore`        | 恢复历史文章版本                       |
+| `media_history_favorite` | 收藏或取消收藏作品                     |
+| `media_history_get`      | 查看作品历史详情                       |
+| `media_history_list`     | 分页查看创作历史                       |
+| `media_history_search`   | 搜索标题及标签等作品信息               |
+
 ## 接入与支持
 
 [接入指南](../../docs/mcp/README.md) · [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)

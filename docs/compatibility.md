@@ -11,7 +11,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 | 文章写作与改写 | 公共提示词                                 | 原生 Agent       | Expert 内部 article-writing Skill                       | 提示词及归档检查                   | 待实测                |
 | 图片创作与配图 | 公共提示词、ImageService、article composer | Agent/工具适配   | Expert 内部 image-creation、article-illustration Skills | 单测和归档检查                     | 待实测                |
 | 图片生成       | 公共 SDK/Core/Tool                         | DSH Tool Adapter | MCP Connector                                           | Mock HTTP、文件保存及协议集成      | 付费模型未实测        |
-| 连接器         | 不适用                                     | 不适用           | `metaontic-ai`，npx --prefer-online @latest             | ZIP、配置和本地 tgz npx            | WorkBuddy 待实测      |
+| 连接器         | 不适用                                     | 不适用           | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx            | WorkBuddy 待实测      |
 | 专家           | 公共创作提示词                             | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性     | WorkBuddy 待实测      |
 | MCP            | 公共 ToolRegistry 与业务模块               | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call | 其他 MCP 客户端待实测 |
 | 版本归档       | 根 package.json 唯一来源                   | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity         | 不适用                |
@@ -61,3 +61,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 ### MCP 更新检查
 
 两端共用可选 checkUpdates 参数，默认 skipped。独立 MCP 注入官方 npm 查询能力，成功缓存一分钟，超时三秒。DSH 不查询 MCP 更新。无查询能力或网络失败时返回 unavailable 及两个 null。ahead 表示当前版本高于最新标签。偏好仍按 schemaVersion 1 原子写入用户目录，图片和文章沿用原存储。真实宿主重连、凭证保留和镜像时效待验。
+
+## Connector 独立发布验收
+
+本地双端验证保持离线候选 MCP 构建。正式 Connector 读取 npm 实际版本并核对 integrity、隔离 npx 启动、initialize、tools/list 和无付费调用；独立修订清单分别记录 Connector 和 MCP 版本。新增注册表模拟测试覆盖最新版本解析、精确覆盖、网络/摘要失败及版本不一致的成功打包配置。MCP/DSH 运行时及 Expert 依赖标识不变。正式 npm 联网打包与 WorkBuddy 真实宿主安装需在发版时验证。
