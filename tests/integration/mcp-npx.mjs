@@ -195,11 +195,11 @@ async function run(apiKey, configured) {
       configured ? 'user' : 'system',
     )
     const updated = await preferences('media_preferences_set', {
-      imageModel: configured ? null : 'Seedream 5.5',
+      imageModel: configured ? null : 'Seedream 5.0 Pro',
     })
     assert.equal(
       updated.modelName,
-      configured ? 'Seedream 5.0 Pro' : 'Seedream 5.5',
+      configured ? 'Seedream 5.5' : 'Seedream 5.0 Pro',
     )
     const health = await client.callTool({
       name: 'media_health_check',

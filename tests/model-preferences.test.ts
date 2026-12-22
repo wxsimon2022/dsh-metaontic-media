@@ -52,7 +52,7 @@ test('离线筛选、无偏好、幂等保存、清除及敏感字段拒绝', as
   const pref = memory()
   const a = await app(pref)
   expect(await a.tools.execute(get)).toMatchObject({
-    data: { model: pro, modelSource: 'system', userDefault: null },
+    data: { model: newer, modelSource: 'system', userDefault: null },
   })
   const result = await a.tools.execute(list, {
     type: 'image',
@@ -89,7 +89,7 @@ test('离线筛选、无偏好、幂等保存、清除及敏感字段拒绝', as
   })
   expect(await pref.readImageModel()).toBe(newer)
   expect(await a.tools.execute(set, { imageModel: null })).toMatchObject({
-    data: { modelSource: 'system', model: pro },
+    data: { modelSource: 'system', model: newer },
   })
   expect(network).not.toHaveBeenCalled()
   await a.dispose()
@@ -111,7 +111,7 @@ test('禁止失效型号回退，允许显式覆盖、重置及写入失败提�
   expect(failure).toMatchObject({ error: { code: 'PREFERENCES_WRITE_FAILED' } })
   expect(JSON.stringify(failure)).not.toContain(key)
   expect(await a.tools.execute(set, { imageModel: null })).toMatchObject({
-    data: { model: pro },
+    data: { model: newer },
   })
   await a.dispose()
 })
@@ -273,12 +273,13 @@ test('Mock 渠道最终 ID、素材版本、临时编辑及同组多张保持模
     if (!result.success) throw Error(result.error.code)
     return (result.data as { images: { assetId: string }[] }).images[0].assetId
   }
-  const assetId = await run(pro, 'system')
-  await a.tools.execute(set, { imageModel: '5.5' })
-  await run(newer, 'user')
-  await run(pro, 'explicit', { images: [{ assetId }], model: '5.0 Pro' })
-  expect(await a.tools.execute(get)).toMatchObject({ data: { model: newer } })
-  await run(newer, 'user')
-  expect(posted).toEqual([pro, newer, pro, newer])
+  const assetId = await run(newer, 'system')
+  await run(newer, 'system', { images: [{ assetId }] })
+  await a.tools.execute(set, { imageModel: '5.0 Pro' })
+  await run(pro, 'user')
+  await run(newer, 'explicit', { images: [{ assetId }], model: '5.5' })
+  expect(await a.tools.execute(get)).toMatchObject({ data: { model: pro } })
+  await run(pro, 'user')
+  expect(posted).toEqual([newer, newer, pro, newer, pro])
   await a.dispose()
 })

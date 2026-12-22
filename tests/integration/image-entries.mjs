@@ -35,8 +35,8 @@ function check(result) {
   assert(!JSON.stringify(result).includes(key))
   assert(!JSON.stringify(result).includes(root))
   const selection = {
-    model: 'doubao-seedream-5-0-pro-260628',
-    modelName: 'Seedream 5.0 Pro',
+    model: 'doubao-seedream-5-5-261028',
+    modelName: 'Seedream 5.5',
     modelSource: 'system',
   }
   assert.deepEqual(result.data, {
@@ -128,7 +128,7 @@ for (const id of [
 ])
   assert(tools.has(id))
 const draft = {
-  markdown: '# 民勤\n\n正文\n\n<!-- media:cover -->',
+  markdown: '# 民勤\n\n<!-- media:cover -->\n\n正文',
   images: [],
   failedSlots: ['cover'],
 }

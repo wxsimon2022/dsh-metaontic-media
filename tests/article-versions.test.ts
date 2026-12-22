@@ -25,7 +25,7 @@ function setup() {
   return { ctx, generate, storage }
 }
 const input = {
-  markdown: '# 文章\n\n正文\n\n<!-- media:cover -->',
+  markdown: '# 文章\n\n<!-- media:cover -->\n\n正文',
   images: [],
   failedSlots: ['cover'],
 }

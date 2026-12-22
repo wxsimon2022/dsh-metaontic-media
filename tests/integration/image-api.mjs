@@ -19,7 +19,7 @@ globalThis.fetch = async (url, options) => {
   }
   if (url === 'https://ai.bileego.com/v1/models') {
     assert.equal(options.method, 'GET')
-    return Response.json({ data: [{ id: 'doubao-seedream-5-0-pro-260628' }] })
+    return Response.json({ data: [{ id: 'doubao-seedream-5-5-261028' }] })
   }
   assert.equal(
     options.headers.Authorization,
@@ -30,7 +30,7 @@ globalThis.fetch = async (url, options) => {
     assert(submitted <= 8)
     assert.equal(options.method, 'POST')
     assert.deepEqual(JSON.parse(options.body), {
-      model: 'doubao-seedream-5-0-pro-260628',
+      model: 'doubao-seedream-5-5-261028',
       prompt: JSON.parse(options.body).prompt,
       ...([2, 8].includes(submitted)
         ? {
