@@ -19,20 +19,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
-test('七种比例转换并保留实际文件尺寸', async () => {
-  const sizes = {
-    '1:1': '1024x1024',
-    '16:9': '1424x800',
-    '9:16': '800x1424',
-    '3:4': '864x1152',
-    '4:3': '1152x864',
-    '2:3': '832x1248',
-    '3:2': '1248x832',
-  }
-  const generate = vi.fn(async () => png)
-  const storage = memoryStorage()
-  const service = new ImageService({ generate }, storage)
-  for (const [ratio, size] of Object.entries(sizes)) {
+const ratioCases = {
+  '1:1': '1024x1024',
+  '16:9': '1424x800',
+  '9:16': '800x1424',
+  '3:4': '864x1152',
+  '4:3': '1152x864',
+  '2:3': '832x1248',
+  '3:2': '1248x832',
+}
+test.each(Object.entries(ratioCases))(
+  '比例 %s 转换并保留实际文件尺寸',
+  async (ratio, size) => {
+    const generate = vi.fn(async () => png)
+    const storage = memoryStorage()
+    const service = new ImageService({ generate }, storage)
     const result = await service.generate({
       prompt: ' 蜜瓜 ',
       aspectRatio: ratio as ImageRatio,
@@ -42,18 +43,32 @@ test('七种比例转换并保留实际文件尺寸', async () => {
       size,
       model: 'doubao-seedream-5-5-261028',
     })
-    expect(result.images[0]).toMatchObject({
+    const [w, h] = ratio.split(':').map(Number)
+    const factor = Math.ceil(Math.max(512 / w, 512 / h))
+    const image = result.images[0]
+    expect(image).toMatchObject({
       assetId: expect.stringMatching(/^[0-9a-f-]{36}$/),
-      width: 512,
-      height: 512,
+      width: w * factor,
+      height: h * factor,
       mimeType: 'image/png',
-      bytes: png.length,
     })
-    const saved = await storage.read(result.images[0].path)
-    expect(saved).toBeDefined()
-    expect(png.equals(saved!)).toBe(true)
-  }
-})
+    const saved = Buffer.from((await storage.read(image.path))!)
+    expect([saved.readUInt32BE(16), saved.readUInt32BE(20)]).toEqual([
+      image.width,
+      image.height,
+    ])
+    expect(saved.length).toBe(image.bytes)
+    expect(result.meetsRequirements).not.toBe(false)
+    if (ratio === '1:1') {
+      expect(result.original).toBeUndefined()
+      expect(saved).toEqual(png)
+    } else {
+      expect(result.warning).toContain('本地等比补透明边')
+      expect(await storage.read(result.original!.path)).toEqual(png)
+    }
+    expect(generate).toHaveBeenCalledTimes(1)
+  },
+)
 test('校验先于凭证检查，拒绝越权参数及多图，不发请求', async () => {
   const network = vi.fn()
   vi.stubGlobal('fetch', network)

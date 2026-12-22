@@ -27,12 +27,12 @@ globalThis.fetch = async (url, options) => {
   )
   if (url === base + 'doubao') {
     submitted++
-    assert(submitted <= 8)
+    assert(submitted <= 9)
     assert.equal(options.method, 'POST')
     assert.deepEqual(JSON.parse(options.body), {
       model: 'doubao-seedream-5-5-261028',
       prompt: JSON.parse(options.body).prompt,
-      ...([2, 8].includes(submitted)
+      ...([3, 9].includes(submitted)
         ? {
             image: [
               'data:image/png;base64,' +
@@ -47,7 +47,8 @@ globalThis.fetch = async (url, options) => {
         : {}),
       size: [
         '864x1152',
-        '864x1152',
+        '1024x1024',
+        '1024x1024',
         '1024x1024',
         '1424x800',
         '800x1424',

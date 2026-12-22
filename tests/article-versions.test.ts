@@ -37,11 +37,13 @@ test('原图可在确认后本地补入；跨文章恢复被拒绝，恢复后�
     {
       prompt: '民勤',
       aspectRatio: '3:4',
+      resolution: '2K',
       replace: { articleId: first.articleId, slot: 'cover' },
     },
     ctx,
   )
   expect(pending.articleUpdate).toBe('needs_confirmation')
+  expect(pending.warning).toContain('模型原始像素低于明确请求的原生档位')
   const { assetId, versionId } = pending.images[0]
   const change = {
     articleId: first.articleId,
@@ -91,5 +93,32 @@ test('目标尺寸写入失败仍交付可读取原图，不重复请求', async
   expect((await service.get(original.assetId, original.versionId)).width).toBe(
     512,
   )
+  expect(generate).toHaveBeenCalledTimes(1)
+})
+
+test('比例偏差经本地修正成功后自动补入目标插槽，不需要重新生图', async () => {
+  const { ctx, generate } = setup()
+  const first = await composeVersion(input, ctx)
+  const result = await createIllustration(
+    {
+      prompt: '民勤竖幅封面',
+      aspectRatio: '3:4',
+      replace: { articleId: first.articleId, slot: 'cover' },
+    },
+    ctx,
+  )
+  expect(result.articleUpdate).toBe('updated')
+  expect(result.images[0]).toMatchObject({
+    width: 513,
+    height: 684,
+    ratio: '3:4',
+  })
+  expect(result.original).toMatchObject({ width: 512, height: 512 })
+  expect(result.article?.images[0]).toMatchObject({
+    slot: 'cover',
+    assetId: result.images[0].assetId,
+    versionId: result.images[0].versionId,
+  })
+  expect(result.article?.failedSlots).toEqual([])
   expect(generate).toHaveBeenCalledTimes(1)
 })

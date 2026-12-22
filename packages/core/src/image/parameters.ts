@@ -1,8 +1,4 @@
-import type {
-  ImageGenerateInput,
-  ImageRatio,
-  ImageAsset,
-} from '@metaontic/media-contracts'
+import type { ImageGenerateInput, ImageRatio } from '@metaontic/media-contracts'
 import {
   MediaError,
   imageLimits,
@@ -39,20 +35,19 @@ export const sceneRatios = {
 export const sizePattern =
   /^(?:[1-9]\d{0,3}\s*[xX×*]\s*[1-9]\d{0,3}|宽\s*[1-9]\d{0,3}\s*高\s*[1-9]\d{0,3})$/
 type Dimensions = { width: number; height: number }
-type ModelRatio = keyof typeof imageSizes
 function units(ratio: ImageRatio) {
   if (ratio === '21:9') return [7, 3]
   if (ratio === '2.35:1') return [47, 20]
   return ratio.split(':').map(Number)
 }
 function nearest(value: number) {
-  const distance = (r: ModelRatio) => {
+  const distance = (r: ImageRatio) => {
     const [w, h] = units(r)
     return Math.abs(Math.log(w / h / value))
   }
-  return (Object.keys(imageSizes) as ModelRatio[]).reduce((a, b) =>
-    distance(a) < distance(b) ? a : b,
-  )
+  return imageRatios
+    .filter((ratio): ratio is ImageRatio => ratio !== 'auto')
+    .reduce((a, b) => (distance(a) < distance(b) ? a : b))
 }
 // 在业务边界消解 auto 和兼容字段。不得把 auto 或最终文件宽高直接交给渠道。
 export function normalizeInput<T extends ImageGenerateInput>(input: T) {
@@ -130,18 +125,22 @@ export function resolveParameters(
   const native =
     aspectRatio === '2.35:1' || aspectRatio === '21:9' ? '16:9' : aspectRatio
   const modelSize = imageSizes[native][input.quality === 'high' ? 1 : 0]
-  const output =
-    target ??
-    (aspectRatio === '2.35:1'
-      ? { width: 2350, height: 1000 }
-      : aspectRatio === '21:9'
-        ? { width: 2520, height: 1080 }
-        : undefined)
-  if (input.fit && !output) throw new MediaError('INVALID_ARGUMENT')
+  // 明确像素优先；从底图推断的宽幅沿用底图实际比例，不能套固定封面尺寸。
+  const wideOutput =
+    !basis || input.aspectRatio
+      ? aspectRatio === '2.35:1'
+        ? { width: 2350, height: 1000 }
+        : aspectRatio === '21:9'
+          ? { width: 2520, height: 1080 }
+          : undefined
+      : undefined
+  const output = target ?? wideOutput
+  if (input.fit && !output && !input.aspectRatio)
+    throw new MediaError('INVALID_ARGUMENT')
   return { purpose, aspectRatio, native, modelSize, output }
 }
 
-export function resizeTarget(input: ImageGenerateInput, source: ImageAsset) {
+export function resizeTarget(input: ImageGenerateInput, source: Dimensions) {
   const target = explicitSize(input)
   if (target) return target
   if (!input.aspectRatio || input.aspectRatio === 'auto')
@@ -151,7 +150,11 @@ export function resizeTarget(input: ImageGenerateInput, source: ImageAsset) {
     input.fit === 'cover'
       ? Math.floor(Math.min(source.width / w, source.height / h))
       : Math.ceil(Math.max(source.width / w, source.height / h))
-  if (!factor || Math.max(w, h) * factor > imageLimits.outputEdge)
-    throw new MediaError('IMAGE_SIZE_LIMIT')
-  return { width: w * factor, height: h * factor }
+  // 比例调整没有明确像素要求时，允许在安全边长内等比缩小画布，避免大图补边无故失败。
+  const bounded = Math.min(
+    factor,
+    Math.floor(imageLimits.outputEdge / Math.max(w, h)),
+  )
+  if (bounded < 1) throw new MediaError('IMAGE_SIZE_LIMIT')
+  return { width: w * bounded, height: h * bounded }
 }

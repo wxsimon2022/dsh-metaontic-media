@@ -15,7 +15,8 @@ const { version } = require('../../package.json')
 const root = process.argv[2]
 const preload = new URL('image-api.mjs', import.meta.url).href
 const name = 'image_generate'
-const args = { prompt: '民勤蜜瓜', purpose: 'illustration', aspectRatio: '3:4' }
+const args = { prompt: '民勤蜜瓜', purpose: 'illustration', aspectRatio: '1:1' }
+const correctionArgs = { ...args, aspectRatio: '3:4' }
 const key = process.env.METAONTIC_API_KEY
 assert(root && key && process.env.HOME === root)
 const env = { HOME: root, USERPROFILE: root, METAONTIC_API_KEY: key }
@@ -68,17 +69,43 @@ function check(result) {
         mimeType: 'image/png',
       },
     ],
-    meetsRequirements: false,
-    warning:
-      '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
     modelSize: '512x512',
     outputSize: '512x512',
-    aspectRatio: '3:4',
+    aspectRatio: '1:1',
     requestedCount: 1,
     generatedCount: 1,
     count: 1,
     purpose: 'illustration',
   })
+}
+function checkCorrected(result) {
+  assert.equal(result.success, true)
+  const {
+    images,
+    original,
+    modelSize,
+    outputSize,
+    warning,
+    meetsRequirements,
+  } = result.data
+  assert.equal(images.length, 1)
+  assert.equal(modelSize, '512x512')
+  assert.equal(outputSize, '513x684')
+  assert.notEqual(meetsRequirements, false)
+  assert.equal(images[0].ratio, '3:4')
+  assert.equal(images[0].model, 'doubao-seedream-5-5-261028')
+  assert.match(warning, /本地等比补透明边/)
+  assert.match(warning, /本地插值放大/)
+  const file = (image) =>
+    readFileSync(join(root, '.metaontic-media', image.localPath))
+  assert.deepEqual(file(original), png)
+  assert.notEqual(original.versionId, images[0].versionId)
+  const bytes = file(images[0])
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [513, 684])
+  assert.equal(bytes.length, images[0].bytes)
+  assert(!JSON.stringify(result).includes(key))
+  assert(!JSON.stringify(result).includes(root))
+  return bytes
 }
 execFileSync('tar', [
   '-xzf',
@@ -99,7 +126,10 @@ await dsh.apply({
         )
         return { attachmentId: 'compressed' }
       }
-      assert.deepEqual(Buffer.from(data), png)
+      assert.deepEqual(
+        Buffer.from(data),
+        readFileSync(join(root, '.metaontic-media', 'images', name + '.png')),
+      )
       assert.equal(mediaType, 'image/png')
       return { attachmentId: 'preview' }
     },
@@ -109,6 +139,13 @@ await dsh.apply({
   webServer: { register: () => () => {} },
   tools: { register: (tool) => tools.set(tool.name, tool) },
 })
+const corrected = await tools.get(name).execute(correctionArgs)
+assert.equal(
+  tools.get(name).output.render(correctionArgs, corrected)[1].attachment
+    .attachmentId,
+  'preview',
+)
+checkCorrected(corrected)
 const generated = await tools.get(name).execute(args)
 assert.equal(
   tools.get(name).output.render(args, generated)[1].attachment.attachmentId,
@@ -206,6 +243,12 @@ try {
     (item) => item.name === name,
   )
   assert.deepEqual(tool.inputSchema, tools.get(name).parameters)
+  const correction = await client.callTool({ name, arguments: correctionArgs })
+  assert.equal(correction.isError, false)
+  assert.deepEqual(
+    Buffer.from(correction.content[1].data, 'base64'),
+    checkCorrected(correction.structuredContent),
+  )
   const reply = await client.callTool({ name, arguments: args })
   assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent)
   check(reply.structuredContent)
@@ -315,8 +358,20 @@ try {
       join(root, '.metaontic-media', images[0].localPath),
     )
     assert.equal(bytes.length, images[0].fileSize)
-    assert.equal(bytes.readUInt32BE(16), options.width ?? 512)
-    assert.equal(bytes.readUInt32BE(20), options.height ?? 512)
+    const [w, h] = (
+      options.aspectRatio === 'auto' || !options.aspectRatio
+        ? '1:1'
+        : options.aspectRatio
+    )
+      .split(':')
+      .map(Number)
+    const factor = Math.ceil(Math.max(512 / w, 512 / h))
+    assert.equal(bytes.readUInt32BE(16), options.width ?? w * factor)
+    assert.equal(bytes.readUInt32BE(20), options.height ?? h * factor)
+    if (options.resolution === '1K' || options.resolution === '2K') {
+      assert.equal(reply.structuredContent.data.meetsRequirements, false)
+      assert.match(reply.structuredContent.data.warning, /原始像素低于/)
+    }
   }
   const previous = edited.structuredContent.data.images[0]
   assert.equal(previous.mediaType, 'image')
