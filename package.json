@@ -70,7 +70,8 @@
     "release:tag": "node scripts/release/release.mjs tag",
     "release:resume": "node scripts/release/release.mjs resume",
     "release": "node scripts/release/release.mjs all",
-    "test:release": "vitest run tests/version.test.mjs tests/release.test.mjs tests/release-flow.test.mjs"
+    "test:release": "vitest run tests/version.test.mjs tests/release.test.mjs tests/release-flow.test.mjs",
+    "test:updates": "node tests/integration/update.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",

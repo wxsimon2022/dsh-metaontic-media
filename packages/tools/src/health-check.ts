@@ -43,8 +43,7 @@ export const healthCheck = Object.freeze({
       }
     }
     return {
-      packageName:
-        platform.packageName ?? 'metaontic-media-mcp',
+      packageName: platform.packageName ?? 'metaontic-media-mcp',
       latestVersion,
       updateAvailable,
       versionCheckStatus,
