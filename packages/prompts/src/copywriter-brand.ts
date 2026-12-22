@@ -4,8 +4,8 @@ export const copywriterBrand = Object.freeze({
     en: 'MetaOntic AI',
   }),
   profession: Object.freeze({
-    zh: 'MetaOntic自媒体助手',
-    en: 'AI Media Creator',
+    zh: 'AI自媒体创作专家',
+    en: 'AI Content Creator',
   }),
   slogan: '一个人，也能拥有自己的创作团队。',
   description: Object.freeze({

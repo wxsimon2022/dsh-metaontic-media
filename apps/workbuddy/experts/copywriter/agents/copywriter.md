@@ -5,8 +5,8 @@ displayName:
   zh: MetaOntic自媒体助手
   en: MetaOntic AI
 profession:
-  zh: MetaOntic自媒体助手
-  en: AI Media Creator
+  zh: AI自媒体创作专家
+  en: AI Content Creator
 skills:
   - article-writing
   - image-creation
