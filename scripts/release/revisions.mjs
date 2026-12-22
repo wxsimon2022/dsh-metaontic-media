@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  mkdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  readdirSync,
+} from 'node:fs'
+import { dirname, join } from 'node:path'
 import {
   assertReleaseVersion,
   renderConnectorConfig,
@@ -16,9 +25,9 @@ export function revisionNumbers(dir) {
     .sort((a, b) => b - a)
 }
 
-export function connectorRevisionsDir(version) {
+export function connectorRevisionsDir(version, root = 'releases') {
   return join(
-    'releases',
+    root,
     'workbuddy',
     'connector',
     assertReleaseVersion(version),
@@ -99,4 +108,31 @@ export function revisionReport(base, version) {
       return { revision, verified: false, status: '产物不完整或校验失败' }
     }
   })
+}
+
+export function connectorDeliveryPath(version, root = 'releases') {
+  return join(
+    root,
+    assertReleaseVersion(version),
+    'workbuddy',
+    'connector',
+    'metaontic-ai-connector-' + version + '.zip',
+  )
+}
+
+// 在发布锁内更新交付副本，修订目录始终保留原始 ZIP 和校验记录。
+export function syncConnectorDelivery(version, root = 'releases') {
+  const base = connectorRevisionsDir(version, root)
+  const latest = revisionReport(base, version)[0]
+  assert(latest?.verified, '最新 Connector 修订未通过验收')
+  const output = connectorDeliveryPath(version, root)
+  mkdirSync(dirname(output), { recursive: true })
+  const temp = output + '.tmp-' + process.pid
+  try {
+    writeFileSync(temp, readFileSync(latest.file), { flag: 'wx' })
+    renameSync(temp, output)
+  } finally {
+    rmSync(temp, { force: true })
+  }
+  return output
 }

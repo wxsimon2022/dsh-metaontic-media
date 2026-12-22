@@ -1,4 +1,11 @@
-import { connectorRevisionsDir, revisionReport } from './revisions.mjs'
+import { locked } from './journal.mjs'
+import { existsSync, readFileSync } from 'node:fs'
+import {
+  connectorDeliveryPath,
+  syncConnectorDelivery,
+  connectorRevisionsDir,
+  revisionReport,
+} from './revisions.mjs'
 import assert from 'node:assert/strict'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,11 +21,14 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  const sync = args.at(-1) === '--sync'
+  if (sync) args.pop()
   assert(
     !args.length || (args.length === 2 && args[0] === '--version'),
-    '用法 release:delivery --version x.y.z',
+    '用法 release:delivery --version x.y.z [--sync]',
   )
   const version = args[1] ?? readProject().pkg.version
+  if (sync) await locked(false, async () => syncConnectorDelivery(version))
   const revisions = [
     ...revisionReport(connectorRevisionsDir(version), version),
     ...revisionReport(
@@ -33,8 +43,12 @@ if (
     '尚未完成正式 Connector 验收，请运行 pnpm release:connector --version ' +
       version,
   )
+  const output = connectorDeliveryPath(version)
+  const current =
+    existsSync(output) &&
+    readFileSync(output).equals(readFileSync(recommended.file))
   console.log(
     '推荐提交已锁定 npm 版本的修订包（市场状态需另行确认）',
-    resolve(recommended.file),
+    resolve(current ? output : recommended.file),
   )
 }

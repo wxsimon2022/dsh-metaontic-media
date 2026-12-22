@@ -20,6 +20,8 @@ import {
   checkConnector,
   connectorRevisionsDir,
   revisionNumbers,
+  connectorDeliveryPath,
+  syncConnectorDelivery,
 } from './revisions.mjs'
 import {
   resolvePublishedMcp,
@@ -60,7 +62,8 @@ if (options['--dry-run']) {
       {
         connectorVersion: version,
         mcpSelector: override ?? 'npm latest（打包时解析并锁定）',
-        output: connectorRevisionsDir(version),
+        output: connectorDeliveryPath(version),
+        revisions: connectorRevisionsDir(version),
         restore: Boolean(historical),
         npmPublish: false,
       },
@@ -148,6 +151,7 @@ if (options['--dry-run']) {
       rmSync(archive)
       rmSync(dist, { recursive: true, force: true })
       renameSync(stage, join(base, rev))
+      console.log('正式交付包', resolve(syncConnectorDelivery(version)))
       console.log(JSON.stringify(manifest, null, 2), resolve(base, rev, file))
     } finally {
       rmSync(stage, { recursive: true, force: true })

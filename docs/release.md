@@ -153,3 +153,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 使用 `pnpm release:mcp:rollback --version 1.0.6 --dry-run` 核对历史稳定归档、摘要、当前和目标标签。用隔离副本确认旧版可读取当前偏好、素材与文章索引；未经确认禁止回退。授权后设置 MEDIA_ROLLBACK_APPROVED_SHA512 为目标摘要，执行 `pnpm release:mcp:rollback --version 1.0.6 --data-compatible`。只切换 latest 并回读，不删除版本或更改用户文件。所有跟随该标签的客户端下次启动可能运行较低版本，已有进程需重启。
 
 执行 pnpm build:mcp 后运行 pnpm test:updates，在允许回环监听的环境验证冷缓存、升级和回退。
+
+## WorkBuddy 交付目录
+
+正式打包通过后，脚本将最新验收修订复制到 `releases/{连接器版本}/workbuddy/connector/metaontic-ai-connector-{连接器版本}.zip`。同版本 Expert 在相邻的 `expert/` 目录。提审选用带 `-connector-` 的文件，本地候选包不可提审。原修订和清单保留在独立修订目录。运行 `pnpm release:delivery --version 1.0.8 --sync` 可从已有修订恢复交付副本，省略 `--sync` 只查看。最新修订校验失败时保留原副本。

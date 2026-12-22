@@ -1,7 +1,13 @@
 import { test, expect, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  mkdirSync,
+  writeFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -9,7 +15,11 @@ import {
   downloadPublishedMcp,
 } from '../scripts/release/connector-registry.mjs'
 import { buildConnector } from '../scripts/build/connector.mjs'
-import { checkConnector } from '../scripts/release/revisions.mjs'
+import {
+  syncConnectorDelivery,
+  connectorRevisionsDir,
+  checkConnector,
+} from '../scripts/release/revisions.mjs'
 
 const bytes = Buffer.from('verified fixture')
 const integrity =
@@ -106,6 +116,8 @@ test('正式 Connector dry-run 不查询 npm，不修改项目版本', () => {
   expect(JSON.parse(output)).toMatchObject({
     connectorVersion: '2.0.1',
     mcpSelector: '1.2.3',
+    output:
+      'releases/2.0.1/workbuddy/connector/metaontic-ai-connector-2.0.1.zip',
     npmPublish: false,
   })
 })
@@ -130,6 +142,37 @@ test('正式 Connector ZIP 使用独立版本，验证归档内容及错误依�
         ['scripts/release/artifact.mjs', action, 'workbuddy'],
         { env, stdio: 'pipe' },
       )
+    const base = connectorRevisionsDir('2.0.1', temp)
+    const data = readFileSync(zip)
+    const revision = join(base, 'r1')
+    mkdirSync(revision, { recursive: true })
+    const file = 'metaontic-ai-connector-2.0.1-r1.zip'
+    writeFileSync(join(revision, file), data)
+    writeFileSync(
+      join(revision, 'manifest.json'),
+      JSON.stringify({
+        productVersion: '2.0.1',
+        connectorVersion: '2.0.1',
+        connectorRevision: 'r1',
+        file,
+        size: data.length,
+        sha256: createHash('sha256').update(data).digest('hex'),
+        sha512: createHash('sha512').update(data).digest('hex'),
+        mcpDependencyVersion: '1.2.3',
+        mcpIntegrity: integrity,
+        mcpRegistry: 'https://registry.npmjs.org/',
+        npmRemoteVerified: true,
+        protocolVerified: true,
+      }),
+    )
+    const output = syncConnectorDelivery('2.0.1', temp)
+    expect(output).toBe(
+      join(temp, '2.0.1/workbuddy/connector/metaontic-ai-connector-2.0.1.zip'),
+    )
+    expect(readFileSync(output).equals(data)).toBe(true)
+    mkdirSync(join(base, 'r2'))
+    expect(() => syncConnectorDelivery('2.0.1', temp)).toThrow(/未通过验收/)
+    expect(readFileSync(output).equals(data)).toBe(true)
     expect(() => checkConnector(zip, '2.0.1', '1.2.3')).not.toThrow()
     expect(() => checkConnector(zip, '2.0.1', '2.0.1')).toThrow()
     expect(() => checkConnector(zip, '1.2.3', '1.2.3')).toThrow()

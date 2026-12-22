@@ -65,3 +65,5 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 ## Connector 独立发布验收
 
 本地双端验证保持离线候选 MCP 构建。正式 Connector 读取 npm 实际版本并核对 integrity、隔离 npx 启动、initialize、tools/list 和无付费调用；独立修订清单分别记录 Connector 和 MCP 版本。新增注册表模拟测试覆盖最新版本解析、精确覆盖、网络/摘要失败及版本不一致的成功打包配置。MCP/DSH 运行时及 Expert 依赖标识不变。正式 npm 联网打包与 WorkBuddy 真实宿主安装需在发版时验证。
+
+WorkBuddy 正式 Connector 按自身版本交付到 `releases/{version}/workbuddy/connector/`，与同版本 Expert 并列。交付副本与验收修订逐字节一致，保留历史修订。DSH 和 MCP 包、协议及启动参数不变。
