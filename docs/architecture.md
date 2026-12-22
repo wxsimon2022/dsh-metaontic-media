@@ -84,7 +84,7 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循 packages/tools/src/image/schema.ts 的唯一公共 Zod Schema。Core 解析 auto、resolution 和成对宽高，SDK 只向渠道提交明确允许的字段。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize、compress 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
 
-[服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。默认模型 doubao-seedream-5-0-pro-260628，三个入口也可选择 doubao-seedream-5-5-261028。未进行付费渠道实测。
+[服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。系统默认、可选图片模型和渠道规格以 shared/src/constants/models.ts 唯一注册表为准；三个入口共用模型列表与偏好。未进行付费渠道实测。
 
 在固定地址 https://ai.bileego.com/v1 下使用 Bearer 鉴权，向 `/tasks/doubao` 提交一次 POST，传入 model、prompt、size、n=1、response_format=url、watermark=false。使用 task_id 或 id 轮询 `GET /tasks/{id}`，成功后从 `GET /tasks/{id}/artifacts` 的 artifacts 中读取图片 content_url。只下载 HTTPS 产物，下载不转发鉴权头。不切换同步通道。编辑传输使用内部 data URL，不向工具暴露 Base64。没有批量生成的渠道依据，拒绝 count 不为 1 的调用。状态不明时禁止自动重提。
 
@@ -104,8 +104,8 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 | 内部模型                       | 文生图   | 单图编辑   | 多图              | 蒙版和透明背景生成 |
 | ------------------------------ | -------- | ---------- | ----------------- | ------------------ |
-| doubao-seedream-5-0-pro-260628 | 默认     | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
-| doubao-seedream-5-5-261028     | 三端可选 | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
+| doubao-seedream-5-0-pro-260628 | 三端可选 | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
+| doubao-seedream-5-5-261028     | 默认     | image 数组 | 适配器接受 1–4 张 | 未确认，不开放     |
 
 以上是已有工程协议与 Mock 覆盖的请求能力。具体账户权限、渠道是否执行多图、最大张数及编辑效果均未付费验证。参考 metaontic-video 的 video-prepare-image.ts 和 dsh-metaontic-image 的 openai-compatible.ts 中 newapiAsync 实现。模型 ID、preview/high 档位与本地参考图上限由 packages/shared/src/constants/models.ts 维护。quality 只选择 size，不向渠道发送同名字段。21:9 和 2.35:1 属于本地输出，使用 16:9 模型档。
 

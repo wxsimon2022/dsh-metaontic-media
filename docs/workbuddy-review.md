@@ -7,7 +7,7 @@
 - 专家 ID：`metaontic-creator`
 - 中文简介：专为自媒体创作者打造，支持公众号文章、小红书笔记、产品软文、图片生成与智能配图，让内容创作更轻松。
 - 英文简介：An AI content creation assistant for bloggers, social media creators and marketers. Create articles, social media posts, promotional content and illustrated stories with ease.
-- 职业：MetaOntic自媒体助手 / AI Media Creator
+- 职业：AI自媒体创作专家 / AI Content Creator
 - 宣传语：一个人，也能拥有自己的创作团队。
 - 服务类目建议：深度合成 > AI创作。该服务类目需在 WorkBuddy 开放平台后台人工选择。专家 `plugin.json` 的 `categoryId` 是官方行业分类字段，不代表审核服务类目。
 
