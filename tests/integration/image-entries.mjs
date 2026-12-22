@@ -398,6 +398,21 @@ try {
       (await call(client, 'article_get', anchor)).articleId,
       first.articleId,
     )
+    await call(client, 'media_history_favorite', {
+      assetId: image.assetId,
+      favorite: true,
+      label: '民勤蜜瓜',
+    })
+    const saved = await call(peers[0], 'media_history_search', {
+      favorite: true,
+      query: '民勤蜜瓜',
+    })
+    assert.equal(saved.total, 1)
+    assert.deepEqual(saved.items[0].editSource, base)
+    assert.equal(
+      (await call(peers[1], 'media_history_list', { type: 'article' })).total,
+      1,
+    )
     const branches = await Promise.all(
       peers.map((c) => call(c, 'image_edit', { ...localArgs, images: [base] })),
     )

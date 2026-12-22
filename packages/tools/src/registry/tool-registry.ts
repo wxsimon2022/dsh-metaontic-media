@@ -66,7 +66,8 @@ export class ToolRegistry {
       }
       if (
         secret &&
-        (name === 'article_compose' ||
+        (name === 'media_history_favorite' ||
+          name === 'article_compose' ||
           name === 'article_image_replace' ||
           name === 'image_edit' ||
           name === 'image_generate') &&

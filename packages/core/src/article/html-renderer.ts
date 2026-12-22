@@ -32,6 +32,19 @@ export function renderArticleHtml(markdown: string) {
     list = undefined
   }
   for (const line of lines) {
+    const quote = /^>\s+(.+)$/.exec(line)
+    if (quote) {
+      flush()
+      closeList()
+      blocks.push('<blockquote>' + inline(quote[1]!) + '</blockquote>')
+      continue
+    }
+    if (/^---\s*$/.test(line)) {
+      flush()
+      closeList()
+      blocks.push('<hr>')
+      continue
+    }
     const heading = /^(#{1,6})\s+(.+)$/.exec(line)
     const image =
       /^!\[([^\]]*)\]\((images\/[a-z0-9-]+\.(?:png|jpg|webp))\)$/.exec(line)
@@ -63,6 +76,6 @@ export function renderArticleHtml(markdown: string) {
   flush()
   closeList()
   return `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>图文文章预览</title>
-<style>body{margin:0;background:#f5f6f8;color:#24282f;font:17px/1.85 system-ui,-apple-system,"PingFang SC",sans-serif}main{max-width:760px;margin:36px auto;padding:40px 52px;background:white;box-shadow:0 8px 32px #18233412}h1,h2,h3{line-height:1.4;margin:1.5em 0 .65em}h1{font-size:2em;margin-top:0}figure{margin:2em 0;text-align:center}figure img{display:block;max-width:100%;height:auto;margin:auto;border-radius:8px}figcaption{font-size:.85em;color:#69717d;margin-top:.5em}p{margin:1em 0}ul,ol{padding-left:1.5em}@media(max-width:820px){main{margin:0;padding:24px 20px;box-shadow:none}}</style></head><body><main>${blocks.join('\n')}</main></body></html>`
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(/^#\s+(.+)$/m.exec(markdown)?.[1] ?? '图文文章预览')}</title>
+<style>body{margin:0;background:#f5f6f8;color:#24282f;font:17px/1.85 system-ui,-apple-system,"PingFang SC",sans-serif}blockquote{margin:1.4em 0;padding:.6em 1em;border-left:4px solid #317260;background:#f2f8f6;color:#30463f}hr{border:0;border-top:1px solid #dde4e2;margin:2em 0}main{overflow-wrap:anywhere;max-width:760px;margin:36px auto;padding:40px 52px;background:white;box-shadow:0 8px 32px #18233412}h1,h2,h3{line-height:1.4;margin:1.5em 0 .65em}h1{font-size:2em;margin-top:0}figure{margin:2em 0;text-align:center}figure img{display:block;max-width:100%;height:auto;margin:auto;border-radius:8px}figcaption{font-size:.85em;color:#69717d;margin-top:.5em}p{margin:1em 0}ul,ol{padding-left:1.5em}@media(max-width:820px){main{margin:0;padding:24px 20px;box-shadow:none}}</style></head><body><main>${blocks.join('\n')}</main></body></html>`
 }

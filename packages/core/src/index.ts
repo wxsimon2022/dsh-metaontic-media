@@ -48,3 +48,4 @@ export * from './article/index.js'
 export * from './article/versions.js'
 
 export * from './image/models.js'
+export * from './asset/history.js'

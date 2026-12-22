@@ -1,6 +1,6 @@
 import { boundedReader } from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
-import { link, rename } from 'node:fs/promises'
+import { link, rename, readdir } from 'node:fs/promises'
 import type { StorageProvider } from '@metaontic/media-contracts'
 import {
   manifestStorage,
@@ -52,7 +52,7 @@ export function storageAdapter(
       createHash('sha256')
         .update(JSON.stringify([process.getuid?.() ?? homedir(), scope]))
         .digest('hex'),
-      { join, mkdir, readFile, writeFile, link, rename, rm, realpath },
+      { join, mkdir, readdir, readFile, writeFile, link, rename, rm, realpath },
     ),
     importImage: imageImporter(root, { join, lstat, open, realpath }),
     saveImage: imageSaver(images, {

@@ -17,6 +17,7 @@ interface Template extends ArticleComposeInput {
   memoryEntry?: ArticleVersion
 }
 type ArticleVersion = AssetVersion & {
+  title?: string
   filePath: string
   images: ArticleComposeInput['images']
 }
@@ -66,6 +67,12 @@ export async function composeVersion(
     parentVersionId: parent?.versionId ?? null,
     version: 1,
     operation: parent ? 'replace' : 'compose',
+    title: input.markdown
+      .split('\n')
+      .find((line) => line.trim())
+      ?.replace(/^#+\s*/, '')
+      .trim()
+      .slice(0, 100),
     filePath: result.articlePath,
     createdAt: new Date().toISOString(),
     images: result.images,

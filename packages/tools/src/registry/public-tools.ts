@@ -1,4 +1,5 @@
 import { articleVersionTools } from '../article/versions.js'
+import { historyTools } from '../system/history.js'
 import { modelTools } from '../system/models.js'
 import { assetTools } from '../asset/index.js'
 import {
@@ -23,4 +24,5 @@ export const publicTools = Object.freeze([
   ...articleVersionTools,
   ...assetTools,
   ...modelTools,
+  ...historyTools,
 ])

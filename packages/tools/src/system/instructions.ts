@@ -1,6 +1,7 @@
 import { METAONTIC_MEDIA_MCP_INSTRUCTIONS as overview } from '@metaontic/media-shared'
 export const METAONTIC_MEDIA_MCP_INSTRUCTIONS = [
   overview,
+  '需要找回作品时先按当前工作区调用 media_history_list 或 media_history_search，结合标题、收藏标签、模型和时间定位。候选有歧义时让用户选择，不能猜测“上一张”。media_history_get 返回当前版本；用户选中的历史版本优先。仅明确授权后调用 media_history_favorite。连续修图将选中图片的 assetId 和 versionId 同时传入 image_edit 的 images 首项，后续跟随本轮成功返回的新版本，失败不切换。确认账户是否可见时才给 media_model_list 传 checkAvailability=true，未列出不等于无权限。',
   '先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。',
   '查询支持的图片模型用 media_model_list，当前默认用 media_preferences_get。仅用户明确要求长期修改时调用 media_preferences_set，恢复系统默认传 imageModel=null。临时选择用 image_generate 或 image_edit 的 model。批量配图沿用首次选定的模型。查询与设置不生图，未验证的账户权限不可承诺。',
   '用户明确要求生成图片、封面、文章配图或视觉素材时，才调用 image_generate；仅要求提示词、创意建议、文章写作或配图规划时不要调用生图工具。',

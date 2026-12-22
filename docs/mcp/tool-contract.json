@@ -649,7 +649,7 @@
     },
     {
       "name": "media_model_list",
-      "description": "免费查询本地支持的模型、操作、适配能力和默认模型。不联网，账户可见性未验证，不代表账户权限。",
+      "description": "免费查询本地支持的模型、操作、适配能力和默认模型。默认离线；指定 checkAvailability 时查询账户可见性，不能证明调用权限。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -663,6 +663,10 @@
             "description": "按图片生成 generate 或编辑 edit 筛选。",
             "type": "string",
             "enum": ["generate", "edit"]
+          },
+          "checkAvailability": {
+            "type": "boolean",
+            "description": "仅用户要求核实账户时传 true。只请求模型列表，不验证付费调用。"
           }
         },
         "additionalProperties": false
@@ -702,6 +706,147 @@
         "required": ["imageModel"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "media_history_list",
+      "description": "分页查看当前工作区作品，每件只显示当前选中版本，按该版本创建时间倒序。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "按图片或文章筛选。",
+            "type": "string",
+            "enum": ["image", "article"]
+          },
+          "favorite": {
+            "description": "按收藏状态过滤。",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "页码，从 1 开始。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "pageSize": {
+            "description": "每页条数，默认 10。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "from": {
+            "description": "含起点的 ISO 时间，带时区。",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "to": {
+            "description": "不含终点的 ISO 时间，带时区。",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_history_search",
+      "description": "按标题、标签、模型或作品编号搜索本地作品，不读取聊天记录。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "按图片或文章筛选。",
+            "type": "string",
+            "enum": ["image", "article"]
+          },
+          "favorite": {
+            "description": "按收藏状态过滤。",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "页码，从 1 开始。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "pageSize": {
+            "description": "每页条数，默认 10。",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "from": {
+            "description": "含起点的 ISO 时间，带时区。",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "to": {
+            "description": "不含终点的 ISO 时间，带时区。",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "标题、收藏标签、模型名或作品编号关键词。"
+          }
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_history_get",
+      "description": "读取作品摘要和当前版本。图片返回 editSource，可直接用作 image_edit 的第一张参考图。文章返回 articleId。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
+            "description": "列表返回的作品 assetId。"
+          }
+        },
+        "required": ["assetId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_history_favorite",
+      "description": "用户明确要求时收藏或取消收藏本地作品，可附标签，不切换版本。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
+            "description": "列表返回的作品 assetId。"
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "true 收藏，false 取消。"
+          },
+          "label": {
+            "description": "用户指定的本地作品标签。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": ["assetId", "favorite"],
+        "additionalProperties": false
+      }
     }
   ],
   "requiredResults": {
@@ -720,7 +865,11 @@
     "article_history": "assetId currentVersionId versions",
     "article_get": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath slots failedSlots",
     "article_restore": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath slots failedSlots",
-    "article_image_replace": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath images failedSlots"
+    "article_image_replace": "articleId assetId versionId version parentVersionId markdown articlePath htmlPath images failedSlots",
+    "media_history_list": "page pageSize total skipped items",
+    "media_history_search": "page pageSize total skipped items",
+    "media_history_get": "assetId versionId type title favorite",
+    "media_history_favorite": "assetId versionId type title favorite"
   },
   "errorCodes": [
     "MODEL_UNKNOWN",
