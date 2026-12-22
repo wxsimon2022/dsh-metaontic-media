@@ -87,6 +87,7 @@ export interface ImageGenerateResult extends Partial<ModelSelection> {
   original?: ImageAsset
   /** false 表示原图已保存，但尺寸或比例不满足请求。 */
   meetsRequirements?: boolean
+  processingStatus?: 'partial'
   articleUpdate?: 'updated' | 'needs_confirmation' | 'failed'
   warning?: string
   purpose: NonNullable<ImageGenerateInput['purpose']>

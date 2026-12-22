@@ -35,8 +35,8 @@ function check(result) {
   assert(!JSON.stringify(result).includes(key))
   assert(!JSON.stringify(result).includes(root))
   const selection = {
-    model: 'doubao-seedream-5-0-pro-260628',
-    modelName: 'Seedream 5.0 Pro',
+    model: 'doubao-seedream-5-5-261028',
+    modelName: 'Seedream 5.5',
     modelSource: 'system',
   }
   assert.deepEqual(result.data, {
@@ -127,6 +127,18 @@ for (const id of [
   'media_preferences_set',
 ])
   assert(tools.has(id))
+const draft = {
+  markdown: '# 民勤\n\n<!-- media:cover -->\n\n正文',
+  images: [],
+  failedSlots: ['cover'],
+}
+for (const tool of [
+  'article_get',
+  'article_history',
+  'article_restore',
+  'article_image_replace',
+])
+  assert(tools.has(tool))
 const target = { assetId: generated.data.images[0].assetId }
 assert.equal(
   (await tools.get('image_inspect').execute({ image: target })).data.image
@@ -338,6 +350,13 @@ try {
   const before = await call(client, 'asset_history', image)
   const base = { ...image, versionId: before.versions[0].versionId }
   await call(client, 'asset_restore', base)
+  const first = await call(client, 'article_compose', draft)
+  const next = await call(client, 'article_image_replace', {
+    articleId: first.articleId,
+    slot: 'cover',
+    ...base,
+  })
+  assert.equal(next.parentVersionId, first.articleId)
   const peers = [1, 2].map((i) => new Client({ name: 'peer' + i, version }))
   try {
     await Promise.all(
@@ -362,6 +381,23 @@ try {
         (await call(c, 'asset_get', image)).images[0].versionId,
         base.versionId,
       )
+    const anchor = { articleId: first.articleId }
+    assert.equal(
+      (await call(peers[0], 'article_get', anchor)).articleId,
+      next.articleId,
+    )
+    assert.equal(
+      (await call(peers[1], 'article_history', anchor)).versions.length,
+      2,
+    )
+    await call(peers[1], 'article_restore', {
+      ...anchor,
+      versionId: first.articleId,
+    })
+    assert.equal(
+      (await call(client, 'article_get', anchor)).articleId,
+      first.articleId,
+    )
     const branches = await Promise.all(
       peers.map((c) => call(c, 'image_edit', { ...localArgs, images: [base] })),
     )

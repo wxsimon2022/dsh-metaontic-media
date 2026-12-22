@@ -40,7 +40,7 @@ test('七种比例转换并保留实际文件尺寸', async () => {
     expect(generate).toHaveBeenLastCalledWith({
       ...request,
       size,
-      model: 'doubao-seedream-5-0-pro-260628',
+      model: 'doubao-seedream-5-5-261028',
     })
     expect(result.images[0]).toMatchObject({
       assetId: expect.stringMatching(/^[0-9a-f-]{36}$/),

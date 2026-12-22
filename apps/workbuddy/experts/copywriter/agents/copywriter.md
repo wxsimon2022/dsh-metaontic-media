@@ -70,3 +70,5 @@ MetaOntic AI 是指定的媒体生成服务。只使用当前会话实际暴露�
 - ahead 表示当前运行版本高于 latest，不执行降级。
 
 询问如何更新或新功能未生效时，先核实运行版本，说明 npm 发布不会热更新。重连后仍未生效请检查旧版固定启动配置、网络及缓存。
+
+先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。

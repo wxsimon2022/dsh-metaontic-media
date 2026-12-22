@@ -19,6 +19,10 @@
 | `asset_history`         | 查询作品版本和父子关系                                                           | 免费                 |
 | `asset_get`             | 查看当前或指定版本                                                               | 免费                 |
 | `asset_restore`         | 恢复指定版本，保留历史                                                           | 免费                 |
+| `article_get`           | 读取当前或指定文章版本及配图位置                                                 | 免费                 |
+| `article_history`       | 查看文章版本与当前指针                                                           | 免费                 |
+| `article_restore`       | 恢复指定文章版本，保留历史                                                       | 免费                 |
+| `article_image_replace` | 使用已保存的图片版本替换配图并生成文章新版本                                     | 免费                 |
 | `article_compose`       | 将已生成图片素材插入 Markdown，输出 Markdown 和离线 HTML；不生成图片             | 免费                 |
 
 `article_compose` 的素材 `assetId` 可在同一用户、输出根和工作目录重启后复用，versionId 固定具体版本。未配置 API Key 时服务仍可启动、初始化并列出工具；仅依赖凭证的操作返回 `CONFIG_MISSING`。
@@ -140,6 +144,6 @@ The project currently declares `UNLICENSED`; no open-source license is implied b
 
 ## 选择图片模型
 
-默认使用 Seedream 5.0 Pro，也可选 Seedream 5.5。DSH 在插件设置中选择，WorkBuddy Connector 仍只填写 API Key。可以直接对助手说“支持哪些图片模型？”“现在用的是什么模型？”“以后默认使用 Seedream 5.5”“这次用 Seedream 5.0 Pro 画一张沙漠照片”或“恢复默认图片模型”。
+默认使用 Seedream 5.5，也可选 Seedream 5.0 Pro。DSH 在插件设置中选择，WorkBuddy Connector 仍只填写 API Key。可以直接对助手说“支持哪些图片模型？”“现在用的是什么模型？”“以后默认使用 Seedream 5.5”“这次用 Seedream 5.0 Pro 画一张沙漠照片”或“恢复默认图片模型”。
 
 模型列表来自本地注册表，账户权限未验证。查询和保存不提交图片请求。独立 MCP 和同一系统用户下由 Connector 启动的 MCP 共用用户主目录下的 `.metaontic-media/preferences.json`，只保存偏好格式版本和模型 ID。DSH 单独使用宿主配置。请先检查客户端的 tools/list 是否有偏好工具，本地开发版与 npm 已发布版可能不同。

@@ -4,6 +4,7 @@ import type {
   ImageResolution,
   ImageModelDefinition,
 } from '@metaontic/media-contracts'
+const seedream55 = 'doubao-seedream-5-5-261028'
 const definitions = [
   {
     id: 'doubao-seedream-5-0-pro-260628',
@@ -12,7 +13,7 @@ const definitions = [
     enabled: true,
   },
   {
-    id: 'doubao-seedream-5-5-261028',
+    id: seedream55,
     displayName: 'Seedream 5.5',
     aliases: ['5.5', '豆包 5.5', 'Seedream'],
     enabled: true,
@@ -56,7 +57,7 @@ export const imageRatios: (ImageRatio | 'auto')[] = [
 ]
 export const imageResolutions = ['auto', ...nativeResolutions] as const
 export const defaultModels = {
-  image: definitions[0].id,
+  image: seedream55,
   video: mediaModels.model[0],
   text: mediaModels.textModel[0],
 } as const

@@ -14,6 +14,7 @@ interface Template extends ArticleComposeInput {
   assetId: string
   versionId: string
   version: number
+  memoryEntry?: ArticleVersion
 }
 type ArticleVersion = AssetVersion & {
   filePath: string
@@ -102,7 +103,10 @@ export async function composeVersion(
         (t) => (t as Template).assetId === assetId,
       ).length
   template.version = entry.version
-  ctx.articles.set(versionId, template)
+  ctx.articles.set(
+    versionId,
+    store ? template : Object.assign(template, { memoryEntry: entry }),
+  )
   return {
     ...result,
     assetId,
@@ -145,44 +149,167 @@ export async function createIllustration(
       return result
     }
     try {
-      result.article = await composeVersion(
-        {
-          ...template,
-          failedSlots: template.failedSlots?.filter((s) => s !== replace.slot),
-          images: slot
-            ? template.images.map((item) =>
-                item === slot
-                  ? {
-                      ...item,
-                      assetId: result.images[0].assetId,
-                      versionId: result.images[0].versionId,
-                      alt: replace.alt ?? item.alt,
-                    }
-                  : item,
-              )
-            : [
-                ...template.images,
-                {
-                  slot: replace.slot,
-                  alt: replace.alt ?? replace.slot,
-                  assetId: result.images[0].assetId,
-                  versionId: result.images[0].versionId,
-                },
-              ],
-        },
-        ctx,
-        template,
-      )
+      result.article = await replaceArticleImage(ctx, {
+        ...replace,
+        assetId: result.images[0].assetId,
+        versionId: result.images[0].versionId,
+      })
       result.articleUpdate = 'updated'
     } catch {
       result.articleUpdate = 'failed'
       result.warning = [
         result.warning,
-        '图片已保存，文章更新失败。请用新素材重新组装文章，不要重复生图。',
+        '图片已保存，文章更新失败。请使用 article_image_replace 复用新素材，不要重复生图。',
       ]
         .filter(Boolean)
         .join(' ')
     }
+  }
+  return result
+}
+
+interface Replacement {
+  articleId: string
+  slot: string
+  assetId: string
+  versionId: string
+  alt?: string
+}
+
+// 以明确的文章版本为父节点，固定图片版本，不触发模型请求。
+export async function replaceArticleImage(
+  ctx: ToolContext,
+  input: Replacement,
+) {
+  const parent = await articleTemplate(ctx, input.articleId)
+  if (!parent) throw new MediaError('INVALID_ARGUMENT')
+  const { slot, assetId, versionId } = input
+  const prior = parent.images.find((i) => i.slot === slot)
+  if (!prior && !parent.failedSlots?.includes(slot))
+    throw new MediaError('INVALID_ARGUMENT')
+  const next = {
+    slot,
+    assetId,
+    versionId,
+    alt: input.alt ?? prior?.alt ?? slot,
+  }
+  return composeVersion(
+    {
+      markdown: parent.markdown,
+      failedSlots: parent.failedSlots?.filter((s) => s !== slot),
+      images: prior
+        ? parent.images.map((i) => (i === prior ? next : i))
+        : [...parent.images, next],
+    },
+    ctx,
+    parent,
+  )
+}
+
+async function articleState(ctx: ToolContext, articleId: string) {
+  const anchor = await articleTemplate(ctx, articleId)
+  if (!anchor) throw new MediaError('INVALID_ARGUMENT')
+  const { assetId } = anchor
+  if (ctx.storage.manifests) {
+    const repo = new AssetRepository<ArticleVersion>(
+      ctx.storage.manifests,
+      'article',
+    )
+    const { currentVersionId, versions } = await repo.get(assetId)
+    return { assetId, currentVersionId, versions }
+  }
+  // 仅内存宿主按最近选中的顺序维护指针；展示历史仍按版本序号排列。
+  const versions: ArticleVersion[] = []
+  for (const value of ctx.articles.values()) {
+    const entry = (value as Template).memoryEntry
+    if (entry?.assetId === assetId) versions.push(entry)
+  }
+  const currentVersionId = versions.at(-1)?.versionId
+  if (!currentVersionId) throw new MediaError('INVALID_ARGUMENT')
+  return {
+    assetId,
+    currentVersionId,
+    versions: versions.sort((a, b) => a.version - b.version),
+  }
+}
+
+export async function articleHistory(ctx: ToolContext, articleId: string) {
+  const { assetId, currentVersionId, versions } = await articleState(
+    ctx,
+    articleId,
+  )
+  return {
+    assetId,
+    currentVersionId,
+    versions: versions.map(
+      ({ versionId, version, parentVersionId, createdAt, operation }) => ({
+        versionId,
+        version,
+        parentVersionId,
+        createdAt,
+        operation,
+      }),
+    ),
+  }
+}
+
+export async function getArticle(
+  ctx: ToolContext,
+  articleId: string,
+  versionId?: string,
+) {
+  const state = await articleState(ctx, articleId)
+  const entry = state.versions.find(
+    (v) => v.versionId === (versionId ?? state.currentVersionId),
+  )
+  if (!entry) throw new MediaError('INVALID_ARGUMENT')
+  const id = entry.versionId
+  const template = await articleTemplate(ctx, id)
+  if (!template || template.assetId !== state.assetId)
+    throw new MediaError('INVALID_ARGUMENT')
+  const articlePath = 'articles/' + id + '/article.md'
+  const htmlPath = 'articles/' + id + '/article.html'
+  const bytes = await ctx.storage.read(articlePath)
+  if (!bytes || !(await ctx.storage.exists(htmlPath)))
+    throw new MediaError('IMAGE_INVALID')
+  for (const item of entry.images) {
+    const path = (item as { path?: string }).path
+    if (
+      !path ||
+      !path.startsWith('articles/' + id + '/images/') ||
+      !(await ctx.storage.exists(path))
+    )
+      throw new MediaError('IMAGE_INVALID')
+  }
+  return {
+    articleId: id,
+    assetId: state.assetId,
+    versionId: id,
+    version: entry.version,
+    parentVersionId: entry.parentVersionId,
+    markdown: new TextDecoder().decode(bytes),
+    articlePath,
+    htmlPath,
+    slots: template.images,
+    failedSlots: template.failedSlots ?? [],
+  }
+}
+
+export async function restoreArticle(
+  ctx: ToolContext,
+  articleId: string,
+  versionId: string,
+) {
+  const result = await getArticle(ctx, articleId, versionId)
+  if (ctx.storage.manifests) {
+    await new AssetRepository<ArticleVersion>(
+      ctx.storage.manifests,
+      'article',
+    ).update(result.assetId, versionId)
+  } else {
+    const selected = ctx.articles.get(versionId)!
+    ctx.articles.delete(versionId)
+    ctx.articles.set(versionId, selected)
   }
   return result
 }

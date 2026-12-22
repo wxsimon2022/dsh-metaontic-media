@@ -1,6 +1,7 @@
 import { METAONTIC_MEDIA_MCP_INSTRUCTIONS as overview } from '@metaontic/media-shared'
 export const METAONTIC_MEDIA_MCP_INSTRUCTIONS = [
   overview,
+  '先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。',
   '查询支持的图片模型用 media_model_list，当前默认用 media_preferences_get。仅用户明确要求长期修改时调用 media_preferences_set，恢复系统默认传 imageModel=null。临时选择用 image_generate 或 image_edit 的 model。批量配图沿用首次选定的模型。查询与设置不生图，未验证的账户权限不可承诺。',
   '用户明确要求生成图片、封面、文章配图或视觉素材时，才调用 image_generate；仅要求提示词、创意建议、文章写作或配图规划时不要调用生图工具。',
   '获准修改或参考创作时调用 image_edit，以明确的 assetId 选择底图并按顺序注明其他参考用途。修改上一张时引用上一轮明确选中的 assetId；每项只用一种来源，远程图片只接受用户授权的公网 HTTPS 直链，指定历史版本优先。禁止用文生图代替编辑。image_inspect 仅检查本地元数据和版本。',
