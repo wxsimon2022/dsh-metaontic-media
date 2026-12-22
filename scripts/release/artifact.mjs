@@ -13,11 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
-import {
-  artifactPaths,
-  candidateConnectorPath,
-  writeOnce,
-} from './paths.mjs'
+import { artifactPaths, candidateConnectorPath, writeOnce } from './paths.mjs'
 import { renderConnectorConfig } from '../build/connector-config.mjs'
 import { connectorVersions } from '../build/connector.mjs'
 

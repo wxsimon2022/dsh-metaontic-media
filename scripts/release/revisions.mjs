@@ -131,7 +131,12 @@ export function connectorManifestPath(version, root = 'releases') {
 }
 
 // 新规范只在 releases/{version}/workbuddy/connector/ 保留提审版 ZIP、清单和校验和。
-export function writeConnectorDelivery({ version, zip, manifest, root = 'releases' }) {
+export function writeConnectorDelivery({
+  version,
+  zip,
+  manifest,
+  root = 'releases',
+}) {
   const dir = connectorDeliveryDir(version, root)
   const output = connectorDeliveryPath(version, root)
   assert.equal(manifest.file, 'metaontic-ai-connector-' + version + '.zip')
@@ -169,8 +174,14 @@ export function readConnectorDelivery(version, root = 'releases') {
     assert.equal(record.connectorVersion, version)
     assert.equal(record.file, 'metaontic-ai-connector-' + version + '.zip')
     const bytes = readFileSync(file)
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), record.sha256)
-    assert.equal(createHash('sha512').update(bytes).digest('hex'), record.sha512)
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex'),
+      record.sha256,
+    )
+    assert.equal(
+      createHash('sha512').update(bytes).digest('hex'),
+      record.sha512,
+    )
     assert.equal(record.size, bytes.length)
     assert.match(record.mcpIntegrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
     assert.equal(record.mcpRegistry, 'https://registry.npmjs.org/')
@@ -255,7 +266,10 @@ export function recordConnectorInRelease(version, manifest, root = 'releases') {
 export function syncConnectorDelivery(version, root = 'releases') {
   const current = readConnectorDelivery(version, root)
   if (current?.verified) return current.file
-  const legacy = revisionReport(connectorRevisionsDir(version, root), version)[0]
+  const legacy = revisionReport(
+    connectorRevisionsDir(version, root),
+    version,
+  )[0]
   assert(legacy?.verified, '尚未完成正式 Connector 验收')
   const output = connectorDeliveryPath(version, root)
   mkdirSync(dirname(output), { recursive: true })

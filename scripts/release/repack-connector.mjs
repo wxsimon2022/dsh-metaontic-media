@@ -36,9 +36,7 @@ for (let i = 0; i < args.length; i++) {
       !Object.hasOwn(options, flag),
     '未知或重复参数 ' + flag,
   )
-  options[flag] = flag === '--dry-run'
-    ? true
-    : assertReleaseVersion(args[++i])
+  options[flag] = flag === '--dry-run' ? true : assertReleaseVersion(args[++i])
 }
 assert(options['--version'], '请指定 Connector 自身版本 --version x.y.z')
 const version = options['--version']
