@@ -2,7 +2,6 @@ import { test, expect, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import {
-  mkdirSync,
   writeFileSync,
   mkdtempSync,
   readFileSync,
@@ -16,8 +15,8 @@ import {
 } from '../scripts/release/connector-registry.mjs'
 import { buildConnector } from '../scripts/build/connector.mjs'
 import {
-  syncConnectorDelivery,
-  connectorRevisionsDir,
+  writeConnectorDelivery,
+  readConnectorDelivery,
   checkConnector,
 } from '../scripts/release/revisions.mjs'
 
@@ -118,6 +117,7 @@ test('正式 Connector dry-run 不查询 npm，不修改项目版本', () => {
     mcpSelector: '1.2.3',
     output:
       'releases/2.0.1/workbuddy/connector/metaontic-ai-connector-2.0.1.zip',
+    manifest: 'releases/2.0.1/workbuddy/connector/manifest.json',
     npmPublish: false,
   })
 })
@@ -142,36 +142,71 @@ test('正式 Connector ZIP 使用独立版本，验证归档内容及错误依�
         ['scripts/release/artifact.mjs', action, 'workbuddy'],
         { env, stdio: 'pipe' },
       )
-    const base = connectorRevisionsDir('2.0.1', temp)
     const data = readFileSync(zip)
-    const revision = join(base, 'r1')
-    mkdirSync(revision, { recursive: true })
-    const file = 'metaontic-ai-connector-2.0.1-r1.zip'
-    writeFileSync(join(revision, file), data)
-    writeFileSync(
-      join(revision, 'manifest.json'),
-      JSON.stringify({
-        productVersion: '2.0.1',
-        connectorVersion: '2.0.1',
-        connectorRevision: 'r1',
-        file,
-        size: data.length,
-        sha256: createHash('sha256').update(data).digest('hex'),
-        sha512: createHash('sha512').update(data).digest('hex'),
-        mcpDependencyVersion: '1.2.3',
-        mcpIntegrity: integrity,
-        mcpRegistry: 'https://registry.npmjs.org/',
-        npmRemoteVerified: true,
-        protocolVerified: true,
-      }),
-    )
-    const output = syncConnectorDelivery('2.0.1', temp)
+    const manifest = {
+      productVersion: '2.0.1',
+      connectorVersion: '2.0.1',
+      file: 'metaontic-ai-connector-2.0.1.zip',
+      size: data.length,
+      sha256: createHash('sha256').update(data).digest('hex'),
+      sha512: createHash('sha512').update(data).digest('hex'),
+      mcpDependencyVersion: '1.2.3',
+      mcpIntegrity: integrity,
+      mcpRegistry: 'https://registry.npmjs.org/',
+      npmRemoteVerified: true,
+      protocolVerified: true,
+      reviewStatus: 'not-submitted',
+    }
+    const output = writeConnectorDelivery({
+      version: '2.0.1',
+      zip,
+      manifest,
+      root: temp,
+    })
     expect(output).toBe(
       join(temp, '2.0.1/workbuddy/connector/metaontic-ai-connector-2.0.1.zip'),
     )
     expect(readFileSync(output).equals(data)).toBe(true)
-    mkdirSync(join(base, 'r2'))
-    expect(() => syncConnectorDelivery('2.0.1', temp)).toThrow(/未通过验收/)
+    expect(readConnectorDelivery('2.0.1', temp)).toMatchObject({
+      verified: true,
+      mcpDependencyVersion: '1.2.3',
+    })
+    writeConnectorDelivery({ version: '2.0.1', zip, manifest, root: temp })
+    const dist2 = join(temp, 'dist2')
+    const changed = join(temp, 'changed.zip')
+    buildConnector(dist2, { connectorVersion: '2.0.1', mcpVersion: '1.2.4' })
+    for (const action of ['pack', 'verify'])
+      execFileSync(
+        process.execPath,
+        ['scripts/release/artifact.mjs', action, 'workbuddy'],
+        {
+          env: {
+            ...env,
+            MEDIA_CONNECTOR_DIST: dist2,
+            MEDIA_CONNECTOR_MCP_VERSION: '1.2.4',
+            MEDIA_CONNECTOR_ARTIFACT: changed,
+            MEDIA_CONNECTOR_VERIFY_ARTIFACT: changed,
+          },
+          stdio: 'pipe',
+        },
+      )
+    expect(() =>
+      writeConnectorDelivery({
+        version: '2.0.1',
+        zip: changed,
+        manifest: {
+          ...manifest,
+          mcpDependencyVersion: '1.2.4',
+          sha256: createHash('sha256')
+            .update(readFileSync(changed))
+            .digest('hex'),
+          sha512: createHash('sha512')
+            .update(readFileSync(changed))
+            .digest('hex'),
+        },
+        root: temp,
+      }),
+    ).toThrow(/拒绝覆盖/)
     expect(readFileSync(output).equals(data)).toBe(true)
     expect(() => checkConnector(zip, '2.0.1', '1.2.3')).not.toThrow()
     expect(() => checkConnector(zip, '2.0.1', '2.0.1')).toThrow()

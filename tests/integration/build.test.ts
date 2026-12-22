@@ -84,7 +84,7 @@ test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部
       'unzip',
       [
         '-Z1',
-        `releases/${version}/workbuddy/connector/metaontic-ai-${version}.zip`,
+        `dist/workbuddy/connector-candidate/metaontic-ai-connector-${version}.zip`,
       ],
       { encoding: 'utf8' },
     ),
