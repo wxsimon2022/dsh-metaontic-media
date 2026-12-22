@@ -68,6 +68,7 @@ function check(result) {
         mimeType: 'image/png',
       },
     ],
+    meetsRequirements: false,
     warning:
       '模型返回的实际比例与请求不符，已保留原图。可本地补边或在获准后裁切，请勿自动重提。',
     modelSize: '512x512',
