@@ -23,7 +23,7 @@
 8. 构建、打包和清理遵守[双端构建规范](docs/build.md)。单端操作不得影响另一端。禁止手改产物或提交生成内容，仅保留指定 .gitkeep。规划命令不得当作已实现功能。
 9. 每次构建或打包前先执行 `nvm use 22`，确认 `node -v` 为 22.x、`pnpm -v` 为 10.20.0。非交互终端先加载 nvm；版本不符时停止。
 10. 仅有四个正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；根工程、WorkBuddy 和 `packages/*` 保持私有。Skill 不再独立发布，Expert 内三个 Skill、提示词及其构建验证必须保留。
-11. 正式归档位于 `releases/{version}/`，包含四个产物和 `release-manifest.json`。普通 clean/build/pack 不删除历史归档。仅允许从 `dist/mcp` 与 `dist/dsh` 对应 tgz 发布；发布前复核 SHA-512、integrity 和 Git commit。MCP 优先于 Connector 发布，Connector 只能引用已公开且通过 npx 验收的固定 MCP 版本，禁止 `latest` 或浮动范围。
+11. 正式归档位于 `releases/{version}/`，包含四个产物和 `release-manifest.json`。普通 clean/build/pack 不删除历史归档。仅允许从 `dist/mcp` 与 `dist/dsh` 对应 tgz 发布；发布前复核 SHA-512、integrity 和 Git commit。MCP 优先于 Connector 发布，Connector 只通过 npx -y --prefer-online metaontic-media-mcp@latest 启动，禁止注入业务版本。MCP 独立发布只归档 MCP，先发 next，远程精确版本验收后提升 latest。禁止自动改写历史契约。
 12. 正式发版只在明确授权后进行。`release:prepare` 统一升级一次版本并构建、打包、验证四个产物；`--dry-run` 不写文件，`--resume` 续用原版本。失败恢复不得重复递增或重复提交已经成功的 npm 发布。npm 镜像同步按 DSH 技能执行并单独核验实际镜像可用性和完整性。
 13. WorkBuddy Expert 声明 `dependencies.connectors: ["metaontic-ai"]`，Expert 提交审核前确认依赖 Connector 已上架且协议匹配。修改 Expert 或 Connector 不应重复发布无关 npm 包。
 14. 仅允许发布通过验收的最终 tgz。发布成功、镜像请求成功和真实宿主验证是不同状态，必须分别记录。禁止未经授权真实发布、同步镜像、提交市场审核、递增版本、提交 Git 或创建 tag。

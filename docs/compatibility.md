@@ -7,7 +7,7 @@
 | 文章写作与改写 | 公共提示词                                 | 原生 Agent       | Expert 内部 article-writing Skill                       | 提示词及归档检查                   | 待实测                |
 | 图片创作与配图 | 公共提示词、ImageService、article composer | Agent/工具适配   | Expert 内部 image-creation、article-illustration Skills | 单测和归档检查                     | 待实测                |
 | 图片生成       | 公共 SDK/Core/Tool                         | DSH Tool Adapter | MCP Connector                                           | Mock HTTP、文件保存及协议集成      | 付费模型未实测        |
-| 连接器         | 不适用                                     | 不适用           | `metaontic-ai`，npx 固定版本 MCP                        | ZIP、配置和本地 tgz npx            | WorkBuddy 待实测      |
+| 连接器         | 不适用                                     | 不适用           | `metaontic-ai`，npx --prefer-online @latest             | ZIP、配置和本地 tgz npx            | WorkBuddy 待实测      |
 | 专家           | 公共创作提示词                             | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性     | WorkBuddy 待实测      |
 | MCP            | 公共 ToolRegistry 与业务模块               | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call | 其他 MCP 客户端待实测 |
 | 版本归档       | 根 package.json 唯一来源                   | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity         | 不适用                |
@@ -20,7 +20,7 @@
 
 ## WorkBuddy 本地验收
 
-分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且 MCP 固定版本可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部三个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
+分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且 MCP latest 可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部三个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
 
 ## MCP 与凭证
 
@@ -53,3 +53,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 ## 图片模型选择
 
 契约 v2 保留原九项工具，image_generate 和 image_edit 增加可选 model，新增 media_model_list、media_preferences_get 和 media_preferences_set。tests/model-preferences.test.ts 覆盖优先级、配置联动、并发、失败与 Mock 报文。npx 子进程以临时主目录验证重启读取和重置。解包检查 DSH、Expert 及内部图片技能。真实账户权限和宿主自然语言调用仍需单独验证。
+
+### MCP 更新检查
+
+两端共用可选 checkUpdates 参数，默认 skipped。独立 MCP 注入官方 npm 查询能力，成功缓存一分钟，超时三秒。DSH 不查询 MCP 更新。无查询能力或网络失败时返回 unavailable 及两个 null。ahead 表示当前版本高于最新标签。偏好仍按 schemaVersion 1 原子写入用户目录，图片和文章沿用原存储。真实宿主重连、凭证保留和镜像时效待验。

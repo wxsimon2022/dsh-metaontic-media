@@ -60,7 +60,7 @@ pnpm build:workbuddy:expert && pnpm pack:workbuddy:expert && pnpm verify:workbud
 每个 releases/{version}/ 目录至少包含以下内容。
 
 - npm/ 保存验收通过的两个 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
-- workbuddy/connector/ 和 workbuddy/expert/ 各有一个 ZIP。Connector 使用 npx -y metaontic-media-mcp@{version}，保留密钥变量。Expert 内有三个 Skill，依赖 metaontic-ai。
+- workbuddy/connector/ 和 workbuddy/expert/ 各有一个 ZIP。Connector 使用 npx -y --prefer-online metaontic-media-mcp@latest，保留密钥变量。Expert 内有三个 Skill，依赖 metaontic-ai。
 - manifest.json 记录产品及依赖版本、构建时间、Node、pnpm、Git、文件大小及摘要。准备时记录来源提交，提交成功时绑定正式提交。gitTag 是预期标签，是否已创建以 release-status.json 和 Git 为准。release-manifest.json 为旧工具保留。
 - checksums.sha256 可在版本目录用 shasum -a 256 -c checksums.sha256 复核。CHANGELOG.md 从最近已合并版本标签之后的 Git 标题生成，没有标签时读取全部提交，按六类输出。正式准备前应先核对提交标题，封存后不要手改日志。
 - release-status.json 记录 pending、running、success、failed、skipped。每次更新使用同目录暂存与重命名。发布锁 releases/.publish-lock 保存主机、PID 和令牌。异常中断后先执行 pnpm release:status 和 pnpm release:resume --dry-run。确认后运行 pnpm release:resume，只接管本机已退出进程的锁。旧版遗留 .release-in-progress.json 时停止，须先人工核对历史归档与远程状态。
@@ -98,8 +98,8 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ## 回滚
 
 1. 用 pnpm release:status 查找目标归档，核对 checksums.sha256、manifest.json 和 git show vX.Y.Z。用 git worktree add --detach ../media-recovery vX.Y.Z 在独立目录还原源码。
-2. 取得单独回滚授权，先以 npm view 查目标包的 dist.integrity。确认后分别运行 npm dist-tag add metaontic-media-mcp@X.Y.Z latest 和 npm dist-tag add dsh-metaontic-media@X.Y.Z latest，明确使用 --registry=https://registry.npmjs.org/。用 npm dist-tag ls 复核。不删除历史版本。
-3. 固定版本的 Connector 不受 latest 变化影响。核对历史精确版本仍可下载及 npx 可启动，再人工重新提交历史 Connector 和依赖它的 Expert。若市场禁止降版，在新版本重新走审批。
+2. MCP 按下文独立回滚步骤执行。DSH 使用 pnpm release:rollback dsh X.Y.Z --dry-run 预览，单独授权。
+3. 重启后核实运行版本，旧固定版本 Connector 须一次性升级。
 4. 在主线修复并以更高版本重新发布，保留事故版本、原始归档和操作记录。
 
 ## 常见恢复
@@ -119,7 +119,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - 只发生一次统一版本递增；恢复流程没有再次 bump。
 - `pnpm verify` 通过，四个归档均有 SHA-512 和验证记录。
 - MCP/DSH 包无 workspace 依赖、凭证和本机绝对路径。
-- Connector 引用固定且可下载的 MCP 版本，Expert 依赖 Connector source。
+- Connector 跟随已验收的 latest，Expert 依赖 Connector source。
 - 归档 Git commit、文件哈希和 release manifest 一致。
 
 ## 发布后清单
@@ -133,6 +133,14 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ## MCP 文档验收
 
 - npm 展示内容来自 `apps/mcp/README.md`。工具或启动方式变更时同步检查 `docs/mcp/`、客户端示例和 WorkBuddy 专家说明。保留中文「能力」表，每项工具占一行，首列用行内代码写工具名。
-- 通用示例不写死包版本，不记录 latest 数字快照或临时未发布结论。需要锁定版本时先查询官方源，再将确认的完整版本写入客户端。正式 Connector 仍须固定到已公开并通过 npx 验收的 MCP 版本。
+- 通用示例不写死包版本，不记录 latest 数字快照或临时未发布结论。需要锁定版本时先查询官方源，再将确认的完整版本写入客户端。正式 Connector 使用 @latest。
 - 发布前运行 `pnpm verify`，核对源码与构建 README、包内能力表和 stdio 实测工具清单。人工检查参数、权限、费用和中英文说明。已发布版本的归档不可覆盖，同版本开发验证使用隔离副本。
 - 发布后核对官方版本、integrity、下载包 SHA-512，并比对 registry 的 readme 和 tgz 中的 README。若有差异，记录状态并排查，禁止重复发布同一版本。
+
+## 独立发布与回滚
+
+先用 `pnpm release:mcp --dry-run` 预览。获得授权后运行 `pnpm release:mcp`，核准 MCP SHA-512，流程以 next 发布候选，核对官方精确版本下载摘要及隔离 npx 协议后才提升 latest 并回读。候选阶段失败保留原 latest。提升请求结果不确定时先回读标签。使用 `pnpm release:resume` 续发，沿用版本和归档。仅 MCP 业务变化无需重发 DSH 或提交 ZIP。修改启动参数、凭证表单、图标或元数据时重提 Connector。修改专家提示、内置技能或依赖时重提 Expert。
+
+使用 `pnpm release:mcp:rollback --version 1.0.6 --dry-run` 核对历史稳定归档、摘要、当前和目标标签。用隔离副本确认旧版可读取当前偏好、素材与文章索引；未经确认禁止回退。授权后设置 MEDIA_ROLLBACK_APPROVED_SHA512 为目标摘要，执行 `pnpm release:mcp:rollback --version 1.0.6 --data-compatible`。只切换 latest 并回读，不删除版本或更改用户文件。所有跟随该标签的客户端下次启动可能运行较低版本，已有进程需重启。
+
+执行 pnpm build:mcp 后运行 pnpm test:updates，在允许回环监听的环境验证冷缓存、升级和回退。

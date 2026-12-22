@@ -126,3 +126,9 @@ AI 生成内容可能存在错误。发布文章、宣传文案或图片前，�
 默认使用 Seedream 5.0 Pro，也可选 Seedream 5.5。DSH 在插件设置中选择，WorkBuddy Connector 仍只填写 API Key。可以直接对助手说“支持哪些图片模型？”“现在用的是什么模型？”“以后默认使用 Seedream 5.5”“这次用 Seedream 5.0 Pro 画一张沙漠照片”或“恢复默认图片模型”。
 
 模型列表来自本地注册表，账户权限未验证。查询和保存不提交图片请求。独立 MCP 和同一系统用户下由 Connector 启动的 MCP 共用用户主目录下的 `.metaontic-media/preferences.json`，只保存偏好格式版本和模型 ID。DSH 单独使用宿主配置。请先检查客户端的 tools/list 是否有偏好工具，本地开发版与 npm 已发布版可能不同。
+
+## WorkBuddy 自动更新
+
+MetaOntic AI 连接器仅展示信息、接收并注入密钥、启动 stdio 服务。WorkBuddy 5.0.0 起支持托管 Node 22。每次新建服务进程执行 `npx -y --prefer-online metaontic-media-mcp@latest`，优先联网解析正式标签。运行中不会热更新。旧固定版本连接器需先通过市场升级一次，沿用原有凭证。网络故障、镜像延迟或缓存可能导致启动失败或仍运行旧版。
+
+询问专家“检查 MCP 更新”或调用 `media_health_check({"checkUpdates":true})`。version 是运行版本，latestVersion 是官方 npm 标签，可能与宿主镜像不同。普通状态查询传空对象。重新连接或重启 WorkBuddy 后再次核实。参见[独立发布与回滚](docs/release.md#独立发布与回滚)。

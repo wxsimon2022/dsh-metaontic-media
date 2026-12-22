@@ -51,4 +51,4 @@ API Key 由平台配置适配器提供，SDK 不保存凭证。禁止硬编码�
 - 在 contracts 定义数据，在 core 通过接口注入客户端，在 tools 定义唯一 Zod 输入和公开描述。加入 registry/public-tools 后用 describeTools 检查转换，比较 [十二项契约基线](mcp/tool-contract.json) 中的名称、说明、必填项、默认值、返回字段及错误码。严禁直接刷新快照掩盖不兼容。DSH 与 MCP 只处理传输和展示。
 - 模型以 shared/src/constants/models.ts 为准。区分适配器限制、渠道证据和账户实测。新增型号先核实接口，再补参数映射、拒绝不支持参数、Mock 报文和输出文件回读测试。基础地址由 shared 提供。连接测试和请求走同一个凭证选择器，不得在初始化时保存明文。
 - 设置迁移按 schemaVersion 逐字段校验，存储单元版本单独管理。新增字段须补缺省值、旧数据、非法值、未来版本保护测试。产品发布版本、设置版本、工具契约版本、图片版本和文章版本分别演进。
-- Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、三个内置技能和固定版本。发布仍由原 release 命令独立控制。
+- Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、三个内置技能和 latest 启动参数。发布仍由原 release 命令独立控制。

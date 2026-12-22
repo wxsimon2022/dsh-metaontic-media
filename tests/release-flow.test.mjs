@@ -117,6 +117,7 @@ case "$1" in
    esac
    test "$3" = --tag
    test "$4" = next
+   if [ -f releases/fail-next ]; then exit 1; fi
    echo '{"next":"1.0.99","latest":"1.0.98"}' > "releases/$name.tags"
    cp "$2" "releases/$name.tgz"
    echo "$name" >> releases/calls ;;
@@ -176,6 +177,18 @@ esac`,
         expect(Object.keys(manifest.artifacts)).toEqual(keys)
         env.MEDIA_MCP_APPROVED_SHA512 = manifest.artifacts.mcp?.sha512
         env.MEDIA_APPROVED_SHA512 = manifest.artifacts.dsh?.sha512
+        if (target === 'mcp') {
+          put(
+            'releases/metaontic-media-mcp.tags',
+            JSON.stringify({ latest: '1.0.98' }),
+          )
+          put('releases/fail-next', 'yes')
+          expect(() => cli('resume')).toThrow(/npm publish/)
+          expect(
+            JSON.parse(read('releases/metaontic-media-mcp.tags')).latest,
+          ).toBe('1.0.98')
+          rmSync(path('releases/fail-next'))
+        }
         cli('resume')
         const state = JSON.parse(read(dir + 'release-status.json'))
         expect(state.complete).toBe(true)
@@ -197,6 +210,7 @@ esac`,
             process.execPath,
             'scripts/release/channels.mjs',
             k,
+            '--version',
             '1.0.99',
             '--dry-run',
           )
@@ -207,6 +221,7 @@ esac`,
             process.execPath,
             'scripts/release/channels.mjs',
             k,
+            '--version',
             '1.0.99',
             '--data-compatible',
           )

@@ -12,6 +12,7 @@ test('十二项公开工具描述、输入契约、返回字段和错误码', as
   const baseline = JSON.parse(
     readFileSync('docs/mcp/tool-contract.json', 'utf8'),
   )
+  const updated = { latestVersion: async () => '1.0.10' }
   const app = await createMediaApp({
     preferences: {
       async readImageModel() {
@@ -25,7 +26,12 @@ test('十二项公开工具描述、输入契约、返回字段和错误码', as
       generate: async () =>
         readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png'),
     },
-    platform: { id: 'mcp', name: 'test', version: 'test' },
+    platform: {
+      id: 'mcp',
+      name: 'test',
+      version: '1.0.9',
+      latestVersion: () => updated.latestVersion(),
+    },
     logger: console,
   })
   try {
@@ -45,7 +51,29 @@ test('十二项公开工具描述、输入契约、返回字段和错误码', as
     await check('media_model_list')
     await check('media_preferences_get')
     await check('media_preferences_set', { imageModel: null })
-    await check('media_health_check')
+    expect(await check('media_health_check')).toMatchObject({
+      versionCheckStatus: 'skipped',
+      latestVersion: null,
+      updateAvailable: null,
+    })
+    const probe = () => check('media_health_check', { checkUpdates: true })
+    expect(await probe()).toMatchObject({
+      versionCheckStatus: 'success',
+      updateAvailable: true,
+    })
+    updated.latestVersion = async () => '1.0.8'
+    expect(await probe()).toMatchObject({
+      versionCheckStatus: 'ahead',
+      updateAvailable: false,
+    })
+    updated.latestVersion = async () => {
+      throw Error('offline')
+    }
+    expect(await probe()).toMatchObject({
+      versionCheckStatus: 'unavailable',
+      latestVersion: null,
+      updateAvailable: null,
+    })
     expect(baseline.connectionStatuses).toContain(
       ((await check('media_connection_test')) as { code: string }).code,
     )

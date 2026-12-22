@@ -340,7 +340,7 @@ try {
   const peers = [1, 2].map((i) => new Client({ name: 'peer' + i, version }))
   try {
     await Promise.all(
-      peers.map((c) =>
+      peers.map((c, i) =>
         c.connect(
           new StdioClientTransport({
             command: 'npx',
@@ -351,7 +351,7 @@ try {
               'metaontic-media-mcp',
             ],
             cwd: root,
-            env,
+            env: { ...env, npm_config_cache: join(root, 'cache' + i) },
           }),
         ),
       ),

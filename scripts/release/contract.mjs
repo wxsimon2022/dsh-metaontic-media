@@ -14,7 +14,18 @@ export function compareContracts(previous, tools, results) {
       failures.push(path + ' 已删除，请保留旧入口或字段')
       return
     }
-    if (!isDeepStrictEqual(old.default, next.default))
+    // 1.0.6 未在 Schema 标注这三个已有默认值。
+    const legacyDefaults = {
+      'image_generate.aspectRatio': 'auto',
+      'image_generate.count': 1,
+      'image_generate.purpose': 'general',
+    }
+    const annotated =
+      previous === published &&
+      old.default === undefined &&
+      Object.hasOwn(legacyDefaults, path) &&
+      next.default === legacyDefaults[path]
+    if (!annotated && !isDeepStrictEqual(old.default, next.default))
       failures.push(path + ' 默认值变化')
     // 旧 count 是 number 且常量 1，有效值集合并未缩小。
     const integerConstant =
