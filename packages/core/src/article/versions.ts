@@ -72,13 +72,29 @@ export async function composeVersion(
   const template = { ...pinned, assetId, versionId, version: 1 }
   const store = ctx.storage.manifests
   if (store) {
-    if (!(await store.commit(versionId, 1, JSON.stringify(template))))
-      throw new MediaError('IMAGE_SAVE_FAILED')
-    await new AssetRepository<ArticleVersion>(store, 'article').update(
-      assetId,
-      versionId,
-      entry,
-    )
+    const repo = new AssetRepository<ArticleVersion>(store, 'article')
+    let indexing = false
+    try {
+      if (!(await store.commit(versionId, 1, JSON.stringify(template))))
+        throw new MediaError('IMAGE_SAVE_FAILED')
+      indexing = true
+      await repo.update(assetId, versionId, entry)
+    } catch {
+      // 日志可能已落盘但写入确认失败。仅在确认没有索引引用时清理本次生成的文件。
+      const committed = indexing
+        ? await repo.hasVersion(assetId, versionId).catch(() => undefined)
+        : false
+      if (committed === false) {
+        await Promise.allSettled(
+          [
+            result.articlePath,
+            result.htmlPath,
+            ...result.images.map((i) => i.path),
+          ].map(async (path) => ctx.storage.remove(path)),
+        )
+      }
+      if (!committed) throw new MediaError('IMAGE_SAVE_FAILED')
+    }
   } else
     entry.version =
       1 +
@@ -117,7 +133,17 @@ export async function createIllustration(
     'images' in input
       ? await service.edit(input)
       : await service.generate(input)
-  if (replace && template && (slot || retry) && !result.warning) {
+  if (replace && template && (slot || retry)) {
+    if (result.meetsRequirements === false) {
+      result.articleUpdate = 'needs_confirmation'
+      result.warning = [
+        result.warning,
+        '原文未修改，请确认是否采用已保存的原图。不要重复生图。',
+      ]
+        .filter(Boolean)
+        .join(' ')
+      return result
+    }
     try {
       result.article = await composeVersion(
         {
@@ -147,9 +173,15 @@ export async function createIllustration(
         ctx,
         template,
       )
+      result.articleUpdate = 'updated'
     } catch {
-      result.warning =
-        '图片已保存，文章更新失败。请用新素材重新组装文章，不要重复生图。'
+      result.articleUpdate = 'failed'
+      result.warning = [
+        result.warning,
+        '图片已保存，文章更新失败。请用新素材重新组装文章，不要重复生图。',
+      ]
+        .filter(Boolean)
+        .join(' ')
     }
   }
   return result

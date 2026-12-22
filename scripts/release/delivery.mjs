@@ -1,3 +1,4 @@
+import { revisionReport } from './revisions.mjs'
 import assert from 'node:assert/strict'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -13,12 +14,25 @@ export function deliveryTargets(targets) {
 export function showDelivery(dir, state) {
   const { artifacts } = validate(dir, state)
   const { mcp, connector } = artifacts
-  assert(connector, '该归档没有 Connector，请核对版本或独立重打包')
+  const revisions = revisionReport(dir, state.targetVersion)
+  const recommended = revisions.find((row) => row.verified)
+  if (revisions.length) console.table(revisions)
+  assert(
+    connector || recommended,
+    '该归档没有可交付的 Connector，请核对版本或独立重打包',
+  )
   assert(
     state.steps.mcpVerify === 'success' &&
       mcp?.stableVersion === state.targetVersion,
     'MCP 尚未完成远程验证和正式发布',
   )
+  if (recommended) {
+    console.log(
+      '推荐提交修订包（市场状态需另行确认）',
+      resolve(recommended.file),
+    )
+    return
+  }
   console.log(
     '原始封存 Connector（不含后续修订，市场状态需另行确认）',
     resolve(dir, connector.relativePath),
