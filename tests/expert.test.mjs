@@ -102,6 +102,24 @@ test('专家按当前工具 Schema 和命名空间发现能力，工具缺失时
   expect(agent).toContain('不安装 npm 包')
   expect(agent).toContain('WorkBuddy 连接器中添加 MetaOntic AI')
 })
+test('仅查询或设置模型也路由图片技能，不依赖实际生图意图', () => {
+  expect(agent).toContain(
+    '图片模型查询、选择、设置与重置：使用 `image-creation`',
+  )
+  expect(agent).toContain('即使用户只要求查询或修改模型、不需要创作')
+  expect(agent).toContain('连接器只配置 API Key')
+  expect(agent).toContain('查询和设置不生图')
+  expect(agent).toContain('缺少工具时说明当前连接器未提供，不假装已保存')
+  expect(agent).not.toMatch(/Seedream|doubao-seedream-/i)
+  expect(copywriterBrand.welcomeMessage).toContain('查看图片模型')
+})
+test('精确锁定的连接器升级须安装新版，而不是重连旧版', () => {
+  expect(agent).toContain('安装或更新到已锁定新版 MCP')
+  expect(agent).toContain('仅重连或重启不会改变锁定版本')
+  expect(agent).not.toContain(
+    '请重新连接 MetaOntic AI 连接器，或重新启动 WorkBuddy 后再次检查运行版本',
+  )
+})
 test('Expert 归档清单只包含 Agent、三个 Skill 与静态资源', () => {
   expect(expertFiles).toEqual([
     '.codebuddy-plugin/plugin.json',

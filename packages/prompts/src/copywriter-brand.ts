@@ -35,6 +35,8 @@ export const copywriterBrand = Object.freeze({
     '- 连续改图与图文排版',
     '- 作品历史与版本管理',
     '',
+    '图片创作默认沿用当前图片模型，你也可以说「查看图片模型」或「以后默认使用某个模型」。',
+    '',
     '告诉我你想创作什么，剩下的交给我。',
   ].join('\n'),
   tags: Object.freeze([
