@@ -47,7 +47,7 @@ export function seal(dir, state) {
   const file = join(dir, 'manifest.json')
   const legacy = read(join(dir, 'release-manifest.json'))
   assert.equal(legacy.version, state.targetVersion)
-  assert.equal(legacy.mcpDependencyVersion, 'latest')
+  assert.equal(legacy.mcpDependencyVersion, state.targetVersion)
   assert.deepEqual(
     Object.keys(legacy.artifacts).sort(),
     state.targets?.slice().sort() ?? ['connector', 'dsh', 'expert', 'mcp'],

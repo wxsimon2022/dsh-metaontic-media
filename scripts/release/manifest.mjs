@@ -120,7 +120,7 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
   return {
     version: projectVersion,
     projectVersion,
-    mcpDependencyVersion: 'latest',
+    mcpDependencyVersion: projectVersion,
     gitCommit: prior?.gitCommit ?? currentCommit(),
     gitDirty: workingTreeDirty(),
     createdAt: prior?.createdAt ?? now,

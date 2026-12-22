@@ -152,7 +152,7 @@ export async function release(command, args) {
     const task =
       state ?? newState(target, current, git('rev-parse', 'HEAD'), goal)
     if (!state) {
-      task.connectorChannel = 'latest'
+      task.connectorChannel = target
       if (targets) {
         task.command = command
         task.targets = targets

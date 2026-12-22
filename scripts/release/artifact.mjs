@@ -136,7 +136,7 @@ function checkDist() {
     assert.deepEqual(config.mcpServers['metaontic-ai'], {
       type: 'stdio',
       command: 'npx',
-      args: ['-y', '--prefer-online', 'metaontic-media-mcp@latest'],
+      args: ['-y', '--prefer-online', `metaontic-media-mcp@${pkg.version}`],
       timeout: 60000,
       runtime: { type: 'node', version: '22' },
       env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
