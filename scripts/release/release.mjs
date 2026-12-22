@@ -1,4 +1,4 @@
-import { deliveryTargets, showDelivery } from './delivery.mjs'
+import { deliveryTargets } from './delivery.mjs'
 import { promote } from './channels.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -158,7 +158,8 @@ export async function release(command, args) {
     const task =
       state ?? newState(target, current, git('rev-parse', 'HEAD'), goal)
     if (!state) {
-      task.connectorChannel = target
+      if (!artifacts || artifacts.includes('connector'))
+        task.connectorChannel = target
       if (targets) {
         task.command = command
         task.targets = targets
@@ -208,7 +209,7 @@ export async function release(command, args) {
           for (const k of artifacts)
             run(
               'pnpm',
-              'pack:' + (k === 'connector' ? 'workbuddy:connector' : k),
+              'pack:' + (k === 'connector' ? 'workbuddy:connector:local' : k),
             )
         }),
         verify: checked(() => {
@@ -242,8 +243,17 @@ export async function release(command, args) {
         },
         handoff: () => {
           const m = read(join(dir, 'manifest.json'))
-          for (const k of ['connector', 'expert'])
-            console.log('人工上传', join(dir, m.artifacts[k].relativePath))
+          console.log(
+            '候选 Connector（仅本地验证，不用于提审）',
+            join(dir, m.artifacts.connector.relativePath),
+          )
+          console.log(
+            'MCP 已发布；请指定独立 Connector 版本，执行 pnpm release:connector --version X.Y.Z',
+          )
+          console.log(
+            'Expert 待 Connector 上架后人工上传',
+            join(dir, m.artifacts.expert.relativePath),
+          )
           console.log(
             '先审核上架 Connector，确认协议与线上 MCP 一致后再提交 Expert。未推送 Git，未提交市场。',
           )
@@ -252,8 +262,10 @@ export async function release(command, args) {
       persist,
     )
     if (existsSync(join(dir, 'manifest.json'))) validate(dir, task)
-    if (task.complete && task.artifactTargets?.includes('connector'))
-      showDelivery(dir, task)
+    if (task.complete && task.targets?.includes('mcp'))
+      console.log(
+        'MCP 已发布；正式 Connector 单独打包：pnpm release:connector --version X.Y.Z',
+      )
     console.log('已完成至', task.goal, dir)
   })
 }

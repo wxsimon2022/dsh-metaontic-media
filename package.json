@@ -33,7 +33,7 @@
     "pack:mcp": "pnpm version:check && pnpm build:mcp && node scripts/release/mcp.mjs pack",
     "verify:dsh": "node scripts/release/artifact.mjs verify dsh",
     "verify:mcp": "node scripts/release/mcp.mjs verify",
-    "pack:workbuddy": "pnpm pack:workbuddy:connector && pnpm pack:workbuddy:expert",
+    "pack:workbuddy": "pnpm pack:workbuddy:connector:local && pnpm pack:workbuddy:expert",
     "verify:workbuddy": "pnpm verify:workbuddy:connector && pnpm verify:workbuddy:expert",
     "publish:dsh": "node scripts/release/release.mjs dsh",
     "publish:mcp": "node scripts/release/release.mjs mcp",
@@ -48,7 +48,7 @@
     "test:contracts": "vitest run tests/contracts",
     "test:compatibility": "vitest run tests/compatibility",
     "build:workbuddy:connector": "pnpm version:check && pnpm --filter @metaontic/media-workbuddy run build connector",
-    "pack:workbuddy:connector": "pnpm build:workbuddy:connector && node scripts/release/artifact.mjs pack workbuddy",
+    "pack:workbuddy:connector": "node scripts/release/repack-connector.mjs",
     "verify:workbuddy:connector": "pnpm version:check && node scripts/release/artifact.mjs verify workbuddy",
     "build:workbuddy:expert": "pnpm version:check && pnpm build:packages && pnpm --filter @metaontic/media-workbuddy run build expert",
     "pack:workbuddy:expert": "pnpm version:check && pnpm build:packages && node scripts/release/expert.mjs pack",
@@ -72,7 +72,9 @@
     "release": "node scripts/release/release.mjs all",
     "test:release": "vitest run tests/version.test.mjs tests/release.test.mjs tests/release-flow.test.mjs",
     "test:updates": "node tests/integration/update.mjs",
-    "repack:workbuddy:connector": "node scripts/release/repack-connector.mjs"
+    "repack:workbuddy:connector": "node scripts/release/repack-connector.mjs",
+    "release:connector": "node scripts/release/repack-connector.mjs",
+    "pack:workbuddy:connector:local": "pnpm build:workbuddy:connector && node scripts/release/artifact.mjs pack workbuddy"
   },
   "devDependencies": {
     "@types/node": "^22",

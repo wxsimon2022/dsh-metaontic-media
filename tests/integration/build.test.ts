@@ -66,7 +66,7 @@ test('提示词构建内容与源文件一致', () => {
 
 test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部', () => {
   const { scripts, version } = JSON.parse(readFileSync('package.json', 'utf8'))
-  expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:connector')
+  expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:connector:local')
   expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:expert')
   expect(
     Object.keys(scripts).some((key) => /skillhub|workbuddy:skill/.test(key)),

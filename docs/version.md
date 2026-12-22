@@ -1,6 +1,6 @@
 # Monorepo 统一版本管理
 
-根目录 package.json 的 version 是唯一版本来源。apps 和 packages 各一级模块的 package.json 仅保留同步副本，禁止分别维护。DSH 插件、MCP npm 包、WorkBuddy Expert 和 Connector 可以独立构建及打包，但必须共用项目版本。Skill 仅作为 Expert 内部资源。运行时从根清单导入版本，构建时将其内联。四个归档文件名与 `releases/{version}/release-manifest.json` 使用同一根版本。
+根目录 package.json 的 version 是唯一版本来源。apps 和 packages 各一级模块的 package.json 仅保留同步副本，禁止分别维护。DSH 插件、MCP npm 包、WorkBuddy Expert 和本地 Connector 候选可以独立构建及打包，共用项目开发版本。正式 Connector 单独指定自身版本，与 npm MCP 依赖版本无相等要求。Skill 仅作为 Expert 内部资源。运行时从根清单导入版本，构建时将其内联。本地候选四个归档文件名与 `releases/{version}/release-manifest.json` 使用同一根版本。
 
 ## 进位规则
 
@@ -26,7 +26,7 @@
 
 **不发版不递增。** 开发、测试、清理、构建、打包和验证均沿用当前版本。仅要求打包时，不执行 `pnpm version:bump`。
 
-用户明确要求正式发版后，先核对本次发版是否已递增。若尚未递增，在构建发布包前执行一次 `pnpm version:bump`，再执行 `pnpm version:check`，按新版本重新构建、打包和验证。同次发版的 DSH 与 WorkBuddy 共用该版本，重打包和重试均不重复递增。
+用户明确要求正式发版后，先核对本次发版是否已递增。若尚未递增，在构建发布包前执行一次 `pnpm version:bump`，再执行 `pnpm version:check`，按新版本重新构建、打包和验证。同次发版的 DSH 与 Expert 共用该版本，重打包和重试均不重复递增。
 
 禁止使用 `npm version patch`，禁止在构建、打包或发布脚本中隐式升级。版本递增不自动提交、打标签或发布。
 
@@ -35,3 +35,7 @@
 scripts/version/version-utils.mjs 统一处理计算、校验和写入。发现非法版本、缺失字段、文件异常时先排查原始清单，不用同步覆盖损坏数据。写入前为每个变化目标在同目录暂存内容及备份，复核原始内容，再逐个原子替换。捕获替换错误后逆序回滚，回滚失败保留备份并提示路径。多文件替换无法保证断电或进程被强制终止时整体原子性，此时先检查备份并执行只读校验。
 
 版本升级与故障测试仅在临时工作区执行。
+
+## Connector 独立版本
+
+正式包执行 `pnpm release:connector --version 2.0.1`。这里的 2.0.1 是 Connector 自身版本示例，仍遵守上述进位规则；不修改工程或其他模块版本。MCP 依赖默认查询 npm 官方 latest 的实际精确版本，必要时使用 `--mcp-version X.Y.Z` 指定已发布版本，必须通过 integrity 和协议验收。两者分别记录在修订清单中。每次成功打包生成新的 rN，保留之前版本及修订。市场需要新版本时自行递增 Connector 自身版本，不因 MCP 发布自动改版本。

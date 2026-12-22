@@ -43,11 +43,26 @@ function sums(manifest) {
     .map((r) => r.sha256 + '  ' + r.relativePath + '\n')
     .join('')
 }
+// 老归档可能保留没有实际 Connector 的根版本占位；只验证，不迁移历史。
+function checkCandidateDependency(manifest, state) {
+  if (manifest.artifacts.connector) {
+    assert.equal(
+      manifest.mcpDependencyVersion,
+      state.connectorChannel ?? state.targetVersion,
+    )
+  } else {
+    assert(
+      manifest.mcpDependencyVersion === null ||
+        manifest.mcpDependencyVersion === state.targetVersion,
+      'npm 独立归档不应引用 Connector 依赖',
+    )
+  }
+}
 export function seal(dir, state) {
   const file = join(dir, 'manifest.json')
   const legacy = read(join(dir, 'release-manifest.json'))
   assert.equal(legacy.version, state.targetVersion)
-  assert.equal(legacy.mcpDependencyVersion, state.targetVersion)
+  checkCandidateDependency(legacy, state)
   assert.deepEqual(
     Object.keys(legacy.artifacts).sort(),
     (state.artifactTargets ?? state.targets)?.slice().sort() ?? [
@@ -92,10 +107,8 @@ export function validate(dir, state) {
   const manifest = read(join(dir, 'manifest.json'))
   const legacy = read(join(dir, 'release-manifest.json'))
   assert.equal(manifest.version, state.targetVersion)
-  assert.equal(
-    manifest.mcpDependencyVersion,
-    state.connectorChannel ?? state.targetVersion,
-  )
+  checkCandidateDependency(manifest, state)
+  assert.equal(legacy.mcpDependencyVersion, manifest.mcpDependencyVersion)
   assert.equal(manifest.gitTag, 'v' + state.targetVersion)
   assert.equal(manifest.gitCommit, state.commit ?? state.base)
   assert.equal(sha(join(dir, 'checksums.sha256')), state.checksum)

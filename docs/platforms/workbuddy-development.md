@@ -10,7 +10,7 @@ pnpm pack:workbuddy
 pnpm verify:workbuddy
 ```
 
-正式构建目录为 `dist/workbuddy/connector/` 与 `dist/workbuddy/expert/`。版本归档为 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。Connector 只包含 connector-meta.json、token-schema.json、icon.png、mcp.json；Expert 包含官方清单、Agent、头像和三个 Skill 文件。
+正式构建目录为 `dist/workbuddy/connector/` 与 `dist/workbuddy/expert/`。本地候选归档为 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。正式 Connector 经 npm 精确依赖验证后另行归档到 `releases/workbuddy/connector/{connectorVersion}/revisions/rN/`。Connector 只包含 connector-meta.json、token-schema.json、icon.png、mcp.json；Expert 包含官方清单、Agent、头像和三个 Skill 文件。
 
 ## 连接器预览
 

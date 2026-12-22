@@ -120,7 +120,9 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
   return {
     version: projectVersion,
     projectVersion,
-    mcpDependencyVersion: projectVersion,
+    // 此清单仅记录本地候选 Connector；正式 Connector 使用独立修订清单。
+    mcpDependencyVersion:
+      artifacts.connector.buildStatus === 'success' ? projectVersion : null,
     gitCommit: prior?.gitCommit ?? currentCommit(),
     gitDirty: workingTreeDirty(),
     createdAt: prior?.createdAt ?? now,
@@ -181,6 +183,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     manifest.artifacts = Object.fromEntries(
       targets.map((k) => [k, manifest.artifacts[k]]),
     )
+    if (!targets.includes('connector')) manifest.mcpDependencyVersion = null
   }
   if (verified)
     for (const artifact of Object.values(manifest.artifacts))
