@@ -74,6 +74,11 @@ test('宿主保存更新、留空保留、重新创建应用读取，双端忽�
     expect(JSON.stringify(result)).not.toContain(key)
     await settingsAction(credentials, 'save', '')
     expect(value).toBe(key)
+    expect(request).toHaveBeenCalledOnce()
+    const [url, options] = request.mock.calls[0]
+    expect(url).toBe(METAONTIC_BASE_URL + '/models')
+    expect(options.headers.Authorization).toBe('Bearer ' + key)
+    request.mockClear()
   }
   expect(credentials.set).toHaveBeenCalledTimes(2)
   expect((await settingsAction(credentials, 'test')).message).toBe(
@@ -124,10 +129,24 @@ test('DSH 三类密钥独立保存、验证与重置，偏好存储不包含密�
     imageApiKey: randomUUID(),
     textApiKey: randomUUID(),
   }
+  const request = vi.fn(async () => Response.json({ data: [] }))
+  vi.stubGlobal('fetch', request)
   const result = await settingsAction(store, 'save', undefined, db, {
     value,
     keys,
   })
+  expect(request).toHaveBeenCalledTimes(3)
+  const before = new Map(values)
+  request.mockResolvedValueOnce(Response.json({ data: [] }))
+  request.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  const rejected = await settingsAction(store, 'save', undefined, db, {
+    value: { ...value, pollIntervalMs: 2200 },
+    keys: { apiKey: randomUUID(), imageApiKey: randomUUID() },
+  })
+  expect(rejected.saved).toBeUndefined()
+  expect(rejected.message).toContain('图片密钥验证失败')
+  expect(values).toEqual(before)
+  expect(global).toEqual(value)
   expect(result.secrets).toEqual({
     apiKey: true,
     imageApiKey: true,

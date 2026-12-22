@@ -1,5 +1,7 @@
 # 兼容性清单
 
+DSH 在写入新凭证前通过模型列表接口逐项鉴权，相同密钥只验证一次，失败保留原设置。WorkBuddy 的保存由宿主管理，表单提示保存后运行连接测试。
+
 WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按缺失处理，连接检查与生图均在本地返回 `CONFIG_MISSING`。本地 tgz 的 npx 测试覆盖此情形。DSH 使用独立凭证适配器，行为不变。
 
 完整工程验证使用 Node.js 22 和 pnpm 10.20.0。Mock、单元测试与本地 MCP stdio/npx 子进程结果不代表 DSH 或 WorkBuddy 真实客户端已安装验证。

@@ -10,7 +10,7 @@
       "type": "password",
       "required": true,
       "placeholder": "请输入 MetaOntic AI API Key",
-      "description": "用于调用 MetaOntic AI 图片生成及视觉创作服务。"
+      "description": "只填写密钥本身，无需 Bearer 前缀。保存后请运行 media_connection_test 验证密钥，再生成图片。"
     }
   ]
 }

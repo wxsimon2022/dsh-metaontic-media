@@ -183,6 +183,20 @@ export async function settingsAction(
   } catch {
     return { ...status, message: 'API Key 无效，请检查后重试' }
   }
+  // 全部新凭证通过鉴权后再写入，避免独立账户部分更新。
+  const verified = new Set<string>()
+  for (const [field, key] of changes) {
+    if (!key || verified.has(key)) continue
+    const check = await testConnection(key)
+    if (!check.success) {
+      const labels = { apiKey: '主', imageApiKey: '图片', textApiKey: '文本' }
+      return {
+        ...status,
+        message: labels[field] + '密钥验证失败，设置未保存。' + check.message,
+      }
+    }
+    verified.add(key)
+  }
   if (!input && !reset && !changes.size && !configured)
     return { ...status, message: '请输入 MetaOntic AI API Key' }
   if (reset && changes.size && !store.unset) throw Error('宿主不支持清除凭证')
