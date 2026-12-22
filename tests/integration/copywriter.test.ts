@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { version } from '../../package.json'
 import { copywriterBrand } from '../../packages/prompts/src/copywriter-brand'
-import { copywriterPrompt } from '../../packages/prompts/dist/index.js'
+import { copywriterPrompt } from '@metaontic/media-prompts'
 
 const { load } = createRequire(import.meta.url)('js-yaml')
 const zip =

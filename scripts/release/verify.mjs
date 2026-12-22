@@ -8,7 +8,8 @@ const manifest = readReleaseManifest()
 assert(manifest, '当前版本没有发布清单')
 assert.equal(manifest.version, projectVersion)
 const stateFile = join(releaseDir, 'release-status.json')
-const targets = existsSync(stateFile) ? read(stateFile).targets : undefined
+const state = existsSync(stateFile) ? read(stateFile) : undefined
+const targets = state?.artifactTargets ?? state?.targets
 for (const [key, path] of Object.entries(artifactPaths)) {
   if (targets && !targets.includes(key)) continue
   assert(existsSync(path), `缺少产物 ${path}`)

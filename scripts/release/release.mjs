@@ -1,3 +1,4 @@
+import { deliveryTargets, showDelivery } from './delivery.mjs'
 import { promote } from './channels.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -67,6 +68,10 @@ export async function release(command, args) {
       '恢复不能更换版本',
     )
   const goal = command === 'resume' ? prior?.goal : goals[command]
+  // 续发沿用历史任务原始产物集合，避免改变已封存归档。
+  const artifacts = prior
+    ? (prior.artifactTargets ?? prior.targets)
+    : deliveryTargets(targets)
   if (dry) {
     console.log(
       JSON.stringify(
@@ -74,6 +79,7 @@ export async function release(command, args) {
           action: command === 'prepare' ? 'prepare-only' : command,
           currentVersion: current,
           targets,
+          artifactTargets: artifacts,
           channel: 'next → 精确验证 → latest',
           targetVersion: target,
           resumeAvailable: !!prior,
@@ -156,6 +162,7 @@ export async function release(command, args) {
       if (targets) {
         task.command = command
         task.targets = targets
+        task.artifactTargets = artifacts
         for (const k of ['mcp', 'dsh'])
           if (!targets.includes(k))
             task.steps[k] = task.steps[k + 'Verify'] = 'skipped'
@@ -198,16 +205,24 @@ export async function release(command, args) {
         test: checked(() => run('pnpm', 'verify:source')),
         build: checked(() => {
           if (!targets) return run('pnpm', 'pack:all')
-          for (const k of targets) run('pnpm', 'pack:' + k)
+          for (const k of artifacts)
+            run(
+              'pnpm',
+              'pack:' + (k === 'connector' ? 'workbuddy:connector' : k),
+            )
         }),
         verify: checked(() => {
           if (!targets) return run('pnpm', 'verify:artifacts')
-          for (const k of targets) run('pnpm', 'verify:' + k)
+          for (const k of artifacts)
+            run(
+              'pnpm',
+              'verify:' + (k === 'connector' ? 'workbuddy:connector' : k),
+            )
           run(
             process.execPath,
             'scripts/release/manifest.mjs',
             '--verified',
-            '--targets=' + targets.join(','),
+            '--targets=' + artifacts.join(','),
           )
         }),
         manifest: checked(() => {
@@ -237,6 +252,8 @@ export async function release(command, args) {
       persist,
     )
     if (existsSync(join(dir, 'manifest.json'))) validate(dir, task)
+    if (task.complete && task.artifactTargets?.includes('connector'))
+      showDelivery(dir, task)
     console.log('已完成至', task.goal, dir)
   })
 }

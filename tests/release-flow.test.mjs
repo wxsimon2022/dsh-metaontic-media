@@ -131,10 +131,11 @@ set -eu
 case "$1" in
  -v) echo 10.20.0 ;;
  verify:source) echo tests >> releases/calls ;;
+ pack:workbuddy:connector) node mock-build.mjs pack:connector ;;
  pack:mcp|pack:dsh|pack:all)
  echo build >> releases/calls
  node mock-build.mjs "$1" ;;
- verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
+ verify:workbuddy:connector|verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
  verify:artifacts) node scripts/release/manifest.mjs --verified ;;
  *) exit 4 ;;
 esac`,
@@ -174,7 +175,13 @@ esac`,
         put('releases/resume', 'ok')
         expect(() => cli(target)).toThrow(/核准/)
         const manifest = JSON.parse(read(dir + 'manifest.json'))
-        expect(Object.keys(manifest.artifacts)).toEqual(keys)
+        expect(Object.keys(manifest.artifacts)).toEqual(
+          keys.includes('mcp') ? [...keys, 'connector'] : keys,
+        )
+        if (keys.includes('mcp'))
+          expect(() =>
+            call(process.execPath, 'scripts/release/delivery.mjs'),
+          ).toThrow(/尚未完成/)
         env.MEDIA_MCP_APPROVED_SHA512 = manifest.artifacts.mcp?.sha512
         env.MEDIA_APPROVED_SHA512 = manifest.artifacts.dsh?.sha512
         if (target === 'mcp') {
@@ -192,7 +199,13 @@ esac`,
         cli('resume')
         const state = JSON.parse(read(dir + 'release-status.json'))
         expect(state.complete).toBe(true)
-        expect(existsSync(path(dir + 'workbuddy'))).toBe(false)
+        expect(existsSync(path(dir + 'workbuddy'))).toBe(keys.includes('mcp'))
+        if (keys.includes('mcp')) {
+          expect(read('releases/calls')).toContain('verify:workbuddy:connector')
+          expect(
+            call(process.execPath, 'scripts/release/delivery.mjs'),
+          ).toContain(manifest.artifacts.connector.relativePath)
+        }
         for (const k of keys) {
           const name =
             k === 'mcp' ? 'metaontic-media-mcp' : 'dsh-metaontic-media'

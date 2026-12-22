@@ -173,7 +173,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     ?.slice(10)
     .split(',')
   if (targets) {
-    if (!targets.length || targets.some((k) => !['mcp', 'dsh'].includes(k)))
+    if (
+      !targets.length ||
+      targets.some((k) => !['mcp', 'dsh', 'connector'].includes(k))
+    )
       throw Error('非法发布目标')
     manifest.artifacts = Object.fromEntries(
       targets.map((k) => [k, manifest.artifacts[k]]),

@@ -50,7 +50,12 @@ export function seal(dir, state) {
   assert.equal(legacy.mcpDependencyVersion, state.targetVersion)
   assert.deepEqual(
     Object.keys(legacy.artifacts).sort(),
-    state.targets?.slice().sort() ?? ['connector', 'dsh', 'expert', 'mcp'],
+    (state.artifactTargets ?? state.targets)?.slice().sort() ?? [
+      'connector',
+      'dsh',
+      'expert',
+      'mcp',
+    ],
   )
   const manifest = {
     ...legacy,
@@ -99,7 +104,8 @@ export function validate(dir, state) {
     sums(manifest),
   )
   assert.equal(sha(join(dir, 'CHANGELOG.md')), state.changelog)
-  const targets = state.targets ?? ['mcp', 'dsh', 'connector', 'expert']
+  const targets = state.artifactTargets ??
+    state.targets ?? ['mcp', 'dsh', 'connector', 'expert']
   assert.deepEqual(
     Object.keys(manifest.artifacts).sort(),
     targets.slice().sort(),
