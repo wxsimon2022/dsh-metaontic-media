@@ -243,6 +243,7 @@ async function run(apiKey, configured) {
 try {
   await run('', false)
   await run('test-key-for-env-injection-only', true)
+  if (!remote) await run('${METAONTIC_API_KEY}', false)
   console.log(
     (remote ? 'npm 精确版本 ' : '本地 tgz ') +
       'npx MCP 验证通过：启动、initialize、tools/list、tools/call、环境变量、无项目 cwd、关闭',
