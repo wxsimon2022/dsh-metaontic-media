@@ -48,7 +48,7 @@ releases/{version}/
 
 Expert 内含 `article-writing`、`image-creation`、`article-illustration` 三个 Skill；它们由 Expert 构建及校验，不产生独立 ZIP。历史版本保留。
 
-MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过`npx -y --prefer-online metaontic-media-mcp@latest` 启动 MCP，只包含官方元数据、Token 表单、图标和 mcp.json。Expert 保留 `dependencies.connectors: ["metaontic-ai"]`。
+MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过 `npx -y metaontic-media-mcp@{精确版本}` 启动 MCP，构建 ZIP 时替换版本占位符。Connector 只包含官方元数据、Token 表单、图标和 mcp.json。Expert 保留 `dependencies.connectors: ["metaontic-ai"]`。
 
 ## 本地验收边界
 

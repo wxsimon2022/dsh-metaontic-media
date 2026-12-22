@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
+import { renderConnectorConfig } from './connector-config.mjs'
 
 const require = createRequire(import.meta.url)
 const dir = process.cwd()
@@ -164,5 +165,9 @@ if (buddy && (target === 'all' || target === 'connector')) {
   )
   copyFileSync('connector/token-schema.json', join(output, 'token-schema.json'))
   copyFileSync('connector/icon.png', join(output, 'icon.png'))
-  copyFileSync('connector/mcp.json', join(output, 'mcp.json'))
+  const mcpConfig = renderConnectorConfig(
+    readFileSync('connector/mcp.json', 'utf8'),
+    manifest('workbuddy').version,
+  )
+  writeFileSync(join(output, 'mcp.json'), mcpConfig)
 }

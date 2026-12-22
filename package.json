@@ -71,7 +71,8 @@
     "release:resume": "node scripts/release/release.mjs resume",
     "release": "node scripts/release/release.mjs all",
     "test:release": "vitest run tests/version.test.mjs tests/release.test.mjs tests/release-flow.test.mjs",
-    "test:updates": "node tests/integration/update.mjs"
+    "test:updates": "node tests/integration/update.mjs",
+    "repack:workbuddy:connector": "node scripts/release/repack-connector.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
 import { artifactPaths, writeOnce } from './paths.mjs'
+import { renderConnectorConfig } from '../build/connector-config.mjs'
 
 const [, , action, platform] = process.argv
 if (action === 'publish') {
@@ -30,6 +31,12 @@ const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
   : basename(artifactPaths.connector)
 const artifact = dsh ? artifactPaths.dsh : artifactPaths.connector
+const requestedArtifact = process.env.MEDIA_CONNECTOR_ARTIFACT
+const verifyArtifact = process.env.MEDIA_CONNECTOR_VERIFY_ARTIFACT
+const outputArtifact =
+  !dsh && requestedArtifact ? resolve(requestedArtifact) : artifact
+const inputArtifact =
+  !dsh && verifyArtifact ? resolve(verifyArtifact) : outputArtifact
 const files = (dsh ? [...pkg.files, 'package.json'] : [...pkg.files]).sort()
 const temp = mkdtempSync(join(tmpdir(), 'media-package-'))
 const run = (cmd, args, cwd = temp) =>
@@ -136,7 +143,7 @@ function checkDist() {
     assert.deepEqual(config.mcpServers['metaontic-ai'], {
       type: 'stdio',
       command: 'npx',
-      args: ['-y', '--prefer-online', `metaontic-media-mcp@${pkg.version}`],
+      args: ['-y', `metaontic-media-mcp@${pkg.version}`],
       timeout: 60000,
       runtime: { type: 'node', version: '22' },
       env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
@@ -177,13 +184,13 @@ function pack() {
   } else {
     run('zip', ['-X', '-q', join(temp, filename), ...files], dist)
   }
-  writeOnce(join(temp, filename), artifact)
-  console.log(artifact, sha(artifact))
+  writeOnce(join(temp, filename), outputArtifact)
+  console.log(outputArtifact, sha(outputArtifact))
 }
 
 function verify() {
   const archive = join(temp, filename)
-  copyFileSync(artifact, archive)
+  copyFileSync(inputArtifact, archive)
   const entries = run(
     dsh ? 'tar' : 'unzip',
     dsh ? ['-tzf', archive] : ['-Z1', archive],
@@ -221,10 +228,14 @@ function verify() {
     ])
   } else {
     run('unzip', ['-q', archive])
-    assert.deepEqual(
-      readFileSync(join(temp, 'mcp.json')),
-      readFileSync('apps/workbuddy/connector/mcp.json'),
+    const expected = JSON.parse(
+      renderConnectorConfig(
+        readFileSync('apps/workbuddy/connector/mcp.json', 'utf8'),
+        pkg.version,
+      ),
     )
+    const actual = JSON.parse(readFileSync(join(temp, 'mcp.json'), 'utf8'))
+    assert.deepEqual(actual, expected)
     console.log(
       'Connector ZIP 独立启动配置验收通过',
       entries,
