@@ -2,21 +2,23 @@
   "name": "MetaOntic AI",
   "name_zh": "MetaOntic AI",
   "name_en": "MetaOntic AI",
-  "description": "为 AI 智能体提供图片生成、文章配图及视觉素材创作能力，支持通过自然语言创建封面、插画、产品宣传图等内容。",
-  "description_zh": "为 AI 智能体提供图片生成、文章配图及视觉素材创作能力，支持通过自然语言创建封面、插画、产品宣传图等内容。",
-  "description_en": "AI-powered image generation and visual content creation for AI agents, supporting article illustrations, cover design, product visuals and creative artwork.",
+  "description": "MetaOntic AI 是面向 AI 创作场景的模型能力连接器，提供图片生成、图片编辑、智能配图、图文排版、作品版本管理及模型选择等能力，助力智能助手完成高效的媒体内容创作。",
+  "description_zh": "MetaOntic AI 是面向 AI 创作场景的模型能力连接器，提供图片生成、图片编辑、智能配图、图文排版、作品版本管理及模型选择等能力，助力智能助手完成高效的媒体内容创作。",
+  "description_en": "MetaOntic AI provides image generation, image editing, article illustration, illustrated content layout, asset version management and model selection for AI assistants.",
   "source": "metaontic-ai",
   "type": "mcp",
   "auth_mode": "token",
   "minWorkbuddyVersion": "5.0.0",
   "examples_zh": [
     "帮我生成一张具有电影质感的自然风景图片。",
-    "根据文章内容生成封面和正文配图。",
-    "为我的产品设计一张简约高级的宣传海报。"
+    "保留上一张图片的人物，修改背景和服装。",
+    "根据文章内容生成封面和正文配图，完成图文排版。",
+    "查找之前收藏的作品，从指定版本继续创作。"
   ],
   "examples_en": [
     "Generate a cinematic natural landscape image.",
-    "Create a cover image and illustrations based on an article.",
-    "Design a minimalist premium promotional poster for my product."
+    "Keep the subject of the previous image and edit its background and clothing.",
+    "Create a cover and article illustrations, then assemble the illustrated article.",
+    "Find a favorite creation and continue from a selected version."
   ]
 }
