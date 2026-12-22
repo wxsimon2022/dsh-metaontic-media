@@ -20,12 +20,16 @@ const list = z.strictObject({
     .describe('每页条数，默认 10。'),
   from: z
     .string()
-    .datetime({ offset: true })
+    .regex(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/,
+    )
     .optional()
     .describe('含起点的 ISO 时间，带时区。'),
   to: z
     .string()
-    .datetime({ offset: true })
+    .regex(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/,
+    )
     .optional()
     .describe('不含终点的 ISO 时间，带时区。'),
 })

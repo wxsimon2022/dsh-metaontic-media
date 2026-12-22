@@ -155,7 +155,7 @@ export async function historyList(ctx: ToolContext, filter: Filter) {
         (!type || type === row.type) &&
         (favorite === undefined || favorite === row.favorite) &&
         (!query ||
-          [row.title, row.modelName, row.assetId]
+          [row.title, 'modelName' in row ? row.modelName : '', row.assetId]
             .join(' ')
             .toLowerCase()
             .includes(query.toLowerCase()))
