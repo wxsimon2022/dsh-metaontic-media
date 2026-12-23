@@ -194,34 +194,42 @@ test('保持四类正式产物，WorkBuddy 技能不再有独立发布脚本', (
 })
 
 test('组合目标 dry-run 只安排一次目标流水线，预检不隐式执行构建', () => {
-  const prepare = (cmd, ...args) =>
-    JSON.parse(
-      execFileSync(
-        process.execPath,
-        ['scripts/release/release.mjs', cmd, '--dry-run', ...args],
-        { encoding: 'utf8' },
-      ),
+  const cwd = mkdtempSync(join(tmpdir(), 'release-combined-target-'))
+  try {
+    writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.6"}\n')
+    const prepare = (cmd, ...args) =>
+      JSON.parse(
+        execFileSync(
+          process.execPath,
+          [resolve('scripts/release/release.mjs'), cmd, '--dry-run', ...args],
+          { cwd, encoding: 'utf8' },
+        ),
+      )
+    expect(prepare('prepare', '--targets=expert:image-designer')).toMatchObject(
+      {
+        targets: ['expert:image-designer'],
+        packCommands: ['pack:targets --targets=expert:image-designer'],
+        verifyCommands: ['verify:targets --targets=expert:image-designer'],
+      },
     )
-  expect(prepare('prepare', '--targets=expert:image-designer')).toMatchObject({
-    targets: ['expert:image-designer'],
-    packCommands: ['pack:targets --targets=expert:image-designer'],
-    verifyCommands: ['verify:targets --targets=expert:image-designer'],
-  })
-  expect(prepare('prepare', '--targets=mcp,expert')).toMatchObject({
-    targets: ['mcp', 'expert'],
-    packCommands: ['pack:targets --targets=mcp,expert'],
-    verifyCommands: ['verify:targets --targets=mcp,expert'],
-  })
-  expect(
-    prepare('check', '--preflight-only', '--targets=expert'),
-  ).toMatchObject({
-    targets: ['expert'],
-    wouldRun: ['preflight'],
-    npmPublish: false,
-  })
-  expect(prepare('check', '--offline').wouldRun).toEqual([
-    'preflight',
-    'verify:source',
-    'build',
-  ])
+    expect(prepare('prepare', '--targets=mcp,expert')).toMatchObject({
+      targets: ['mcp', 'expert'],
+      packCommands: ['pack:targets --targets=mcp,expert'],
+      verifyCommands: ['verify:targets --targets=mcp,expert'],
+    })
+    expect(
+      prepare('check', '--preflight-only', '--targets=expert'),
+    ).toMatchObject({
+      targets: ['expert'],
+      wouldRun: ['preflight'],
+      npmPublish: false,
+    })
+    expect(prepare('check', '--offline').wouldRun).toEqual([
+      'preflight',
+      'verify:source',
+      'build',
+    ])
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
 })
