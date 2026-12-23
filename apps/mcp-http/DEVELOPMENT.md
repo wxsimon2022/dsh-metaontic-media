@@ -192,4 +192,4 @@ uv run --locked ruff format --check .
 - 不提供偏好存储，`media_model_list` 的 `userDefault` 固定为 `null`。
 - 只查询模型列表，不验证模型实际调用权限，也不执行图片、文章或视频生成。
 - 模型服务异常、网络超时、限流和非法响应均通过 Mock HTTP 验证，未对真实模型服务做付费调用验证。
-- 未验证真实外部宿主、公网部署、Docker 镜像或 DSH/WorkBuddy 集成。
+- 未验证真实外部宿主、Docker 镜像或 DSH/WorkBuddy 集成；公网部署由 `deploy.sh` 维护，当前验证范围为 HTTPS 健康检查和 MCP 协议端点。

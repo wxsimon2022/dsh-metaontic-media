@@ -155,6 +155,31 @@ uv build
 
 该命令在 `apps/mcp-http/dist/` 生成 wheel 和 sdist，仅用于本地独立构建验证。构建产物不进入 npm 发布流程，也不发布到 PyPI。
 
+## 部署
+
+仓库提供 `apps/mcp-http/deploy.sh`，通过 SSH/rsync 将本目录同步到目标服务器，并维护 systemd 服务、nginx HTTPS 反向代理和 acme.sh 证书。默认部署目标：
+
+- 主机：`39.107.85.202`
+- 目录：`/home/biu/mcp-http`
+- 域名：`m.hadloop.com`
+- 本机监听：`127.0.0.1:8000`
+
+```sh
+apps/mcp-http/deploy.sh
+```
+
+首次部署会在远端生成权限为 `600` 的 `.env` 和随机 `MCP_AUTH_TOKEN`；已有 `.env` 中的 Token 不会被覆盖。证书不存在或已过期时，脚本会先放行 ACME HTTP 校验并通过 `acme.sh` 申请 Let's Encrypt 证书，再写入 HTTPS 站点配置。
+
+可通过环境变量覆盖 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PORT`、`DEPLOY_SSH_TARGET`、`DEPLOY_PATH`、`DOMAIN`、`MCP_PORT` 等参数；`--dry-run` 只显示 rsync 变更，不修改远端服务。
+
+部署后脚本会验证：
+
+- 本机 `/healthz`、`/readyz` 与 nginx 反代后的 HTTPS 健康检查
+- 未携带 Bearer Token 的 `/mcp` 返回 `401`
+- 携带远端 `.env` 中 Token 的 `/mcp` `initialize` 返回成功
+
+访问地址为 `https://m.hadloop.com/mcp`。认证 Token 只保存在远端 `${DEPLOY_PATH}/.env`，不要写入仓库、日志或命令历史。
+
 ## 安全说明
 
 - 生产环境应通过 HTTPS 反向代理暴露服务，并限制来源网络。
@@ -173,7 +198,7 @@ uv build
 - Python 侧暂不提供模型偏好持久化，`media_model_list` 的 `userDefault` 固定为 `null`，也不提供 `media_preferences_get/set`。
 - 当前只查询模型列表，不验证模型实际调用权限，也不执行计费生成请求。
 - 不实现旧版 SSE Transport。
-- 不提供 Docker 镜像、公网部署或 PyPI 发布。
+- 不提供 Docker 镜像或 PyPI 发布；公网部署由 `deploy.sh` 维护。
 - 不包含数据库、Redis、消息队列或持久化存储。
 
 ## 相关文档

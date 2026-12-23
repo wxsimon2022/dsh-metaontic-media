@@ -6,16 +6,16 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 完整工程验证使用 Node.js 22 和 pnpm 10.20.0。Mock、单元测试与本地 MCP stdio/npx 子进程结果不代表 DSH 或 WorkBuddy 真实客户端已安装验证。
 
-| 能力               | 公共实现                                     | DSH                        | WorkBuddy                                               | 自动化验证                                                 | 真实宿主                            |
-| ------------------ | -------------------------------------------- | -------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------- |
-| 文章写作与改写     | 公共提示词                                   | 原生 Agent                 | Expert 内部 article-writing Skill                       | 提示词及归档检查                                           | 待实测                              |
-| 图片创作与配图     | 公共提示词、ImageService、article composer   | Agent/工具适配             | Expert 内部 image-creation、article-illustration Skills | 单测、协议与归档检查                                       | 真实会话已复现未展示；修复后待实测  |
-| 图片生成           | 公共 SDK/Core/Tool                           | DSH Tool Adapter、工具审批 | MCP Connector                                           | Mock HTTP、文件保存、协议与打包集成、审批分类单测          | 真实会话已复现；UI 修复与弹窗待实测 |
-| 连接器             | 不适用                                       | 不适用                     | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                                    | WorkBuddy 待实测                    |
-| 专家               | 公共创作提示词                               | DSH Agent                  | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性                             | WorkBuddy 待实测                    |
-| MCP                | 公共 ToolRegistry 与业务模块                 | 不适用                     | Connector 启动                                          | initialize、tools/list、tools/call                         | 其他 MCP 客户端待实测               |
-| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用                     | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                              |
-| 版本归档           | 根 package.json 唯一来源                     | npm tgz                    | Connector/Expert ZIP                                    | manifest SHA-512/integrity                                 | 不适用                              |
+| 能力               | 公共实现                                     | DSH                        | WorkBuddy                                               | 自动化验证                                                                      | 真实宿主                              |
+| ------------------ | -------------------------------------------- | -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------- |
+| 文章写作与改写     | 公共提示词                                   | 原生 Agent                 | Expert 内部 article-writing Skill                       | 提示词及归档检查                                                                | 待实测                                |
+| 图片创作与配图     | 公共提示词、ImageService、article composer   | Agent/工具适配             | Expert 内部 image-creation、article-illustration Skills | 单测、协议与归档检查                                                            | 真实会话已复现未展示；修复后待实测    |
+| 图片生成           | 公共 SDK/Core/Tool                           | DSH Tool Adapter、工具审批 | MCP Connector                                           | Mock HTTP、文件保存、协议与打包集成、审批分类单测                               | 真实会话已复现；UI 修复与弹窗待实测   |
+| 连接器             | 不适用                                       | 不适用                     | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                                                         | WorkBuddy 待实测                      |
+| 专家               | 公共创作提示词                               | DSH Agent                  | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性                                                  | WorkBuddy 待实测                      |
+| MCP                | 公共 ToolRegistry 与业务模块                 | 不适用                     | Connector 启动                                          | initialize、tools/list、tools/call                                              | 其他 MCP 客户端待实测                 |
+| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用                     | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议、公网 HTTPS 部署验证 | 公网 HTTPS 已部署，真实外部宿主待实测 |
+| 版本归档           | 根 package.json 唯一来源                     | npm tgz                    | Connector/Expert ZIP                                    | manifest SHA-512/integrity                                                      | 不适用                                |
 
 四类正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
 
@@ -33,7 +33,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 ## 独立 HTTP MCP
 
-`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四类正式发布产物。当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。真实外部宿主、真实模型服务和公网部署未验证。
+`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四类正式发布产物。当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。已通过 `apps/mcp-http/deploy.sh` 部署到 `https://m.hadloop.com/mcp`，验证 HTTPS `/healthz`、`/readyz`、未鉴权 401、鉴权 initialize 和 tools/list；真实外部宿主、真实模型服务和付费调用仍未验证。
 
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
 
