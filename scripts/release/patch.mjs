@@ -19,6 +19,7 @@ import {
   copywriterBrand,
   copywriterPrompt,
   imageCreationPrompt,
+  videoCreationPrompt,
 } from '../../packages/prompts/dist/index.js'
 import { buildExpert, expertFiles } from '../build/expert.mjs'
 import { readProject } from '../version/version-utils.mjs'
@@ -43,6 +44,7 @@ const promptResources = {
   copywriterBrand,
   copywriterPrompt,
   imageCreationPrompt,
+  videoCreationPrompt,
 }
 
 function inspectExpert(dir, version) {

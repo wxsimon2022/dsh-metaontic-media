@@ -16,3 +16,5 @@ export * from './utils/manifests.js'
 export * from './utils/preferences.js'
 
 export * from './utils/exclusive-file.js'
+
+export * from './utils/video-delivery.js'

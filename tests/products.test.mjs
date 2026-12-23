@@ -43,6 +43,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       'packages/prompts/src',
       'packages/prompts/copywriter',
       'packages/prompts/image',
+      'packages/prompts/video',
       'apps/dsh/src/agents',
     ])
       cpSync(dir, path(dir), { recursive: true })
@@ -99,6 +100,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       .replace('name: copywriter', 'name: ' + expertId)
       .replace('  - article-writing\n', '')
       .replace('  - article-illustration\n', '')
+      .replace('  - video-creation\n', '')
     put(source + '/agents/' + expertId + '.md', agent)
     const fixture = {
       ...experts[0],
@@ -203,7 +205,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
     ).toHaveLength(1)
     expect(
       read('dist/workbuddy/expert/.codebuddy-plugin/plugin.json').skills,
-    ).toHaveLength(3)
+    ).toHaveLength(4)
     run(
       'scripts/release/manifest.mjs',
       '--verified',

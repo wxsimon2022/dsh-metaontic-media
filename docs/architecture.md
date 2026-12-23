@@ -123,7 +123,7 @@ SDK 只在取件模块使用 Node 的 HTTPS 和 DNS，外部取件固定到核�
 
 ## WorkBuddy 图文创作专家
 
-依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 `metaontic-creator`（MetaOntic自媒体助手，MetaOntic AI）采用一个 copywriter Agent 和 article-writing、image-creation、article-illustration 三个内部 Skill。统一品牌元数据由 packages/prompts 管理，DSH Agent 与 WorkBuddy Expert 构建时复用；三个 Skill 随 Expert 一起打包。
+依据[专家规范](https://open.workbuddy.cn/docs/expert)、[技能规范](https://open.workbuddy.cn/docs/skill)和[连接器规范](https://open.workbuddy.cn/docs/connector)。专家 `metaontic-creator`（MetaOntic自媒体助手，MetaOntic AI）采用一个 copywriter Agent 和 article-writing、image-creation、article-illustration、video-creation 四个内部 Skill。统一品牌元数据由 packages/prompts 管理，DSH Agent 与 WorkBuddy Expert 构建时复用；四个 Skill 随 Expert 一起打包。
 
 Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值与 `connector-meta.json` 的 source 及 `mcp.json` 的 MCP Server 标识由构建校验。WorkBuddy 在召唤专家前引导连接，当前官方机制没有可选依赖字段。纯文章写作不调用模型连接测试；实际生图时仅调用当前会话中确认属于 MetaOntic AI Connector 的图片工具，无法用其他模型替代。Connector 的 stdio 配置由 WorkBuddy 注入 `METAONTIC_API_KEY`，并以 npx 启动 `metaontic-media-mcp`；服务只在工具执行时访问模型 API。
 
@@ -133,7 +133,7 @@ contracts/src/media 通过 MediaGenerateInput 共享 prompt、aspectRatio、reso
 
 文章通过 ArticleComposeInput 和 ArticleComposeResult 独立编排。GeneratedMediaType 限定生成结果与任务为图片或视频。MediaAsset 以 mediaType 区分图片和视频，共享标识、文件位置、MIME、字节数和创建时间。图片保留 path、bytes、id 和版本链。MediaOperationResult 区分同步素材与异步 MediaTask，任务成功带对应类型素材，失败带错误，进度只能来自上游。当前图片 SDK 内部等待渠道任务完成，工具仍直接返回原有 ImageGenerateResult。
 
-shared/src/constants/models.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。ReferenceMediaType 允许未来视频模型按需声明音频输入。图片模型只接收图片参考。视频模型与工具尚未注册，音频不能作为独立生成结果或任务。
+shared/src/constants/models.ts 集中维护图片适配能力。原生尺寸按比例和清晰度匹配，auto 仅用于业务决策，超宽画幅由本地处理。参考上限属于客户端预算。ReferenceMediaType 允许未来视频模型按需声明音频输入。图片模型只接收图片参考。单段视频模型与独立任务工具已注册，音频不能作为独立生成结果或任务。
 
 ## 创作版本
 
@@ -154,7 +154,9 @@ shared/src/constants/models.ts 集中维护图片适配能力。原生尺寸按�
 | 只允许替换成功插槽，缺图导致后续位置漂移           | 专家规划文章、提示词与独占标记。core 在生成前校验 replace，允许仅补 failedSlots 中的目标。按标记排序、区分 cover、校验文件、固定版本并另存 Markdown 和 HTML。文章合成不调用模型                          |
 | 快照截断会中断历史读取                             | 有首条提交日志才从头重放，校验作品、版本顺序、父链和当前指针。损坏的日志不可跳过，恢复指针不删除分支                                                                                                     |
 
-## 视频异步任务设计（尚未实现）
+## 视频异步任务设计
+
+最小实现见 [单段视频接入](video.md)：Seedance 2.0 单段任务，采用独占持久记录、原账户查询、限额校验 MP4、文件交付；以下为长期任务管理设计，不代表已实现续拍、取消或版本库。
 
 任务记录包括 taskId、providerTaskId、type、status、progress、createdAt、updatedAt、resultAssetIds、errorCode、errorMessage。按用户和工作区隔离，另存输入素材版本、操作幂等键和可选的上游查询标识。只记录上游真实进度。错误使用安全枚举和脱敏消息，禁止保存令牌、请求头和签名链接。
 

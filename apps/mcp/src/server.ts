@@ -16,7 +16,11 @@ import type {
   StorageProvider,
 } from '@metaontic/media-contracts'
 import { METAONTIC_MEDIA_MCP_INSTRUCTIONS } from '@metaontic/media-tools'
-import { createImageClient, testConnection } from '@metaontic/media-sdk'
+import {
+  createImageClient,
+  createVideoClient,
+  testConnection,
+} from '@metaontic/media-sdk'
 import {
   createMediaApp,
   describeTools,
@@ -48,6 +52,7 @@ export async function createMcpServer(options: McpOptions) {
     preferences: options.preferences ?? filePreferences(homedir(), join, fs),
     credentials,
     client: { testConnection },
+    videoClient: createVideoClient(async () => ({ config, credentials })),
     imageClient: createImageClient(async () => ({ config, credentials })),
     platform: {
       id: 'mcp',

@@ -6,6 +6,7 @@ import {
   copywriterBrand,
   copywriterPrompt,
   imageCreationPrompt,
+  videoCreationPrompt,
 } from '@metaontic/media-prompts'
 import {
   agentFile,
@@ -32,6 +33,7 @@ const prompts = {
   imageCreationPrompt,
   articleIllustrationPrompt,
   copywriterPrompt,
+  videoCreationPrompt,
 }
 const files = {
   [agentFile]: Buffer.from(agent),
@@ -56,7 +58,7 @@ function check(changes = {}) {
   )
 }
 
-test('专家强制绑定 MetaOntic AI Connector，职责提示词精简并关联三个公共技能', () => {
+test('专家强制绑定 MetaOntic AI Connector，职责提示词精简并关联四个公共技能', () => {
   check()
   expect(agent).not.toContain(copywriterPrompt)
   expect(plugin.dependencies).toEqual({ connectors: ['metaontic-ai'] })
@@ -64,6 +66,7 @@ test('专家强制绑定 MetaOntic AI Connector，职责提示词精简并关联
     'article-writing',
     'image-creation',
     'article-illustration',
+    'video-creation',
   ])
 })
 test('统一专家品牌配置供 WorkBuddy 使用，名称按 Unicode 码点符合长度边界', () => {
@@ -121,7 +124,7 @@ test('精确锁定的连接器升级须安装新版，而不是重连旧版', ()
     '请重新连接 MetaOntic AI 连接器，或重新启动 WorkBuddy 后再次检查运行版本',
   )
 })
-test('Expert 归档清单只包含 Agent、三个 Skill 与静态资源', () => {
+test('Expert 归档清单只包含 Agent、四个 Skill 与静态资源', () => {
   expect(expertFiles).toEqual([
     '.codebuddy-plugin/plugin.json',
     'README.md',
@@ -130,6 +133,7 @@ test('Expert 归档清单只包含 Agent、三个 Skill 与静态资源', () => 
     'skills/article-illustration/SKILL.md',
     'skills/article-writing/SKILL.md',
     'skills/image-creation/SKILL.md',
+    'skills/video-creation/SKILL.md',
   ])
   expect(
     expertFiles.some((path) =>
@@ -280,12 +284,12 @@ test('专家介绍、标签、对话入口与新版白底头像使用统一品�
   expect(copywriterBrand.tags.map(({ zh }) => zh)).toEqual([
     '自媒体创作',
     '专业视觉设计',
-    '智能图文',
+    '短视频创作',
   ])
   expect(copywriterBrand.quickPrompts.map(({ zh }) => zh)).toEqual([
     expect.stringContaining('完成整篇图文排版'),
     expect.stringContaining('专业视觉设计师'),
-    expect.stringContaining('保留商品主体与真实细节'),
+    expect.stringContaining('先确认镜头脚本、时长、画幅与清晰度'),
   ])
   expect(plugin.defaultInitPrompt).toEqual(copywriterBrand.quickPrompts[0])
   expect(agent).toContain('今天，你想创作什么？')

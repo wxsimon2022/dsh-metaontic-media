@@ -3,7 +3,11 @@ import { commonPrompt } from '@metaontic/media-prompts'
 import { toolAdapter } from '../adapters/tools.js'
 import { resolveCredential, type Credentials } from '../adapters/credentials.js'
 import { MediaError } from '@metaontic/media-shared'
-import { createImageClient, testConnection } from '@metaontic/media-sdk'
+import {
+  createImageClient,
+  createVideoClient,
+  testConnection,
+} from '@metaontic/media-sdk'
 import { createMediaApp } from '@metaontic/media-tools'
 import { version } from '../../../../package.json'
 import { configAdapter } from '../adapters/config-adapter.js'
@@ -71,6 +75,7 @@ export async function createDshApp(host: DshHost) {
     },
     credentials,
     client: { testConnection },
+    videoClient: createVideoClient(async () => ({ config, credentials })),
     imageClient: createImageClient(async () => ({
       config,
       credentials,

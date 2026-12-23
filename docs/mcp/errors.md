@@ -21,3 +21,5 @@
 图片请求遇到 IMAGE_BUSY 时核对正在执行或状态不明的任务。IMAGE_IMPORT_DENIED 表示导入文件名、目录或权限不符合要求。IMAGE_UNSUPPORTED 表示输入或转换方式不可用。IMAGE_EDIT_REJECTED 表示渠道拒绝参考图请求。不要改用纯文生图或自动重复提交。
 
 `IMAGE_SIZE_CONFLICT` 表示明确比例和尺寸冲突，须先向用户确认。单边超出 1–4096 像素返回 `IMAGE_SIZE_LIMIT` 或格式校验错误。保持尺寸和透明度无法满足字节上限时返回 `IMAGE_BYTE_LIMIT`，不要擅自改小尺寸或调用模型。
+
+视频专用错误：`VIDEO_UNSUPPORTED`（参数或素材不支持）、`VIDEO_AUTH`（原账户不一致）、`VIDEO_QUERY_FAILED`（查询暂时失败）、`VIDEO_UNKNOWN`（状态不明）、`VIDEO_INVALID`（MP4 无效或未取回）、`VIDEO_SAVE_FAILED`（本地保存/交付失败）。错误不代表可重新付费提交。

@@ -34,7 +34,11 @@ const failure = new Set([
 ])
 const limit = imageLimits.referenceBytes
 
-async function download(value: unknown, signal: AbortSignal) {
+export async function downloadMediaArtifact(
+  value: unknown,
+  signal: AbortSignal,
+  maxBytes: number = limit,
+) {
   if (typeof value !== 'string' || !URL.canParse(value))
     throw new MediaError('IMAGE_INVALID')
   const url = new URL(value)
@@ -49,7 +53,7 @@ async function download(value: unknown, signal: AbortSignal) {
     throw new MediaError('IMAGE_INVALID')
   // 取件地址可能属于第三方存储，不转发鉴权头，也不跟随跳转。
   if (url.origin !== new URL(METAONTIC_BASE_URL).origin)
-    return downloadArtifact(url, signal, limit)
+    return downloadArtifact(url, signal, maxBytes)
   const response = await fetch(url.href, {
     method: 'GET',
     credentials: 'omit',
@@ -59,7 +63,7 @@ async function download(value: unknown, signal: AbortSignal) {
   if (
     !response.ok ||
     !response.body ||
-    Number(response.headers.get('content-length')) > limit
+    Number(response.headers.get('content-length')) > maxBytes
   ) {
     await response.body?.cancel()
     throw new MediaError('IMAGE_INVALID')
@@ -72,7 +76,7 @@ async function download(value: unknown, signal: AbortSignal) {
       const { value, done } = await reader.read()
       if (done) break
       size += value.length
-      if (size > limit) throw new MediaError('IMAGE_INVALID')
+      if (size > maxBytes) throw new MediaError('IMAGE_INVALID')
       chunks.push(value)
     }
   } finally {
@@ -242,7 +246,7 @@ export function createImageClient(
       const item =
         Array.isArray(artifacts) &&
         artifacts.find((a) => /image/i.test(a?.type) && a.content_url)
-      const bytes = await download(
+      const bytes = await downloadMediaArtifact(
         item?.content_url,
         AbortSignal.any([budget, AbortSignal.timeout(45_000)]),
       )
