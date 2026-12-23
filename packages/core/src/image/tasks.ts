@@ -5,12 +5,24 @@ import type {
   ImageTaskHandle,
   ToolContext,
 } from '@metaontic/media-contracts'
-import { MediaError, toMediaError } from '@metaontic/media-shared'
-import { ImageService, type ImageCompletion } from './index.js'
+import {
+  imageLimits,
+  MediaError,
+  toMediaError,
+  type ErrorCode,
+} from '@metaontic/media-shared'
+import {
+  ImageService,
+  type ImageCompletion,
+  type CompletionIdentity,
+} from './index.js'
+import { imageMetadata } from './metadata.js'
+import { validatePixels } from './resize.js'
 
 export interface ImageTaskInput {
   stage: 'preview' | 'final'
   input: ImageGenerateInput | ImageEditInput
+  requestId?: string
   previewTaskId?: string
   compositionConfirmed?: boolean
   highResolutionConfirmed?: boolean
@@ -20,50 +32,221 @@ type Submission = {
   handle: ImageTaskHandle
   completion: ImageCompletion
 }
+type Phase =
+  | 'submitting'
+  | 'queued'
+  | 'submission_unknown'
+  | 'submission_rejected'
+  | 'query_failed'
+  | 'artifact_unavailable'
+  | 'save_failed'
+  | 'provider_failed'
+  | 'saved'
+  | 'legacy_recovery_blocked'
+type TaskState = {
+  taskId: string
+  stage: Submission['stage']
+  status: 'running' | 'failed' | 'unknown'
+  phase?: Phase
+  warning?: string
+  retryAfterMs?: number
+  retryable?: boolean
+  errorCode?: ErrorCode
+}
 type TaskResult =
-  | {
-      taskId: string
-      stage: Submission['stage']
-      status: 'running' | 'failed'
-      warning?: string
-      retryAfterMs?: number
-    }
+  | TaskState
   | ({
       taskId: string
       stage: Submission['stage']
       status: 'succeeded'
+      phase?: 'saved'
     } & ImageGenerateResult)
+type Started = {
+  stage: Submission['stage']
+  schemaVersion?: 2
+  fingerprint?: string
+  createdAt?: number
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const path = (id: string, name: string) => {
   if (!uuid.test(id)) throw new MediaError('INVALID_ARGUMENT')
-  return 'image-tasks/' + id + '/' + name + '.json'
+  return 'image-tasks/' + id.toLowerCase() + '/' + name
 }
 async function read<T>(
   ctx: ToolContext,
   id: string,
   name: string,
 ): Promise<T | undefined> {
-  const bytes = await ctx.storage.read(path(id, name))
+  const bytes = await ctx.storage.read(path(id, name + '.json'))
   return bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as T) : undefined
 }
-const write = (ctx: ToolContext, id: string, name: string, data: unknown) =>
-  ctx.storage.write(
-    path(id, name),
+async function create(
+  ctx: ToolContext,
+  id: string,
+  name: string,
+  data: unknown,
+) {
+  if (!ctx.storage.writeOnce) throw new MediaError('IMAGE_UNSUPPORTED')
+  return ctx.storage.writeOnce(
+    path(id, name + '.json'),
     new TextEncoder().encode(JSON.stringify(data)),
   )
+}
+async function hash(bytes: Uint8Array) {
+  return new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)),
+  )
+}
+async function fingerprint(request: ImageTaskInput) {
+  // 仅落盘摘要，绝不保存提示词或参考地址。排序避免对象键顺序导致同一次请求被误判。
+  const serialized = JSON.stringify(request, (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : value,
+  )
+  return Buffer.from(await hash(new TextEncoder().encode(serialized))).toString(
+    'hex',
+  )
+}
+async function stableId(taskId: string, role: string) {
+  const bytes = (
+    await hash(
+      new TextEncoder().encode(
+        'metaontic:image-task:v2:' + taskId.toLowerCase() + ':' + role,
+      ),
+    )
+  ).slice(0, 16)
+  bytes[6] = (bytes[6] & 15) | 64
+  bytes[8] = (bytes[8] & 63) | 128
+  const hex = Buffer.from(bytes).toString('hex')
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-')
+}
+async function identity(taskId: string): Promise<CompletionIdentity> {
+  return {
+    output: {
+      assetId: await stableId(taskId, 'output-asset'),
+      versionId: await stableId(taskId, 'output-version'),
+    },
+    raw: {
+      assetId: await stableId(taskId, 'raw-asset'),
+      versionId: await stableId(taskId, 'raw-version'),
+    },
+  }
+}
 const service = (ctx: ToolContext) =>
   new ImageService(ctx.imageClient, ctx.storage, ctx.assets, ctx.preferences)
 const running = (
   taskId: string,
   stage: Submission['stage'],
+  phase: Phase = 'queued',
   warning?: string,
-): TaskResult => ({
+  errorCode?: ErrorCode,
+  retryable = true,
+): TaskState => ({
   taskId,
   stage,
   status: 'running',
-  retryAfterMs: 3000,
+  phase,
+  retryable,
+  ...(retryable ? { retryAfterMs: 3000 } : {}),
   ...(warning ? { warning } : {}),
+  ...(errorCode ? { errorCode } : {}),
 })
+const unknown = (
+  taskId: string,
+  stage: Submission['stage'],
+  phase:
+    'submission_unknown' | 'legacy_recovery_blocked' = 'submission_unknown',
+): TaskState => ({
+  taskId,
+  stage,
+  status: 'unknown',
+  phase,
+  retryable: false,
+  errorCode: 'IMAGE_UNKNOWN',
+  warning:
+    phase === 'legacy_recovery_blocked'
+      ? '旧版任务存在未完成的取件锁，无法证明此前是否已保存素材。保留任务并核对历史，不自动抢锁或重新生图。'
+      : '没有可安全查询的渠道任务句柄，可能已提交。请核对服务端记录，禁止换请求编号或同步工具重提。',
+})
+async function submissionStatus(
+  ctx: ToolContext,
+  taskId: string,
+  stage: Submission['stage'],
+  reservedAt?: number,
+): Promise<
+  | TaskState
+  | {
+      taskId: string
+      stage: Submission['stage']
+      status: 'succeeded'
+      phase: 'saved'
+    }
+> {
+  const result = await read<TaskResult>(ctx, taskId, 'result')
+  if (result)
+    return result.status === 'succeeded'
+      ? { taskId, stage, status: result.status, phase: 'saved' }
+      : result
+  if (await read<Submission>(ctx, taskId, 'submission'))
+    return running(taskId, stage)
+  const failure = await read<TaskState>(ctx, taskId, 'submission-error')
+  if (failure) return failure
+  const started = await read<Started>(ctx, taskId, 'started')
+  const createdAt = started?.createdAt ?? reservedAt
+  if (createdAt && Date.now() - createdAt < 60_000)
+    return running(
+      taskId,
+      stage,
+      'submitting',
+      '正在等待原任务受理，不要重新提交。',
+    )
+  return unknown(taskId, stage)
+}
+async function commitResult(
+  ctx: ToolContext,
+  result: TaskResult,
+): Promise<TaskResult> {
+  if (await create(ctx, result.taskId, 'result', result)) return result
+  const existing = await read<TaskResult>(ctx, result.taskId, 'result')
+  if (!existing) throw new MediaError('IMAGE_SAVE_FAILED')
+  return existing
+}
+async function readArtifact(ctx: ToolContext, taskId: string) {
+  const file = await ctx.storage.read(path(taskId, 'artifact.bin'))
+  if (!file) return undefined
+  if (file.length <= 32 || file.length > imageLimits.referenceBytes + 32)
+    throw new MediaError('IMAGE_INVALID')
+  const bytes = file.subarray(32)
+  if (!(await hash(bytes)).every((byte, index) => byte === file[index]))
+    throw new MediaError('IMAGE_INVALID')
+  return bytes
+}
+async function stageArtifact(
+  ctx: ToolContext,
+  taskId: string,
+  bytes: Uint8Array,
+) {
+  const meta = imageMetadata(bytes)
+  if (meta.extension !== 'webp') await validatePixels(bytes)
+  const file = new Uint8Array(32 + bytes.length)
+  file.set(await hash(bytes))
+  file.set(bytes, 32)
+  if (!ctx.storage.writeOnce) throw new MediaError('IMAGE_UNSUPPORTED')
+  await ctx.storage.writeOnce(path(taskId, 'artifact.bin'), file)
+  // 并发查询只使用第一个完整落盘的真实产物；后续不会生成另一套素材 ID。
+  const stored = await readArtifact(ctx, taskId)
+  if (!stored) throw new MediaError('IMAGE_SAVE_FAILED')
+  return stored
+}
 // 本地预览成品最长边固定不超过 768px，原生 1K 文件由共享完成流程保留。
 function previewDimensions(completion: ImageCompletion) {
   let width: number, height: number
@@ -75,25 +258,39 @@ function previewDimensions(completion: ImageCompletion) {
     height: Math.max(1, Math.round(height * ratio)),
   }
 }
-const active = new WeakMap<ToolContext['storage'], Set<string>>()
-function locks(ctx: ToolContext) {
-  let set = active.get(ctx.storage)
-  if (!set) {
-    set = new Set()
-    active.set(ctx.storage, set)
-  }
-  return set
-}
-
 export async function submitImageTask(
   request: ImageTaskInput,
   ctx: ToolContext,
 ) {
   const startedAt = Date.now()
   const client = ctx.imageClient
-  if (!client?.submit || !client.query)
+  if (!client?.submit || !client.query || !ctx.storage.writeOnce)
     throw new MediaError('IMAGE_UNSUPPORTED')
   const { stage } = request
+  if (stage === 'final' && request.requestId)
+    throw new MediaError('INVALID_ARGUMENT')
+  const taskId =
+    stage === 'preview'
+      ? (request.requestId?.toLowerCase() ?? crypto.randomUUID())
+      : await stableId(request.previewTaskId ?? '', 'final-task')
+  const digest = await fingerprint({
+    ...request,
+    ...(request.requestId ? { requestId: taskId } : {}),
+  })
+  if (stage === 'preview' && request.requestId) {
+    const existing = await read<Started>(ctx, taskId, 'started')
+    if (existing) {
+      if (existing.stage !== stage || existing.fingerprint !== digest)
+        throw new MediaError('INVALID_ARGUMENT')
+      return submissionStatus(ctx, taskId, stage)
+    }
+    // 旧记录没有幂等摘要，无法证明它是本次授权的任务。
+    if (
+      (await read(ctx, taskId, 'submission')) ||
+      (await read(ctx, taskId, 'result'))
+    )
+      throw new MediaError('INVALID_ARGUMENT')
+  }
   let input: ImageGenerateInput | ImageEditInput
   if (stage === 'final') {
     if (
@@ -121,23 +318,13 @@ export async function submitImageTask(
     // 高清制作必须沿用确认过的素材与模型；额外尺寸以用户确认的参数为准。
     const { size, width, height, aspectRatio, prompt, fit, purpose } =
       request.input
-    const existing = await read<{ taskId: string }>(
+    const existing = await read<{ taskId: string; createdAt?: number }>(
       ctx,
       request.previewTaskId,
       'final',
     )
-    if (existing) {
-      const result = await read<TaskResult>(ctx, existing.taskId, 'result')
-      if (result)
-        return {
-          taskId: existing.taskId,
-          stage: 'final' as const,
-          status: result.status,
-        }
-      if (await read<Submission>(ctx, existing.taskId, 'submission'))
-        return running(existing.taskId, 'final')
-      throw new MediaError('IMAGE_UNKNOWN')
-    }
+    if (existing)
+      return submissionStatus(ctx, existing.taskId, 'final', existing.createdAt)
     if (
       (request.input.model && request.input.model !== prior.model) ||
       (aspectRatio &&
@@ -178,102 +365,213 @@ export async function submitImageTask(
   }
   const { request: upstream, completion } =
     await service(ctx).prepareTask(input)
-  // 参考图预处理可能较慢；不能在宿主即将超时后才发起计费请求。
   if (Date.now() - startedAt > 12_000)
     throw new MediaError('IMAGE_REFERENCE_FAILED')
   if (stage === 'preview') completion.target = previewDimensions(completion)
-  const taskId = crypto.randomUUID()
-  // 先验证本地可写，再发起唯一一次付费 POST。高清阶段按已确认的预览唯一提交。
-  await write(ctx, taskId, 'started', { stage })
+  // 先独占登记高清关系，再独占登记本次请求；只有取得 started 的调用能执行一次 POST。
   if (stage === 'final') {
-    const key = 'final:' + request.previewTaskId!
-    const set = locks(ctx)
-    if (set.has(key)) throw new MediaError('IMAGE_BUSY')
-    set.add(key)
-    try {
-      if (await read(ctx, request.previewTaskId!, 'final'))
-        throw new MediaError('IMAGE_BUSY')
-      await write(ctx, request.previewTaskId!, 'final', { taskId })
-    } catch (error) {
-      throw toMediaError(error, 'IMAGE_BUSY')
-    } finally {
-      set.delete(key)
+    const createdAt = Date.now()
+    if (
+      !(await create(ctx, request.previewTaskId!, 'final', {
+        taskId,
+        createdAt,
+      }))
+    ) {
+      const existing = await read<{ taskId: string; createdAt?: number }>(
+        ctx,
+        request.previewTaskId!,
+        'final',
+      )
+      if (!existing) throw new MediaError('IMAGE_SAVE_FAILED')
+      return submissionStatus(ctx, existing.taskId, stage, existing.createdAt)
     }
   }
-  const handle = await client.submit(upstream)
-  try {
-    await write(ctx, taskId, 'submission', {
+  if (
+    !(await create(ctx, taskId, 'started', {
       stage,
-      handle,
-      completion,
-    } satisfies Submission)
-  } catch {
-    throw new MediaError('IMAGE_UNKNOWN')
+      schemaVersion: 2,
+      fingerprint: digest,
+      createdAt: Date.now(),
+    } satisfies Started))
+  ) {
+    const existing = await read<Started>(ctx, taskId, 'started')
+    if (
+      !existing ||
+      existing.stage !== stage ||
+      existing.fingerprint !== digest
+    )
+      throw new MediaError('INVALID_ARGUMENT')
+    return submissionStatus(ctx, taskId, stage)
   }
-  return running(taskId, stage)
+  try {
+    const handle = await client.submit(upstream)
+    if (
+      !(await create(ctx, taskId, 'submission', {
+        stage,
+        handle,
+        completion,
+      } satisfies Submission))
+    )
+      throw new MediaError('IMAGE_UNKNOWN')
+    return running(taskId, stage)
+  } catch (error) {
+    const safe = toMediaError(error, 'IMAGE_UNKNOWN')
+    const rejected = [
+      'CONFIG_MISSING',
+      'INVALID_CONFIG',
+      'IMAGE_UNSUPPORTED',
+      'IMAGE_AUTH',
+      'IMAGE_EDIT_REJECTED',
+    ].includes(safe.code)
+    const failure: TaskState = rejected
+      ? {
+          taskId,
+          stage,
+          status: 'failed',
+          phase: 'submission_rejected',
+          retryable: false,
+          errorCode: safe.code,
+          warning: safe.message,
+        }
+      : { ...unknown(taskId, stage), errorCode: safe.code }
+    // 即使提交句柄无法落盘，也保留预分配 ID 和不可重提的意图记录。
+    try {
+      if (await read<Submission>(ctx, taskId, 'submission'))
+        return running(taskId, stage)
+      await create(ctx, taskId, 'submission-error', failure)
+    } catch {
+      return unknown(taskId, stage)
+    }
+    return failure
+  }
 }
 
 export async function getImageTask(
-  taskId: string,
+  id: string,
   ctx: ToolContext,
 ): Promise<TaskResult> {
+  const taskId = id.toLowerCase()
   const previous = await read<TaskResult>(ctx, taskId, 'result')
   if (previous) return previous
+  const started = await read<Started>(ctx, taskId, 'started')
   const record = await read<Submission>(ctx, taskId, 'submission')
-  if (!record || !ctx.imageClient?.query) throw new MediaError('IMAGE_UNKNOWN')
-  const set = locks(ctx)
-  if (set.has(taskId)) return running(taskId, record.stage)
-  set.add(taskId)
-  let locked = false
+  if (!record) {
+    if (!started) throw new MediaError('IMAGE_UNKNOWN')
+    const state = await submissionStatus(ctx, taskId, started.stage)
+    // 仅当终态完整记录存在才交付图片。
+    if (state.status === 'succeeded') {
+      const cached = await read<TaskResult>(ctx, taskId, 'result')
+      if (cached) return cached
+      throw new MediaError('IMAGE_UNKNOWN')
+    }
+    return state
+  }
+  if (!ctx.storage.writeOnce || !ctx.imageClient?.query)
+    throw new MediaError('IMAGE_UNSUPPORTED')
+  // 旧实现可能已经保存随机版本后退出；不能盲目删除旧锁并重复创建素材。
+  if (
+    started?.schemaVersion !== 2 &&
+    (await ctx.storage.exists(path(taskId, 'collect.json')))
+  )
+    return unknown(taskId, record.stage, 'legacy_recovery_blocked')
+  const { stage } = record
+  let bytes: Uint8Array | undefined
   try {
-    // 文件存储的独占写避免多个 MCP 进程同时收取为重复版本。
-    if (await ctx.storage.exists(path(taskId, 'collect')))
+    await ctx.imageClient.verifyTaskAccount?.(record.handle)
+    bytes = await readArtifact(ctx, taskId)
+  } catch (error) {
+    const safe = toMediaError(error, 'IMAGE_UNKNOWN')
+    return running(
+      taskId,
+      stage,
+      'query_failed',
+      '无法核对原任务账户或本地产物，请检查连接与存储后继续查询同一任务。',
+      safe.code,
+      false,
+    )
+  }
+  if (!bytes) {
+    let task
+    try {
+      task = await ctx.imageClient.query(record.handle)
+    } catch (error) {
+      const safe = toMediaError(error, 'IMAGE_UNKNOWN')
+      const phase =
+        (error instanceof MediaError && error.details?.artifactPending) ||
+        safe.code === 'IMAGE_INVALID'
+          ? 'artifact_unavailable'
+          : 'query_failed'
       return running(
         taskId,
-        record.stage,
-        '已有取件正在处理；若持续无法完成，请核对原任务，不要重新生图。',
+        stage,
+        phase,
+        '查询或取件未完成，不代表生成失败。请继续查询同一任务，不重新提交。',
+        safe.code,
+        !['CONFIG_MISSING', 'IMAGE_AUTH', 'INVALID_CONFIG'].includes(safe.code),
       )
-    try {
-      await write(ctx, taskId, 'collect', {
-        createdAt: new Date().toISOString(),
-      })
-      locked = true
-    } catch {
-      if (await ctx.storage.exists(path(taskId, 'collect')))
-        return running(taskId, record.stage)
-      throw new MediaError('IMAGE_SAVE_FAILED')
     }
     const cached = await read<TaskResult>(ctx, taskId, 'result')
     if (cached) return cached
-    const task = await ctx.imageClient.query(record.handle)
-    if (task.status === 'running') return running(taskId, record.stage)
+    if (task.status === 'running') return running(taskId, stage)
     if (task.status === 'failed') {
-      const result: TaskResult = {
-        taskId,
-        stage: record.stage,
-        status: 'failed',
-        warning: '渠道任务失败或取消，不会自动重新提交。',
+      try {
+        return await commitResult(ctx, {
+          taskId,
+          stage,
+          status: 'failed',
+          phase: 'provider_failed',
+          retryable: false,
+          errorCode: 'IMAGE_FAILED',
+          warning: '渠道任务失败或取消，不会自动重新提交。',
+        })
+      } catch {
+        return running(
+          taskId,
+          stage,
+          'save_failed',
+          '渠道失败状态尚未保存，请查询同一任务。',
+          'IMAGE_SAVE_FAILED',
+        )
       }
-      await write(ctx, taskId, 'result', result)
-      return result
     }
-    if (task.status !== 'succeeded') throw new MediaError('IMAGE_UNKNOWN')
-    const output = await service(ctx).complete(task.bytes, record.completion)
-    const result: TaskResult = {
+    if (task.status !== 'succeeded') return unknown(taskId, stage)
+    try {
+      bytes = await stageArtifact(ctx, taskId, task.bytes)
+    } catch (error) {
+      const safe = toMediaError(error, 'IMAGE_SAVE_FAILED')
+      return running(
+        taskId,
+        stage,
+        safe.code === 'IMAGE_INVALID' ? 'artifact_unavailable' : 'save_failed',
+        '渠道已返回成功，但取件校验或本地缓存未完成。请继续查询同一任务。',
+        safe.code,
+      )
+    }
+  }
+  try {
+    const cached = await read<TaskResult>(ctx, taskId, 'result')
+    if (cached) return cached
+    // 无持久取件锁。所有恢复和并发收取复用同一份字节及稳定素材 ID。
+    const output = await service(ctx).complete(
+      bytes,
+      record.completion,
+      await identity(taskId),
+    )
+    return await commitResult(ctx, {
       ...output,
       taskId,
-      stage: record.stage,
+      stage,
       status: 'succeeded',
-    }
-    await write(ctx, taskId, 'result', result)
-    return result
+      phase: 'saved',
+    })
   } catch (error) {
-    throw toMediaError(error, 'IMAGE_UNKNOWN')
-  } finally {
-    try {
-      if (locked) await ctx.storage.remove(path(taskId, 'collect'))
-    } finally {
-      set.delete(taskId)
-    }
+    const safe = toMediaError(error, 'IMAGE_SAVE_FAILED')
+    return running(
+      taskId,
+      stage,
+      'save_failed',
+      '图片已取回，但本地素材或结果尚未保存完成。请修复存储后查询同一任务。',
+      safe.code,
+    )
   }
 }

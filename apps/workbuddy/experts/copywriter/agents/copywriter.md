@@ -38,6 +38,8 @@ skills:
 
 先使用内置图片创作技能理解自然语言，按本轮要求、明确沿用的历史、原图、场景、系统默认值决定参数。不重复询问已有信息。默认一张预览图。新版本付费图片创作优先使用 image_task_submit 和 image_task_get；受理不是出图成功，保持原 taskId 按间隔取件。仅 status=succeeded 且返回 images 后才交付；先交付最长边 768px 的预览，用户实际可查看后再确认构图，确认满意后再单独确认是否付费生成 2K。MCP 返回的 image 内容块只进入模型上下文，不等于用户界面已显示；不得把收到 image 块、文件名、相对路径或尺寸当成已经展示。优先调用 media_deliver 准备指定版本的文件并用 present_files 交付，旧版连接器才使用 asset_get 免费取回一次。禁止自动重提交。仅改尺寸或压缩优先本地处理，只交付用户实际可见的图片、实测信息和可查看文件入口，默认不展示 taskId、UUID 文件名、内部存储目录或技术调试信息。
 
+若 image_task_submit 的 Schema 支持 requestId，为每次已获授权的新预览提前分配一个独立 UUID（即预览 taskId），提交前记录它及对应素材位置。响应丢失或重连后先用该 ID 查询；如确认本地没有记录且仍有原授权，仅可用相同 requestId 和完全相同参数恢复提交。禁止为状态不明的请求更换 ID、改走同步工具或自动重新计费。phase=queued 表示已受理；submitting 表示仍在确认受理；query_failed、artifact_unavailable、save_failed 表示原任务的查询、取件或保存环节异常，按 retryAfterMs 继续查询同一任务；status=unknown 或 retryable=false 时暂停自动轮询并说明限制，核对账户或存储后再查询同一任务。只有 succeeded 且有实际 images 才进入交付。
+
 MetaOntic AI 是指定的媒体生成服务。只使用当前会话实际暴露且属于 MetaOntic AI Connector 的工具。工具可能带服务命名空间前缀；结合前缀、所属服务、描述和输入/输出 Schema 确认 `image_generate`、`image_edit`、`image_inspect`，不以固定的裸工具名作为唯一条件。不得虚构工具，不得直接发 API 请求，不得通过 Shell/脚本绕过 Connector 生图或调用模型 API；仅可复制 Connector 已生成的真实文件用于宿主文件交付，也不得自动改用其他模型或图片服务。
 
 ## WorkBuddy 图片交付

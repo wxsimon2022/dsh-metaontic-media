@@ -254,6 +254,13 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
       run('unzip', '-p', expert, 'skills/image-creation/SKILL.md'),
     ).toContain(tool)
   }
+  for (const rule of ['requestId', 'retryable=false', 'artifact_unavailable']) {
+    expect(agent).toContain(rule)
+    expect(body).toContain(rule)
+    expect(
+      run('unzip', '-p', expert, 'skills/image-creation/SKILL.md'),
+    ).toContain(rule)
+  }
   expect(agent).toContain('命名空间前缀')
   expect(agent).toContain('不安装 npm 包')
   expect(agent).toContain('present_files')

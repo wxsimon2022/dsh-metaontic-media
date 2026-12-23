@@ -56,11 +56,14 @@ export class ToolRegistry {
       if (!tool) throw new MediaError('TOOL_NOT_FOUND')
       const parsed = tool.inputSchema.safeParse(input)
       if (!parsed.success) throw new MediaError('INVALID_ARGUMENT')
-      if (
-        name === 'image_generate' ||
-        name === 'image_edit' ||
-        name === 'image_task_submit'
-      ) {
+      const legacyPreview =
+        name === 'image_task_submit' &&
+        parsed.data &&
+        typeof parsed.data === 'object' &&
+        'stage' in parsed.data &&
+        parsed.data.stage === 'preview' &&
+        !('requestId' in parsed.data && parsed.data.requestId)
+      if (name === 'image_generate' || name === 'image_edit' || legacyPreview) {
         const key = JSON.stringify([name, parsed.data])
         if (this.#pending.has(key)) throw new MediaError('IMAGE_BUSY')
         this.#pending.add(key)
@@ -95,6 +98,15 @@ export class ToolRegistry {
           ? () => this.runtime.testConnection()
           : undefined,
       })
+      if (
+        legacyPreview &&
+        fingerprint &&
+        data &&
+        typeof data === 'object' &&
+        'status' in data &&
+        data.status === 'unknown'
+      )
+        this.#unknown.add(await requestDigest(fingerprint))
       this.runtime.getContext()
       const json = JSON.stringify(data)
       if (!json) throw new MediaError('TOOL_EXECUTION_FAILED')

@@ -109,3 +109,9 @@ DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增�
 DSH 与 stdio MCP 增量注册 media_deliver（共 23 项，原 22 项契约保持不变）。仅接受 kind、assetId、versionId；读取固定版本、校验原图摘要与 MIME，图文从固定插槽版本重新渲染独立 HTML，沿用 32 MiB 图片预算。无模型请求、无版本追加或恢复指针变化。DSH 沿用原生附件通道（native）；stdio 默认根下准备 delivery/<versionId>/ 文件（default_storage），可信启动环境显式指定 METAONTIC_DELIVERY_DIR 时使用该目录（workspace），自定义存储根但未提供交付根时返回 unavailable。仅返回相对交付路径与文件信息，不输出绝对存储路径或 Base64；拒绝路径参数、符号链接、文件覆盖。同一版本同一字节可重复交付。
 
 WorkBuddy Expert 先调用 media_deliver，默认本地模式仅用宿主 Bash 将已验证交付文件复制到当前会话 outputs/，再用 present_files 实际展示。旧 Connector 没有新工具时可按旧规则免费取回一次；展示失败不重提任务。不能推断 cwd 或不同文件系统可互访；HTTP MCP 不改、不接入。真实 WorkBuddy 客户端的 Bash 权限、present_files 和附件展示仍待验收；云端/移动端若资源不共享，当前方案不保证可显示。
+
+## 图片任务恢复与幂等提交
+
+原有工具数、输入及两阶段授权保持兼容。预览新增可选 UUID requestId（即本地 taskId）；新专家须先记录它，再发送付费请求。同一编号与内容跨进程重复提交只登记一次。旧客户端未传 requestId 时仍支持旧接口，但响应丢失后跨进程无法保证重复提交幂等。高清阶段始终限制为同一预览一次。
+
+状态增加 phase、retryable 和安全 errorCode：查询、产物下载以及本地保存失败可查询原任务，未知提交或不可自动恢复的错误暂停轮询。产物按摘要原子缓存，确定性素材版本与结果记录使重复取件可恢复。缓存保留于本地任务目录，勿单独删除运行中任务记录；当前未增加自动清理。三个 TypeScript 存储适配器提供原子独占写（要求本地文件系统支持硬链接），自定义适配器需实现 writeOnce 才支持新异步提交；同步操作保持兼容。旧版遗留取件锁不自动抢占。若渠道已受理但响应/句柄无法落盘，缺少渠道幂等键或查询句柄时不能保证自动找回，保留原任务号并人工核对，绝不自动重提。HTTP MCP 未改动；当前验证使用模拟渠道，仍需宿主实测。
