@@ -25,6 +25,7 @@ import {
   commandTargets,
   isFullTargets,
   parseTargets,
+  targetType,
 } from './targets.mjs'
 
 const goals = {
@@ -140,7 +141,9 @@ export async function release(command, args) {
     ? (prior.artifactTargets ?? prior.targets ?? [...ARTIFACT_TARGETS])
     : (deliveryTargets(targets) ?? [...ARTIFACT_TARGETS])
   const selectedArtifacts = full ? undefined : artifacts
-  const grouped = Boolean(selectedTargets && artifacts.length > 1)
+  const grouped = Boolean(
+    selectedTargets && (artifacts.length > 1 || artifacts[0].includes(':')),
+  )
   const targetArg = '--targets=' + artifacts.join(',')
   // 多目标通过同一流水线构建公共包一次；单目标保留现有独立命令。
   const packInvocation = grouped
@@ -259,7 +262,11 @@ export async function release(command, args) {
     const task =
       state ?? newState(target, current, git('rev-parse', 'HEAD'), goal)
     if (!state) {
-      if (!selectedTargets || selectedTargets.includes('connector'))
+      task.artifactTargets = artifacts
+      if (
+        !selectedTargets ||
+        selectedTargets.some((key) => targetType(key) === 'connector')
+      )
         task.connectorChannel = target
       if (selectedTargets) {
         task.command = command
@@ -342,14 +349,18 @@ export async function release(command, args) {
           const m = read(join(dir, 'manifest.json'))
           console.log(
             '候选 Connector（仅本地验证，不用于提审）',
-            join(dir, m.artifacts.connector.relativePath),
+            Object.entries(m.artifacts)
+              .filter(([key]) => targetType(key) === 'connector')
+              .map(([, artifact]) => join(dir, artifact.relativePath)),
           )
           console.log(
             'MCP 已发布；请指定独立 Connector 版本，执行 pnpm release:connector --version X.Y.Z',
           )
           console.log(
             'Expert 待 Connector 上架后人工上传',
-            join(dir, m.artifacts.expert.relativePath),
+            Object.entries(m.artifacts)
+              .filter(([key]) => targetType(key) === 'expert')
+              .map(([, artifact]) => join(dir, artifact.relativePath)),
           )
           console.log(
             '先审核上架 Connector，确认协议与线上 MCP 一致后再提交 Expert。未推送 Git，未提交市场。',

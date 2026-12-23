@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { assertArtifactIntegrity } from './release-state.mjs'
 import { read, save, atomic } from './journal.mjs'
+import { targetType } from './targets.mjs'
 import { names, output } from './check.mjs'
 
 export const sha = (file) =>
@@ -46,7 +47,11 @@ export function sums(manifest) {
 }
 // 老归档可能保留没有实际 Connector 的根版本占位；只验证，不迁移历史。
 function checkCandidateDependency(manifest, state) {
-  if (manifest.artifacts.connector) {
+  if (
+    Object.keys(manifest.artifacts).some(
+      (key) => targetType(key) === 'connector',
+    )
+  ) {
     assert.equal(
       manifest.mcpDependencyVersion,
       state.connectorChannel ?? state.targetVersion,
@@ -84,7 +89,7 @@ export function seal(dir, state) {
   if (Object.keys(manifest.artifacts).some((key) => names[key]))
     mkdirSync(join(dir, 'npm'), { recursive: true })
   for (const [k, r] of Object.entries(manifest.artifacts)) {
-    if (k === 'connector' && r.buildStatus === 'pending') continue
+    if (targetType(k) === 'connector' && r.buildStatus === 'pending') continue
     assert.equal(r.verifyStatus, 'passed')
     const source = join(dir, r.relativePath)
     assertArtifactIntegrity(r, readFileSync(source))
@@ -128,7 +133,7 @@ export function validate(dir, state) {
   )
   for (const k of targets) {
     const r = manifest.artifacts[k]
-    if (k === 'connector' && r.buildStatus === 'pending') continue
+    if (targetType(k) === 'connector' && r.buildStatus === 'pending') continue
     const file = join(dir, r.relativePath)
     assert(lstatSync(file).isFile())
     assert.equal(r.fileSize, lstatSync(file).size)

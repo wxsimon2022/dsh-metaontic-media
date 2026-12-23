@@ -1,6 +1,6 @@
 # 正式发布操作手册
 
-本项目有四个正式产物：公开 npm 的 `metaontic-media-mcp`、公开 npm 的 `dsh-metaontic-media`、供 WorkBuddy 审核的 Connector ZIP 和 Expert ZIP。Skill 只包含在 Expert 中。未获得本次发布授权时，只做本地开发、打包或 dry-run。
+本项目有四类正式产物：公开 npm 的 `metaontic-media-mcp`、公开 npm 的 `dsh-metaontic-media`、供 WorkBuddy 审核的 Connector ZIP 和 Expert ZIP。Skill 只包含在 Expert 中。未获得本次发布授权时，只做本地开发、打包或 dry-run。
 
 ## 日常开发
 
@@ -45,7 +45,7 @@ pnpm release:npm --dry-run
 pnpm release:status
 ```
 
-dry-run 只读，不递增版本、不写清单、不打包、不发布。获准准备一个正式版本后必须显式指定目标模块：`pnpm release:prepare --targets=expert` 只生成 Expert 归档和清单，`--targets=mcp,dsh` 只生成两个 npm 包，`--targets=all` 才生成四个归档。未指定 `--targets` 时拒绝执行，避免误打全量。命令检查运行时与统一版本、递增一次版本、执行源码测试，并只构建、打包、验证和封存目标模块。中断后执行 `pnpm release:prepare --resume`；恢复沿用原目标，不再次 bump。准备命令不会发布 npm 或同步镜像。
+dry-run 只读，不递增版本、不写清单、不打包、不发布。获准准备一个正式版本后必须显式指定目标模块：`pnpm release:prepare --targets=expert` 只生成 Expert 归档和清单，`--targets=mcp,dsh` 只生成两个 npm 包，`--targets=all` 才生成所有注册产品的归档。未指定 `--targets` 时拒绝执行，避免误打全量。命令检查运行时与统一版本、递增一次版本、执行源码测试，并只构建、打包、验证和封存目标模块。中断后执行 `pnpm release:prepare --resume`；恢复沿用原目标，不再次 bump。准备命令不会发布 npm 或同步镜像。
 
 ## 独立构建和打包
 
@@ -56,7 +56,7 @@ pnpm pack:workbuddy:connector:local && pnpm verify:workbuddy:connector
 pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
 ```
 
-`pack:workbuddy:expert` 会先构建 Expert 再打包，`pack:workbuddy:connector:local` 会先构建 Connector 离线候选。只发 Expert 时只执行 Expert 命令，不要使用 `pnpm pack:all` 或重打 MCP、DSH、Connector。`pnpm pack:all` 仅用于四个模块都发版的全量本地包集合；`pnpm pack:workbuddy` 生成两个 WorkBuddy 本地 ZIP，其中 Connector 为离线候选，不能直接提审。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
+`pack:workbuddy:expert` 会先构建 Expert 再打包，`pack:workbuddy:connector:local` 会先构建 Connector 离线候选。只发 Expert 时只执行 Expert 命令，不要使用 `pnpm pack:all` 或重打 MCP、DSH、Connector。`pnpm pack:all` 仅用于全部已注册产品都发版的全量本地包集合；`pnpm pack:workbuddy` 生成两个 WorkBuddy 本地 ZIP，其中 Connector 为离线候选，不能直接提审。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
 
 ## 归档与断点
 
@@ -160,3 +160,5 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ## WorkBuddy 交付目录
 
 正式打包通过后，脚本将最新验收修订复制到 `releases/{连接器版本}/workbuddy/connector/metaontic-ai-connector-{连接器版本}.zip`。同版本 Expert 在相邻的 `expert/` 目录。提审选用带 `-connector-` 的文件，本地候选包不可提审。原修订和清单保留在独立修订目录。运行 `pnpm release:delivery --version 1.0.8 --sync` 可从已有修订恢复交付副本，省略 `--sync` 只查看。最新修订校验失败时保留原副本。
+
+多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。

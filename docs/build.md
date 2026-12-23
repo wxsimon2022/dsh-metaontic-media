@@ -1,6 +1,6 @@
 # 构建、打包与清理规范
 
-根目录 `package.json` 是唯一版本来源。完整工程有四个正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP、WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；Connector 与 Expert 由用户提交 WorkBuddy 审核。Skill 只作为 Expert 内部资源，不独立打包或发布。
+根目录 `package.json` 是唯一版本来源。完整工程有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP、WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；Connector 与 Expert 由用户提交 WorkBuddy 审核。Skill 只作为 Expert 内部资源，不独立打包或发布。
 
 ## 构建目录
 
@@ -27,7 +27,7 @@ dist/
 | 独立构建           | `pnpm build:mcp`、`pnpm build:dsh`、`pnpm build:workbuddy`                                                                   |
 | WorkBuddy 单项构建 | `pnpm build:workbuddy:connector`、`pnpm build:workbuddy:expert`                                                              |
 | WorkBuddy 补丁     | `pnpm patch:workbuddy:expert`、`pnpm verify:workbuddy:expert:patch`                                                          |
-| 全量打包           | `pnpm pack:all`（仅四个模块都发版时使用）                                                                                    |
+| 全量打包           | `pnpm pack:all`（仅全部已注册产品都发版时使用）                                                                              |
 | 按需发版准备       | `pnpm release:prepare --targets=expert`、`pnpm release:prepare --targets=mcp,dsh`、`pnpm release:prepare --targets=all`      |
 | 单项打包           | `pnpm pack:mcp`、`pnpm pack:dsh`、`pnpm pack:workbuddy`、`pnpm pack:workbuddy:connector:local`、`pnpm pack:workbuddy:expert` |
 | 组合目标打包与验收 | `pnpm pack:targets --targets=mcp,expert`、`pnpm verify:targets --targets=mcp,expert`                                         |
@@ -38,14 +38,14 @@ dist/
 
 ## 按需打包规范
 
-发版前先确定本次需要发布的模块，只构建、打包、验证这些模块。`mcp`、`dsh`、`connector`、`expert` 是四个可选目标；`pnpm release:prepare --targets=expert` 只处理 Expert，`--targets=mcp,dsh` 只处理两个 npm 包，`--targets=all` 才处理四个产物。未指定 `--targets` 时 `release:prepare` 和 `release:build` 拒绝执行，避免误打全量。
+发版前先确定本次需要发布的模块，只构建、打包、验证这些模块。`mcp`、`dsh`、`connector`、`expert` 是四类目标的默认 ID 别名；`pnpm release:prepare --targets=expert` 只处理 Expert，`--targets=mcp,dsh` 只处理两个 npm 包，`--targets=all` 才处理所有注册产品。未指定 `--targets` 时 `release:prepare` 和 `release:build` 拒绝执行，避免误打全量。
 
-日常不递增版本的打包使用对应单项命令；`pnpm pack:workbuddy:expert` 会先构建 Expert 再打包，`pnpm pack:workbuddy:connector:local` 会先构建 Connector 离线候选。`pnpm pack:all` 仅用于四个模块都发版的全量归档，不能作为部分发版的快捷方式。
+日常不递增版本的打包使用对应单项命令；`pnpm pack:workbuddy:expert` 会先构建 Expert 再打包，`pnpm pack:workbuddy:connector:local` 会先构建 Connector 离线候选。`pnpm pack:all` 仅用于全部已注册产品都发版的全量归档，不能作为部分发版的快捷方式。
 
 ## 流水线性能与隔离
 
 - `pnpm verify:source` 在版本校验后并行执行两条只读静态检查队列（类型与 ESLint、格式与边界），之后独立执行单元、工具契约、双端兼容性测试，避免 CPU 密集的图片测试与编译检查竞争。任一失败阻止后续构建。
-- `pnpm verify` 完整验收：公共包只按依赖拓扑构建一次，MCP、DSH 与 WorkBuddy 应用构建并行；四个归档使用独立暂存目录并行打包与验收，全部通过后执行原有集成测试并串行写入已验证清单。Expert 仍独立从提示词和模板重建参考并逐字节检查 ZIP。
+- `pnpm verify` 完整验收：公共包只按依赖拓扑构建一次，MCP、DSH 与 WorkBuddy 应用构建并行；各注册产品使用独立暂存目录并行打包与验收，全部通过后执行原有集成测试并串行写入已验证清单。Expert 仍独立从提示词和模板重建参考并逐字节检查 ZIP。
 - `pack:targets --targets=mcp,dsh`（或其他显式组合）只构建选择的目标，公共包一次构建；仅 Expert 或 Expert 加 Connector 时只构建 prompts；仅 Connector 时不构建公共包。Expert 独立构建、打包与补丁只组装专家资源，不重建 WorkBuddy 应用运行时。全量构建仍保留该运行时构建。
 - `verify:targets` 或独立 `verify:artifacts` 从源码重建 Expert 所需 prompts，不缓存跨进程的验收结果，不修改历史封存归档；其余目标沿用原有独立加载、归档内容和协议校验。仅全量验收运行涉及所有产物的集成测试。
 - 并行失败等待所有已启动任务退出才报告失败，避免恢复任务与仍在写文件的子进程竞争；任一产物失败不得写入 VERIFIED 清单。单个发版任务的日志、版本提交、归档封存、npm 候选发布及 latest 提升仍串行。每条子命令输出耗时，供后续测量。
@@ -53,7 +53,7 @@ dist/
 
 ## 版本归档
 
-正式归档统一写入 `releases/{version}/`，按本次发版目标生成对应产物和 `release-manifest.json`；只有 `--targets=all` 才包含四个产物：
+正式归档统一写入 `releases/{version}/`，按本次发版目标生成对应产物和 `release-manifest.json`；只有 `--targets=all` 才包含所有注册产品：
 
 ```text
 releases/{version}/
@@ -72,6 +72,8 @@ MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过 `
 
 ## 本地验收边界
 
-`pnpm verify` 是完整工程验收，包含类型、lint、格式、架构边界、单元、契约、兼容性、全量构建、四个归档打包和验证、集成测试，并刷新本版本归档的 manifest 验收状态。发版打包只按目标执行，不因完整工程验收重打无关模块。Mock 和本地 MCP 子进程验证不代表真实 DSH 或 WorkBuddy 客户端验收。
+`pnpm verify` 是完整工程验收，包含类型、lint、格式、架构边界、单元、契约、兼容性、全量构建、全部已注册产品打包和验证、集成测试，并刷新本版本归档的 manifest 验收状态。发版打包只按目标执行，不因完整工程验收重打无关模块。Mock 和本地 MCP 子进程验证不代表真实 DSH 或 WorkBuddy 客户端验收。
 
 正式发布步骤见[发布操作手册](release.md)。真实 npm publish、镜像同步及 WorkBuddy 提审必须单独授权，不属于 build、pack 或 verify。
+
+多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。

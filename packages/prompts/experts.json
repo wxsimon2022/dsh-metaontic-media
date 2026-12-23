@@ -1,0 +1,25 @@
+[
+  {
+    "id": "copywriter",
+    "packageId": "metaontic-creator",
+    "brand": "copywriterBrand",
+    "prompt": "copywriterPrompt",
+    "categoryId": "06-ContentCreative",
+    "connectors": ["metaontic-ai"],
+    "capabilities": ["article", "image"],
+    "requiredTools": [
+      "media_health_check",
+      "media_model_list",
+      "image_task_submit",
+      "image_task_get",
+      "image_edit",
+      "media_deliver",
+      "article_compose"
+    ],
+    "skills": [
+      { "name": "article-writing", "prompt": "articleWritingPrompt" },
+      { "name": "image-creation", "prompt": "imageCreationPrompt" },
+      { "name": "article-illustration", "prompt": "articleIllustrationPrompt" }
+    ]
+  }
+]

@@ -13,7 +13,18 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { manifest } from '../build/manifest.mjs'
-import { artifactPaths, candidateConnectorPath, writeOnce } from './paths.mjs'
+import {
+  productId,
+  connectorSource,
+  connectorOutput,
+  defaultConnectorId,
+} from '../build/products.mjs'
+import {
+  artifactPaths,
+  connectorArtifactPath,
+  connectorCandidatePath,
+  writeOnce,
+} from './paths.mjs'
 import { renderConnectorConfig } from '../build/connector-config.mjs'
 import { connectorVersions } from '../build/connector.mjs'
 
@@ -27,10 +38,10 @@ if (action === 'publish') {
 assert(['pack', 'verify'].includes(action))
 const pkg = manifest(platform)
 const dsh = platform === 'dsh'
+const id = dsh ? undefined : productId(process.argv.slice(4), 'connector')
+const source = dsh ? undefined : connectorSource(id)
 const dist = resolve(
-  dsh
-    ? 'dist/dsh'
-    : (process.env.MEDIA_CONNECTOR_DIST ?? 'dist/workbuddy/connector'),
+  dsh ? 'dist/dsh' : (process.env.MEDIA_CONNECTOR_DIST ?? connectorOutput(id)),
 )
 const isolatedConnector = !dsh && Boolean(process.env.MEDIA_CONNECTOR_DIST)
 if (isolatedConnector)
@@ -53,8 +64,8 @@ const versions = dsh
     )
 const filename = dsh
   ? pkg.name + '-' + pkg.version + '.tgz'
-  : basename(artifactPaths.connector)
-const artifact = dsh ? artifactPaths.dsh : candidateConnectorPath
+  : basename(connectorArtifactPath(id))
+const artifact = dsh ? artifactPaths.dsh : connectorCandidatePath(id)
 const requestedArtifact = process.env.MEDIA_CONNECTOR_ARTIFACT
 const verifyArtifact = process.env.MEDIA_CONNECTOR_VERIFY_ARTIFACT
 const outputArtifact =
@@ -116,19 +127,18 @@ function checkDist() {
     const meta = JSON.parse(read('connector-meta.json'))
     assert(
       meta.version === versions.connectorVersion &&
-        meta.name === 'MetaOntic AI' &&
-        meta.name_zh === 'MetaOntic AI' &&
-        meta.name_en === 'MetaOntic AI' &&
+        (id !== defaultConnectorId ||
+          (meta.name === 'MetaOntic AI' &&
+            meta.name_zh === 'MetaOntic AI' &&
+            meta.name_en === 'MetaOntic AI')) &&
         meta.type === 'mcp' &&
         meta.auth_mode === 'token' &&
-        meta.source === 'metaontic-ai' &&
+        meta.source === id &&
         meta.minWorkbuddyVersion === '5.0.0',
     )
     // 展示内容只维护源码中的官方元数据，避免修改文案后校验仍引用旧文案。
     assert.deepEqual(meta, {
-      ...JSON.parse(
-        readFileSync('apps/workbuddy/connector/connector-meta.json', 'utf8'),
-      ),
+      ...JSON.parse(readFileSync(join(source, 'connector-meta.json'), 'utf8')),
       version: versions.connectorVersion,
     })
     assert(meta.description_zh?.trim() && meta.description_en?.trim())
@@ -144,20 +154,26 @@ function checkDist() {
     const tokenSchema = JSON.parse(read('token-schema.json'))
     const { fields } = tokenSchema
     assert(
-      tokenSchema.title === '连接 MetaOntic AI' &&
-        tokenSchema.description ===
-          '填写 MetaOntic AI API Key，使用图片生成及视觉创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。' &&
-        tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=SuxW' &&
-        tokenSchema.docLabel === 'MetaOntic AI 官网及获取 API Key' &&
+      (id !== defaultConnectorId ||
+        (tokenSchema.title === '连接 MetaOntic AI' &&
+          tokenSchema.description ===
+            '填写 MetaOntic AI API Key，使用图片生成及视觉创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。' &&
+          tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=SuxW' &&
+          tokenSchema.docLabel === 'MetaOntic AI 官网及获取 API Key')) &&
         fields.length === 1 &&
         fields[0].type === 'password' &&
         fields[0].key === 'METAONTIC_API_KEY' &&
         fields[0].required === true &&
         !('defaultValue' in fields[0]),
     )
+    assert.deepEqual(
+      tokenSchema,
+      JSON.parse(readFileSync(join(source, 'token-schema.json'), 'utf8')),
+    )
+    assert(icon.equals(readFileSync(join(source, 'icon.png'))))
     const config = JSON.parse(read('mcp.json'))
-    assert.deepEqual(Object.keys(config.mcpServers), ['metaontic-ai'])
-    assert.deepEqual(config.mcpServers['metaontic-ai'], {
+    assert.deepEqual(Object.keys(config.mcpServers), [id])
+    assert.deepEqual(config.mcpServers[id], {
       type: 'stdio',
       command: 'npx',
       args: ['-y', `metaontic-media-mcp@${versions.mcpVersion}`],
@@ -255,8 +271,9 @@ function verify() {
     run('unzip', ['-q', archive])
     const expected = JSON.parse(
       renderConnectorConfig(
-        readFileSync('apps/workbuddy/connector/mcp.json', 'utf8'),
+        readFileSync(join(source, 'mcp.json'), 'utf8'),
         versions.mcpVersion,
+        id,
       ),
     )
     const actual = JSON.parse(readFileSync(join(temp, 'mcp.json'), 'utf8'))

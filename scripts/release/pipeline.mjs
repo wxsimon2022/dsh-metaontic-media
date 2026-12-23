@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
-import { ARTIFACT_TARGETS, isFullTargets, parseTargets } from './targets.mjs'
+import {
+  ARTIFACT_TARGETS,
+  isFullTargets,
+  parseTargets,
+  targetType,
+  targetId,
+} from './targets.mjs'
 
 const pnpm = (...args) => ['pnpm', ...args]
 const node = (...args) => [process.execPath, ...args]
@@ -70,31 +76,46 @@ export async function buildTargets(targets, run = runCommand) {
     await run(pnpm('build:packages'))
   } else {
     await run(pnpm('version:check'))
-    if (targets.includes('expert'))
+    if (targets.some((key) => targetType(key) === 'expert'))
       await run(pnpm('--filter', '@metaontic/media-prompts', 'run', 'build'))
   }
   const commands = []
   if (targets.includes('mcp')) commands.push(node('scripts/build/mcp.mjs'))
   if (targets.includes('dsh'))
     commands.push(pnpm('--filter', 'dsh-metaontic-media', 'run', 'build'))
-  const connector = targets.includes('connector')
-  const expert = targets.includes('expert')
   // 全量保留 WorkBuddy 应用运行时构建；部分发版仅组装目标资源，互不清理。
   if (isFullTargets(targets)) commands.push(workbuddy())
   else {
-    if (connector) commands.push(workbuddy('connector'))
-    if (expert) commands.push(node('scripts/build/expert.mjs'))
+    for (const key of targets) {
+      const type = targetType(key)
+      if (type === 'connector')
+        commands.push(
+          key === 'connector'
+            ? workbuddy('connector')
+            : node('scripts/build/connector.mjs', '--id=' + targetId(key)),
+        )
+      if (type === 'expert')
+        commands.push(
+          node(
+            'scripts/build/expert.mjs',
+            ...(key === 'expert' ? [] : ['--id=' + targetId(key)]),
+          ),
+        )
+    }
   }
   await parallel(commands.map((command) => () => run(command)))
 }
 
 function artifactCommand(key, action) {
-  if (key === 'mcp' || key === 'expert')
-    return node('scripts/release/' + key + '.mjs', action)
+  const type = targetType(key)
+  const idArg = key.includes(':') ? ['--id=' + targetId(key)] : []
+  if (key === 'mcp' || type === 'expert')
+    return node('scripts/release/' + type + '.mjs', action, ...idArg)
   return node(
     'scripts/release/artifact.mjs',
     action,
     key === 'dsh' ? 'dsh' : 'workbuddy',
+    ...idArg,
   )
 }
 
@@ -122,11 +143,20 @@ async function verifyBuiltTargets(targets, run) {
   await run(manifestCommand(targets, true))
 }
 
+export async function verifyProduct(targets, run = runCommand) {
+  targets = validatedTargets(targets)
+  assert.equal(targets.length, 1)
+  await run(pnpm('version:check'))
+  if (targetType(targets[0]) === 'expert')
+    await run(pnpm('--filter', '@metaontic/media-prompts', 'run', 'build'))
+  await run(artifactCommand(targets[0], 'verify'))
+}
+
 export async function verifyTargets(targets, run = runCommand) {
   targets = validatedTargets(targets)
   await run(pnpm('version:check'))
   // 单独验收或恢复时从源码重建 Expert 的提示词参考，不依赖上一进程的缓存。
-  if (targets.includes('expert'))
+  if (targets.some((key) => targetType(key) === 'expert'))
     await run(pnpm('--filter', '@metaontic/media-prompts', 'run', 'build'))
   await verifyBuiltTargets(targets, run)
 }

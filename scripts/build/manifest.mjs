@@ -1,3 +1,4 @@
+import { products } from './products.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { readProject } from '../version/version-utils.mjs'
@@ -53,7 +54,12 @@ export function manifest(platform) {
       '.': { import: './index.js', default: './index.js' },
       ...(platform === 'dsh'
         ? {
-            './copywriter': './copywriter.js',
+            ...Object.fromEntries(
+              [...products.experts.keys()].map((id) => [
+                './' + id,
+                './' + id + '.js',
+              ]),
+            ),
             './icon': './icon.svg',
             './locale/*.json': './locale/*.json',
             './client': './client.js',
@@ -65,7 +71,7 @@ export function manifest(platform) {
       platform === 'dsh'
         ? [
             'index.js',
-            'copywriter.js',
+            ...[...products.experts.keys()].map((id) => id + '.js'),
             'client.js',
             'icon.svg',
             'locale/en.json',

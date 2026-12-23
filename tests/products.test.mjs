@@ -1,0 +1,234 @@
+import { test, expect } from 'vitest'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  symlinkSync,
+  existsSync,
+} from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { readProducts } from '../scripts/build/products.mjs'
+import { parseTargets } from '../scripts/release/targets.mjs'
+
+test('默认产品 ID 支持显式选择且拒绝别名重复、未知 ID', () => {
+  expect(parseTargets('expert:copywriter,connector:metaontic-ai')).toEqual([
+    'connector',
+    'expert',
+  ])
+  expect(() => parseTargets('expert,expert:copywriter')).toThrow()
+  expect(() => parseTargets('expert:../invalid')).toThrow()
+})
+
+test('两个 Expert 和 Connector 独立构建、归档和验收；新增产品不覆盖默认产品', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'product-registry-'))
+  const path = (file) => join(cwd, file)
+  const put = (file, content) => {
+    mkdirSync(dirname(path(file)), { recursive: true })
+    writeFileSync(path(file), content)
+  }
+  const read = (file) => JSON.parse(readFileSync(path(file), 'utf8'))
+  const json = (file, value) => put(file, JSON.stringify(value) + '\n')
+  const run = (...args) =>
+    execFileSync(process.execPath, args, { cwd, encoding: 'utf8' })
+  try {
+    for (const dir of [
+      'scripts',
+      'apps/workbuddy/connectors',
+      'apps/workbuddy/experts',
+      'packages/prompts/src',
+      'packages/prompts/copywriter',
+      'packages/prompts/image',
+      'apps/dsh/src/agents',
+    ])
+      cpSync(dir, path(dir), { recursive: true })
+    for (const file of [
+      'packages/prompts/experts.json',
+      'packages/prompts/src/common.md',
+      'docs/mcp/tool-contract.json',
+      'package.json',
+      'apps/workbuddy/package.json',
+      'apps/dsh/package.json',
+      'apps/mcp/package.json',
+    ])
+      put(file, readFileSync(file))
+    symlinkSync(resolve('node_modules'), path('node_modules'), 'dir')
+    const connectorId = 'fixture-connector'
+    const expertId = 'fixture-expert'
+    const packageId = 'fixture-creator'
+    const connectorsFile = 'apps/workbuddy/connectors/registry.json'
+    const expertsFile = 'packages/prompts/experts.json'
+    const connectors = read(connectorsFile)
+    const experts = read(expertsFile)
+    cpSync(
+      path('apps/workbuddy/connectors/metaontic-ai'),
+      path('apps/workbuddy/connectors/' + connectorId),
+      { recursive: true },
+    )
+    const metaFile =
+      'apps/workbuddy/connectors/' + connectorId + '/connector-meta.json'
+    json(metaFile, { ...read(metaFile), source: connectorId })
+    const configFile = 'apps/workbuddy/connectors/' + connectorId + '/mcp.json'
+    json(configFile, {
+      mcpServers: {
+        [connectorId]: read(configFile).mcpServers['metaontic-ai'],
+      },
+    })
+    json(connectorsFile, [...connectors, { ...connectors[0], id: connectorId }])
+    const source = 'apps/workbuddy/experts/' + expertId
+    cpSync(path('apps/workbuddy/experts/copywriter'), path(source), {
+      recursive: true,
+    })
+    const pluginFile = source + '/.codebuddy-plugin/plugin.json'
+    const plugin = read(pluginFile)
+    const skill = experts[0].skills[1]
+    json(pluginFile, {
+      ...plugin,
+      name: packageId,
+      plugin: packageId,
+      agentName: expertId,
+      agents: ['./agents/' + expertId + '.md'],
+      skills: ['./skills/' + skill.name],
+      dependencies: { connectors: [connectorId] },
+    })
+    const agent = readFileSync(path(source + '/agents/copywriter.md'), 'utf8')
+      .replace('name: copywriter', 'name: ' + expertId)
+      .replace('  - article-writing\n', '')
+      .replace('  - article-illustration\n', '')
+    put(source + '/agents/' + expertId + '.md', agent)
+    const fixture = {
+      ...experts[0],
+      id: expertId,
+      packageId,
+      capabilities: ['image'],
+      connectors: [connectorId],
+      skills: [skill],
+    }
+    json(expertsFile, [...experts, fixture])
+    expect(readProducts(cwd).experts.size).toBe(2)
+    json(expertsFile, [
+      ...experts,
+      { ...fixture, requiredTools: ['nonexistent_tool'] },
+    ])
+    expect(() => readProducts(cwd)).toThrow('未知 requiredTools')
+    json(expertsFile, [...experts, fixture, fixture])
+    expect(() => readProducts(cwd)).toThrow('重复标识')
+    json(expertsFile, [...experts, { ...fixture, connectors: ['missing'] }])
+    expect(() => readProducts(cwd)).toThrow('未知 connectors')
+    json(expertsFile, [...experts, fixture])
+    expect(
+      run(
+        '--input-type=module',
+        '-e',
+        "import { parseTargets } from './scripts/release/targets.mjs'; console.log(parseTargets('all').join(','))",
+      ),
+    ).toContain('connector:fixture-connector,expert,expert:fixture-expert')
+    // 在隔离副本构建新注册表的公共提示词及 DSH 通用预设，不读旧 dist。
+    run(
+      '--input-type=module',
+      '-e',
+      `import { build } from 'esbuild'; await build({entryPoints:['packages/prompts/src/index.ts'],outfile:'packages/prompts/dist/index.js',bundle:true,format:'esm',platform:'node',loader:{'.md':'text'}}); await build({entryPoints:['apps/dsh/src/agents/preset.ts'],outfile:'preset.mjs',bundle:true,format:'esm',platform:'node',alias:{'@metaontic/media-prompts': './packages/prompts/dist/index.js'}})`,
+    )
+    const dsh = JSON.parse(
+      run(
+        '--input-type=module',
+        '-e',
+        `import {manifest} from './scripts/build/manifest.mjs'; import {createExpertApply} from './preset.mjs'; const rows=[]; let removed=0; const ctx={agentPresets:{async register(preset){rows.push(preset.id); return async()=>{removed++}}},effect(setup){setup()()}}; for (const id of ['copywriter','fixture-expert']) await createExpertApply(id)(ctx); console.log(JSON.stringify({exports:manifest('dsh').exports,files:manifest('dsh').files,rows,removed}))`,
+      ),
+    )
+    expect(dsh.rows).toEqual(['copywriter', expertId])
+    expect(dsh.removed).toBe(2)
+    expect(dsh.exports['./' + expertId]).toBe('./' + expertId + '.js')
+    expect(dsh.files).toContain(expertId + '.js')
+    for (const id of ['copywriter', expertId]) {
+      run('scripts/build/expert.mjs', '--id=' + id)
+      run('scripts/release/expert.mjs', 'pack', '--id=' + id)
+      run('scripts/release/expert.mjs', 'verify', '--id=' + id)
+    }
+    for (const id of ['metaontic-ai', connectorId]) {
+      run('scripts/build/connector.mjs', '--id=' + id)
+      run('scripts/release/artifact.mjs', 'pack', 'workbuddy', '--id=' + id)
+      run('scripts/release/artifact.mjs', 'verify', 'workbuddy', '--id=' + id)
+    }
+    const version = read('package.json').version
+    expect(
+      existsSync(
+        path(
+          'releases/' +
+            version +
+            '/workbuddy/expert/metaontic-creator-' +
+            version +
+            '.zip',
+        ),
+      ),
+    ).toBe(true)
+    expect(
+      existsSync(
+        path(
+          'releases/' +
+            version +
+            '/workbuddy/expert/' +
+            expertId +
+            '/' +
+            packageId +
+            '-' +
+            version +
+            '.zip',
+        ),
+      ),
+    ).toBe(true)
+    expect(
+      existsSync(
+        path(
+          'dist/workbuddy/connector-candidate/' +
+            connectorId +
+            '/' +
+            connectorId +
+            '-connector-' +
+            version +
+            '.zip',
+        ),
+      ),
+    ).toBe(true)
+    expect(
+      read(
+        'dist/workbuddy/experts/' + expertId + '/.codebuddy-plugin/plugin.json',
+      ).skills,
+    ).toHaveLength(1)
+    expect(
+      read('dist/workbuddy/expert/.codebuddy-plugin/plugin.json').skills,
+    ).toHaveLength(3)
+    run(
+      'scripts/release/manifest.mjs',
+      '--verified',
+      '--targets=expert:' + expertId + ',connector:' + connectorId,
+    )
+    const release = read('releases/' + version + '/release-manifest.json')
+    expect(Object.keys(release.artifacts)).toEqual([
+      'connector:' + connectorId,
+      'expert:' + expertId,
+    ])
+    expect(release.artifacts['expert:' + expertId].verifyStatus).toBe('passed')
+    expect(release.artifacts['connector:' + connectorId].buildStatus).toBe(
+      'pending',
+    )
+    expect(
+      JSON.parse(
+        run(
+          'scripts/release/repack-connector.mjs',
+          '--id',
+          connectorId,
+          '--version',
+          '2.0.1',
+          '--dry-run',
+        ),
+      ).output,
+    ).toContain('/connector/' + connectorId + '/')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}, 30000)

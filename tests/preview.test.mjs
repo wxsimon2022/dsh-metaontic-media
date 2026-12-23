@@ -14,7 +14,10 @@ test('模拟预览直接读取 schema，支持帮助、两种字段、必填及�
   const cwd = mkdtempSync(join(tmpdir(), 'preview-'))
   try {
     const schema = JSON.parse(
-      readFileSync('apps/workbuddy/connector/token-schema.json', 'utf8'),
+      readFileSync(
+        'apps/workbuddy/connectors/metaontic-ai/token-schema.json',
+        'utf8',
+      ),
     )
     expect(schema.fields).toHaveLength(1)
     expect(schema.fields[0]).toMatchObject({
@@ -31,9 +34,11 @@ test('模拟预览直接读取 schema，支持帮助、两种字段、必填及�
     schema.docUrl = 'https://example.invalid/help'
     schema.docLabel = '查看帮助'
     schema.description = '</script><script>window.injection=true</script>'
-    mkdirSync(join(cwd, 'apps/workbuddy/connector'), { recursive: true })
+    mkdirSync(join(cwd, 'apps/workbuddy/connectors/metaontic-ai'), {
+      recursive: true,
+    })
     writeFileSync(
-      join(cwd, 'apps/workbuddy/connector/token-schema.json'),
+      join(cwd, 'apps/workbuddy/connectors/metaontic-ai/token-schema.json'),
       JSON.stringify(schema),
     )
     execFileSync(process.execPath, [resolve('scripts/preview/workbuddy.mjs')], {

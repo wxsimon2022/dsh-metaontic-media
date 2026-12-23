@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { artifactPaths, projectVersion } from './paths.mjs'
+import { projectVersion } from './paths.mjs'
 import { readReleaseManifest } from './manifest.mjs'
 
 const manifest = readReleaseManifest()
@@ -9,10 +9,12 @@ assert(manifest, '当前版本没有发布清单')
 assert.equal(manifest.version, projectVersion)
 const stateFile = join(releaseDir, 'release-status.json')
 const state = existsSync(stateFile) ? read(stateFile) : undefined
-const targets = state?.artifactTargets ?? state?.targets
-for (const [key, path] of Object.entries(artifactPaths)) {
-  if (targets && !targets.includes(key)) continue
+const targets =
+  state?.artifactTargets ?? state?.targets ?? Object.keys(manifest.artifacts)
+for (const key of targets) {
   const record = manifest.artifacts[key]
+  assert(record, '缺少归档记录 ' + key)
+  const path = join(releaseDir, record.relativePath)
   if (!existsSync(path) && record?.buildStatus === 'pending') {
     console.log(`${key}: pending（npm 发布后由 release:connector 生成）`)
     continue

@@ -22,13 +22,13 @@
 7. 项目说明用中文，注释重点解释设计原因与复杂逻辑。未经明确要求禁止提交、推送或发布。
 8. 构建、打包和清理遵守[双端构建规范](docs/build.md)。单端操作不得影响另一端。禁止手改产物或提交生成内容，仅保留指定 .gitkeep。规划命令不得当作已实现功能。
 9. 每次构建或打包前先执行 `nvm use 22`，确认 `node -v` 为 22.x、`pnpm -v` 为 10.20.0。非交互终端先加载 nvm；版本不符时停止。
-10. 仅有四个正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；根工程、WorkBuddy 和 `packages/*` 保持私有。Skill 不再独立发布，Expert 内三个 Skill、提示词及其构建验证必须保留。
-11. 正式归档位于 `releases/{version}/`，按本次发版目标包含对应产物和 `release-manifest.json`；只有四个产品都发版时才包含四个产物。普通 clean/build/pack 不删除历史归档。仅允许从 `dist/mcp` 与 `dist/dsh` 对应 tgz 发布；发布前复核 SHA-512、integrity 和 Git commit。MCP 独立发布只归档 MCP，先发 next，远程精确版本验收后提升 latest。正式 Connector 单独指定自身版本，通过官方 npm 查询 latest 或明确指定已发布的精确 MCP 版本，验证下载包 integrity 与 npx 协议后才生成 ZIP；mcp.json 必须锁定精确版本，禁止 @latest、版本范围或 --prefer-online。正式修订包独立归档于 releases/workbuddy/connector/{connectorVersion}/revisions/，不改根版本、历史归档或 npm 标签。统一构建的 Connector 仅为离线候选，不得提审。禁止自动改写历史契约。
-12. 正式发版只在明确授权后进行。打包必须按目标模块执行：`release:prepare --targets=...` 统一升级一次版本，并只构建、打包、验证本次发版模块；`--targets=all` 才处理四个产物；未指定目标拒绝执行。`--dry-run` 不写文件，`--resume` 续用原版本。失败恢复不得重复递增或重复提交已经成功的 npm 发布。npm 镜像同步按 DSH 技能执行并单独核验实际镜像可用性和完整性。
-13. WorkBuddy Expert 声明 `dependencies.connectors: ["metaontic-ai"]`，Expert 提交审核前确认依赖 Connector 已上架且协议匹配。修改 Expert 或 Connector 不应重复发布无关 npm 包；只打包当前版本时使用对应单项命令，不使用 `pack:all`。
+10. 仅有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；根工程、WorkBuddy 和 `packages/*` 保持私有。Skill 不再独立发布，自媒体 Expert 内三个 Skill、提示词及其构建验证必须保留。
+11. 正式归档位于 `releases/{version}/`，按本次发版目标包含对应产物和 `release-manifest.json`；仅全量任务包含所有已注册产品。普通 clean/build/pack 不删除历史归档。仅允许从 `dist/mcp` 与 `dist/dsh` 对应 tgz 发布；发布前复核 SHA-512、integrity 和 Git commit。MCP 独立发布只归档 MCP，先发 next，远程精确版本验收后提升 latest。正式 Connector 单独指定自身版本，通过官方 npm 查询 latest 或明确指定已发布的精确 MCP 版本，验证下载包 integrity 与 npx 协议后才生成 ZIP；mcp.json 必须锁定精确版本，禁止 @latest、版本范围或 --prefer-online。正式修订包独立归档于 releases/workbuddy/connector/{connectorVersion}/revisions/，不改根版本、历史归档或 npm 标签。统一构建的 Connector 仅为离线候选，不得提审。禁止自动改写历史契约。
+12. 正式发版只在明确授权后进行。打包必须按目标模块执行：`release:prepare --targets=...` 统一升级一次版本，并只构建、打包、验证本次发版模块；`--targets=all` 才处理所有已注册产物；未指定目标拒绝执行。`--dry-run` 不写文件，`--resume` 续用原版本。失败恢复不得重复递增或重复提交已经成功的 npm 发布。npm 镜像同步按 DSH 技能执行并单独核验实际镜像可用性和完整性。
+13. WorkBuddy Expert 按注册表声明 `dependencies.connectors`，当前自媒体助手固定绑定 `metaontic-ai`，Expert 提交审核前确认依赖 Connector 已上架且协议匹配。修改 Expert 或 Connector 不应重复发布无关 npm 包；只打包当前版本时使用对应单项命令，不使用 `pack:all`。
 14. 仅允许发布通过验收的最终 tgz。发布成功、镜像请求成功和真实宿主验证是不同状态，必须分别记录。禁止未经授权真实发布、同步镜像、提交市场审核、递增版本、提交 Git 或创建 tag。
 15. 禁止通过删测试、放宽断言或跳过命令完成验收。双端公共能力变更须更新兼容性清单并运行 `pnpm verify`。
-16. `apps/mcp-http` 是独立 Python Streamable HTTP MCP 服务，使用官方 FastMCP、独立 `uv.lock` 和 Python 原生 MetaOntic AI SDK，当前提供 `system_ping`、`media_connection_test` 与 `media_model_list`。它不实现图片、文章或视频生成，不代理现有 TypeScript MCP，不接入 WorkBuddy Expert/Connector 或 DSH，不纳入 pnpm workspace，不进入四个正式发布产物；除该目录外禁止新增 Python。
+16. `apps/mcp-http` 是独立 Python Streamable HTTP MCP 服务，使用官方 FastMCP、独立 `uv.lock` 和 Python 原生 MetaOntic AI SDK，当前提供 `system_ping`、`media_connection_test` 与 `media_model_list`。它不实现图片、文章或视频生成，不代理现有 TypeScript MCP，不接入 WorkBuddy Expert/Connector 或 DSH，不纳入 pnpm workspace，不进入四类正式发布产物；除该目录外禁止新增 Python。
 
 ## 长期架构约束
 
@@ -36,3 +36,9 @@
 - 公开工具共用 tools 的注册表、Schema 与结果转换，变更前后对照 docs/mcp/tool-contract.json。预览须限制数量和总字节，单项失败保留其他素材与警告。
 - 模型规格只在 shared/src/constants/models.ts 维护，core 不直接引用 SDK、宿主或 prompts。渠道请求尺寸和实际文件尺寸分别验证。
 - 产品、设置、工具契约、图片、文章版本分别管理。配图引用固定到 slot、assetId 和 versionId，失败只补目标插槽。异步视频设计见 docs/architecture.md，未经实现验收不得注册。
+
+## 多产品扩展约束
+
+- 共享专家定义登记在 `packages/prompts/experts.json`，品牌和提示词在 prompts 统一维护；WorkBuddy 专属模板及资源放在 `apps/workbuddy/experts/<id>/`。DSH 根据注册表生成子入口、预设和 Cordis 注册清单。新增专家优先复用同一个 Connector。
+- 连接器登记在 `apps/workbuddy/connectors/registry.json`，资源按 ID 分目录。当前仅支持已验证的 MetaOntic AI stdio/npm/API Key 协议；不同传输、认证及权限隔离须另行设计验收，不允许靠专家提示词充当权限控制。
+- 新产品用 `expert:<id>`、`connector:<id>` 指定发版目标；旧目标 `expert`、`connector` 永远指既有默认产品。禁止重复标识、未声明依赖或未知工具；完整验收覆盖所有注册产品。禁止移动历史归档或改变公开 ID。
