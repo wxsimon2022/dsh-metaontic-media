@@ -178,7 +178,9 @@ esac`,
       expect(JSON.parse(cli('all', '--dry-run')).targetVersion).toBe('1.0.99')
       expect(existsSync(path(dir))).toBe(false)
       if (target === 'expert') {
-        expect(JSON.parse(cli('prepare', '--dry-run', '--targets=expert'))).toMatchObject({
+        expect(
+          JSON.parse(cli('prepare', '--dry-run', '--targets=expert')),
+        ).toMatchObject({
           targets: ['expert'],
           artifactTargets: ['expert'],
           packCommands: ['pack:workbuddy:expert'],

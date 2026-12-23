@@ -100,12 +100,14 @@ export async function release(command, args) {
       '恢复任务不能更换发版模块',
     )
   const impliedTargets = commandTargets(command)
-  const targets = prior
-    ? prior.targets
-    : (impliedTargets ?? requestedTargets)
+  const targets = prior ? prior.targets : (impliedTargets ?? requestedTargets)
   if (prior?.targets && !['resume', 'check', 'build'].includes(command)) {
     assert(!['all', 'tag'].includes(command), '部分发版任务不支持 ' + command)
-    if (prior.command && prior.command !== 'prepare' && prior.command !== command)
+    if (
+      prior.command &&
+      prior.command !== 'prepare' &&
+      prior.command !== command
+    )
       throw Error('独立任务只能恢复原目标')
     const required = commandTargets(command)
     if (required)
@@ -126,7 +128,7 @@ export async function release(command, args) {
   const selectedTargets = full ? undefined : targets
   // 续发沿用历史任务原始产物集合，避免改变已封存归档。
   const artifacts = prior
-    ? ((prior.artifactTargets ?? prior.targets) ?? [...ARTIFACT_TARGETS])
+    ? (prior.artifactTargets ?? prior.targets ?? [...ARTIFACT_TARGETS])
     : (deliveryTargets(targets) ?? [...ARTIFACT_TARGETS])
   const selectedArtifacts = full ? undefined : artifacts
   const packCommands = selectedTargets
@@ -254,7 +256,10 @@ export async function release(command, args) {
       validate(dir, task)
     }
     for (const key of ['mcp', 'dsh'])
-      if ((!selectedTargets || selectedTargets.includes(key)) && done(task.steps[key]))
+      if (
+        (!selectedTargets || selectedTargets.includes(key)) &&
+        done(task.steps[key])
+      )
         await verifyRemote(key, dir, task)
     if (command === 'build' && done(task.steps.manifest)) {
       console.log('已封存，复用已验收产物')

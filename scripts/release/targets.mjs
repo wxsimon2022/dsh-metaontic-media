@@ -38,8 +38,8 @@ export function parseTargets(value) {
 export function isFullTargets(targets) {
   return Boolean(
     targets &&
-      targets.length === ARTIFACT_TARGETS.length &&
-      ARTIFACT_TARGETS.every((key) => targets.includes(key)),
+    targets.length === ARTIFACT_TARGETS.length &&
+    ARTIFACT_TARGETS.every((key) => targets.includes(key)),
   )
 }
 

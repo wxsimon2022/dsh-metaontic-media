@@ -27,7 +27,7 @@ dist/
 | 独立构建           | `pnpm build:mcp`、`pnpm build:dsh`、`pnpm build:workbuddy`                                                                   |
 | WorkBuddy 单项构建 | `pnpm build:workbuddy:connector`、`pnpm build:workbuddy:expert`                                                              |
 | WorkBuddy 补丁     | `pnpm patch:workbuddy:expert`、`pnpm verify:workbuddy:expert:patch`                                                          |
-| 全量打包           | `pnpm pack:all`（仅四个模块都发版时使用）                                                                                     |
+| 全量打包           | `pnpm pack:all`（仅四个模块都发版时使用）                                                                                    |
 | 按需发版准备       | `pnpm release:prepare --targets=expert`、`pnpm release:prepare --targets=mcp,dsh`、`pnpm release:prepare --targets=all`      |
 | 单项打包           | `pnpm pack:mcp`、`pnpm pack:dsh`、`pnpm pack:workbuddy`、`pnpm pack:workbuddy:connector:local`、`pnpm pack:workbuddy:expert` |
 | 目标验收           | `pnpm verify:mcp`、`pnpm verify:dsh`、`pnpm verify:workbuddy:connector`、`pnpm verify:workbuddy:expert` 或 `pnpm verify`     |

@@ -19,9 +19,9 @@
 | pnpm release:status          | 列出当前及历史归档、摘要和进行中的步骤                                                                      |
 | pnpm release:check --offline | 检查 Node、pnpm、干净工作区、main/master 分支、版本、标签、目标归档、安装依赖与锁文件，再运行源码测试和构建 |
 | pnpm release:check           | 加查 origin 的目标标签（已配置时）、官方 npm 登录、两个包的 owner 权限及目标版本冲突                        |
-| pnpm release:prepare         | 在线预检，升级一次，生成日志草稿，测试，并只构建、打包、验证、封存 --targets 指定的模块。到此停止             |
-| pnpm release:build           | 无任务时按 --targets 打包当前版本。有任务时完成准备或复用封存归档                                            |
-| pnpm release:verify          | 复核本次目标归档的版本、文件大小与校验和。--remote 加查目标 npm 包                                           |
+| pnpm release:prepare         | 在线预检，升级一次，生成日志草稿，测试，并只构建、打包、验证、封存 --targets 指定的模块。到此停止           |
+| pnpm release:build           | 无任务时按 --targets 打包当前版本。有任务时完成准备或复用封存归档                                           |
+| pnpm release:verify          | 复核本次目标归档的版本、文件大小与校验和。--remote 加查目标 npm 包                                          |
 | pnpm release:npm             | 核查归档和 Git，创建本地版本提交，发布 MCP，验收远程包与精确版本 npx，再发布和验证 DSH                      |
 | pnpm release:tag             | 两个包验收成功后创建本地标签并提示独立 Connector 打包和 Expert 交付路径                                     |
 | pnpm release:resume          | 沿用失败前的目标阶段继续。不会把仅准备任务扩展成发布                                                        |

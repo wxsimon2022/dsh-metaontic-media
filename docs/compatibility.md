@@ -55,6 +55,10 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 
 四个产品共享根版本，宿主协议与依赖版本独立。专项测试覆盖版本进位、临时仓库提交、Mock npm 中断、摘要冲突、锁与标签恢复。正式验收还需官方 npm 精确版本下载和 npx 验证。真实宿主安装及 WorkBuddy 审核单独记录。
 
+## 按需打包规范
+
+正式发版只构建、打包、验证本次目标模块：`pnpm release:prepare --targets=expert` 只生成 Expert，`--targets=mcp,dsh` 只生成两个 npm 包，`--targets=all` 才生成四个归档；未指定目标拒绝执行。`pnpm pack:all` 仅用于全量发版，`pack:workbuddy:expert` 会先构建 Expert。专项测试覆盖目标解析、拒绝空目标、Expert 独立打包与无无关产物；Mock、协议和打包测试仍不代表真实 DSH 或 WorkBuddy 宿主验收。
+
 ## 架构整改回归
 
 基线 1f7d216 的 typecheck、lint、check:boundaries、test、verify 通过。回归覆盖 tests/settings.test.mjs 的凭证切换和旧配置，tests/presentation.test.ts 的多附件、读取失败和预算，tests/image-edit.test.ts 的版本重放及失败插槽，tests/contracts/architecture.test.ts 和 tests/integration/mcp-npx.mjs 的九工具契约。图片 localPath 现在相对于输出根目录，外部文件读取方须显式解析。DSH 附件与 WorkBuddy 客户端显示仍需在真实宿主验证，Mock 不代表渠道能力或账户权限。
@@ -98,4 +102,4 @@ DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增�
 
 ## WorkBuddy Expert 补丁包
 
-不递增基础版本的 WorkBuddy Expert 修正使用补丁包归档：目录为 `releases/{version}/patchN/`，从 `patch1` 开始递增，补丁版本标签为 semver 预发布格式 `{version}-patchN`。补丁目录保存变更产物、`patch-manifest.json` 和 `checksums.sha256`；基础版本、四个正式归档、`release-manifest.json` 和 npm 包均保持不变。自动化验证覆盖补丁编号递增、禁止覆盖、ZIP 内容与摘要；WorkBuddy 市场是否接受该版本标签及真实宿主安装结果仍须在提交时验证。
+不递增基础版本的 WorkBuddy Expert 修正使用补丁包归档：目录为 `releases/{version}/patchN/`，从 `patch1` 开始递增，补丁版本标签为 semver 预发布格式 `{version}-patchN`。补丁目录保存变更产物、`patch-manifest.json` 和 `checksums.sha256`；基础版本、四个正式归档、`release-manifest.json` 和 npm 包均保持不变。自动化验证覆盖补丁编号递增、禁止覆盖、ZIP 内容与摘要；WorkBuddy 平台要求上传版本严格大于当前最新版本，`-patchN` 仅作为仓库内补丁归档，正式上传需递增基础版本，真实宿主安装结果仍须单独验证。
