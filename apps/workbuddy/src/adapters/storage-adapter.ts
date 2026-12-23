@@ -1,4 +1,10 @@
-import { boundedReader } from '@metaontic/media-shared'
+import { constants } from 'node:fs'
+import {
+  boundedReader,
+  exclusiveFileWriter,
+  checkedFileOpen,
+  imageLimits,
+} from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
 import { link, rename } from 'node:fs/promises'
 import {
@@ -6,13 +12,7 @@ import {
   imageImporter,
   imageSaver,
 } from '@metaontic/media-shared'
-import {
-  lstat,
-  open,
-  realpath,
-  mkdir,
-  writeFile as writeImage,
-} from 'node:fs/promises'
+import { lstat, open, realpath, mkdir } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { homedir } from 'node:os'
 import type { StorageProvider } from '@metaontic/media-contracts'
@@ -35,16 +35,43 @@ export function storageAdapter(
       throw new Error('invalid storage path')
     return target
   }
+  const checkedOpen = checkedFileOpen(root, {
+    join,
+    relative,
+    realpath,
+    lstat,
+    open: (path) => open(path, constants.O_RDONLY | constants.O_NOFOLLOW),
+  })
+  const readTask = boundedReader(checkedOpen, safePath)
   async function read(path: string) {
     try {
+      if (path.startsWith('image-tasks/')) {
+        const bytes = await readTask(path, imageLimits.referenceBytes + 32)
+        if (!bytes) throw Error('invalid task file')
+        return bytes
+      }
       return await readFile(safePath(path))
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
       throw error
     }
   }
+  const createFile = exclusiveFileWriter(root, {
+    dirname,
+    relative,
+    join,
+    mkdir,
+    realpath,
+    writeFile,
+    link,
+    rm,
+  })
+  const writeImage = async (path: string, data: Uint8Array) => {
+    if (!(await createFile(path, data))) throw Error('image already exists')
+  }
   return {
-    readPreview: boundedReader(open, safePath),
+    writeOnce: (path, data) => createFile(safePath(path), data),
+    readPreview: boundedReader(checkedOpen, safePath),
     manifests: manifestStorage(
       root,
       createHash('sha256')

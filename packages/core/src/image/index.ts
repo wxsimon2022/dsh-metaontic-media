@@ -59,6 +59,14 @@ async function digest(data: Uint8Array) {
   ).toString('hex')
 }
 // The completion plan contains no prompt, reference bytes or authorization data.
+export interface SavedImageIdentity {
+  assetId: string
+  versionId: string
+}
+export interface CompletionIdentity {
+  output: SavedImageIdentity
+  raw: SavedImageIdentity
+}
 export interface ImageCompletion {
   input: Pick<
     ImageGenerateInput,
@@ -272,16 +280,28 @@ export class ImageService {
     operation: ImageAsset['operation'] = parent ? 'edit' : 'generate',
     parameters?: ImageAsset['parameters'],
     sourceId?: string,
+    identity?: SavedImageIdentity,
   ) {
     const { extension, ...meta } = imageMetadata(bytes)
-    const assetId = crypto.randomUUID(),
+    const assetId = identity?.versionId ?? crypto.randomUUID(),
       filename = assetId + '.' + extension
     let path = filename
     try {
-      if (this.storage.saveImage)
-        path = await this.storage.saveImage(filename, bytes)
-      else await this.storage.write(filename, bytes)
-      const actual = await this.storage.read(path)
+      if (this.storage.saveImage) {
+        try {
+          path = await this.storage.saveImage(filename, bytes)
+        } catch (error) {
+          // 原子保存可能在上次中断前已成功。只允许固定版本重用准确文件。
+          if (!identity || !this.storage.manifests) throw error
+          path = this.storage.manifests.imagePath(filename)
+        }
+      } else if (identity && this.storage.writeOnce) {
+        await this.storage.writeOnce(filename, bytes)
+      } else await this.storage.write(filename, bytes)
+      const actual =
+        identity && this.storage.readPreview
+          ? await this.storage.readPreview(path, bytes.length)
+          : await this.storage.read(path)
       if (
         !actual ||
         actual.length !== bytes.length ||
@@ -296,7 +316,7 @@ export class ImageService {
     const rootId = parent?.rootId ?? assetId
     const asset: ImageAsset = {
       mediaType: 'image',
-      assetId: parent?.assetId ?? crypto.randomUUID(),
+      assetId: parent?.assetId ?? identity?.assetId ?? crypto.randomUUID(),
       versionId: assetId,
       parentVersionId: parent?.id ?? null,
       operation,
@@ -324,8 +344,7 @@ export class ImageService {
       ratio: meta.width / div + ':' + meta.height / div,
       ...meta,
     }
-    await this.versions.append(asset, await digest(bytes))
-    return asset
+    return this.versions.append(asset, await digest(bytes), !!identity)
   }
   private async create(input: ImageGenerateInput, refs: ImageReference[]) {
     const { request, completion } = await this.prepare(input, refs)
@@ -411,6 +430,7 @@ export class ImageService {
   async complete(
     bytes: Uint8Array,
     completion: ImageCompletion,
+    identity?: CompletionIdentity,
   ): Promise<ImageGenerateResult> {
     const { input, selected, purpose, aspectRatio, size, target, parent } =
       completion
@@ -470,7 +490,14 @@ export class ImageService {
       Math.abs((original.width * y) / (original.height * x) - 1) > 0.01
     let dimensions = target ?? (inherit && parent ? parent : original)
     const retainOriginal = async (message: string) => {
-      const image = await this.save(bytes, parent, undefined, parameters)
+      const image = await this.save(
+        bytes,
+        parent,
+        undefined,
+        parameters,
+        undefined,
+        identity?.output,
+      )
       return {
         ...result,
         images: [image],
@@ -499,7 +526,16 @@ export class ImageService {
     }
     const { width, height } = dimensions
     if (width === original.width && height === original.height) {
-      result.images = [await this.save(bytes, parent, undefined, parameters)]
+      result.images = [
+        await this.save(
+          bytes,
+          parent,
+          undefined,
+          parameters,
+          undefined,
+          identity?.output,
+        ),
+      ]
       return result
     }
     // 在任何本地处理之前保存真实模型原图。处理或保存失败仍可取回，不再次计费。
@@ -509,13 +545,21 @@ export class ImageService {
       'generate',
       parameters,
       parent?.id,
+      identity?.raw,
     )
     try {
       const resized = resize(bytes, width, height, fit)
       const actual = imageMetadata(resized)
       if (actual.width !== width || actual.height !== height)
         throw new MediaError('IMAGE_INVALID')
-      const output = await this.save(resized, parent, undefined, parameters)
+      const output = await this.save(
+        resized,
+        parent,
+        undefined,
+        parameters,
+        undefined,
+        identity?.output,
+      )
       if (output.width !== width || output.height !== height) throw new Error()
       const adjustedWarning = warning(...resizeNotices(original, output, fit))
       return {
@@ -528,6 +572,7 @@ export class ImageService {
     } catch (error) {
       const saveFailed =
         error instanceof MediaError && error.code === 'IMAGE_SAVE_FAILED'
+      if (identity && saveFailed) throw error
       return {
         ...result,
         images: [raw],

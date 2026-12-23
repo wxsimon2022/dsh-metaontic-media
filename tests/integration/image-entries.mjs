@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { readFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 const require = createRequire(
@@ -579,10 +579,17 @@ try {
     await Promise.all(peers.map((c) => c.close()))
   }
   // Published MCP candidate can collect the same task across separate calls.
-  const task = await call(client, 'image_task_submit', {
+  const request = {
     stage: 'preview',
+    requestId: crypto.randomUUID(),
     input: { prompt: '异步取件' },
-  })
+  }
+  const task = await call(client, 'image_task_submit', request)
+  assert.equal(task.taskId, request.requestId)
+  assert.equal(
+    (await call(client, 'image_task_submit', request)).taskId,
+    task.taskId,
+  )
   assert.equal(task.status, 'running')
   assert.equal(
     (await call(client, 'image_task_get', { taskId: task.taskId })).status,
@@ -625,6 +632,51 @@ try {
   assert(Buffer.from(repeatedBlock.data, 'base64').equals(imageBytes))
   assert(!JSON.stringify(repeated.structuredContent).includes('data:image'))
   assert(!JSON.stringify(done.structuredContent).includes('test-task-10'))
+  // 模拟素材已保存、结果日志尚未提交时退出，使用独立 npm MCP 进程恢复。
+  const storageRoot = join(root, '.metaontic-media')
+  const files = readdirSync(join(storageRoot, 'images')).sort()
+  rmSync(join(storageRoot, 'image-tasks', task.taskId, 'result.json'))
+  const recovery = new Client({ name: 'image-recovery', version })
+  try {
+    await recovery.connect(
+      new StdioClientTransport({
+        command: 'npx',
+        args: [
+          '-y',
+          '--offline',
+          '--package=' + mcpPackage,
+          'metaontic-media-mcp',
+        ],
+        cwd: dir,
+        env: { ...env, NODE_OPTIONS: '--import=' + preload },
+      }),
+      { timeout: 5000 },
+    )
+    const recovered = await recovery.callTool({
+      name: 'image_task_get',
+      arguments: { taskId: task.taskId },
+    })
+    assert.equal(recovered.isError, false)
+    assert.equal(recovered.structuredContent.data.phase, 'saved')
+    assert.equal(
+      recovered.structuredContent.data.images[0].versionId,
+      preview.versionId,
+    )
+    assert(
+      Buffer.from(
+        recovered.content.find((x) => x.type === 'image').data,
+        'base64',
+      ).equals(imageBytes),
+    )
+    assert.deepEqual(readdirSync(join(storageRoot, 'images')).sort(), files)
+    assert.equal(
+      (await call(recovery, 'asset_history', { assetId: preview.assetId }))
+        .versions.length,
+      1,
+    )
+  } finally {
+    await recovery.close()
+  }
 } finally {
   await client.close()
 }

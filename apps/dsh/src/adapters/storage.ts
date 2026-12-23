@@ -1,4 +1,10 @@
-import { boundedReader } from '@metaontic/media-shared'
+import { constants } from 'node:fs'
+import {
+  boundedReader,
+  exclusiveFileWriter,
+  checkedFileOpen,
+  imageLimits,
+} from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
 import { link, rename, readdir } from 'node:fs/promises'
 import type { StorageProvider } from '@metaontic/media-contracts'
@@ -38,8 +44,30 @@ export function storageAdapter(
       throw new Error('invalid storage path')
     return target
   }
+  const checkedOpen = checkedFileOpen(root, {
+    join,
+    relative,
+    realpath,
+    lstat,
+    open: (path) => open(path, constants.O_RDONLY | constants.O_NOFOLLOW),
+  })
+  const readTask = boundedReader(checkedOpen, safePath)
+  const createFile = exclusiveFileWriter(root, {
+    dirname,
+    relative,
+    join,
+    mkdir,
+    realpath,
+    writeFile,
+    link,
+    rm,
+  })
+  const writeImage = async (path: string, data: Uint8Array) => {
+    if (!(await createFile(path, data))) throw Error('image already exists')
+  }
   return {
-    readPreview: boundedReader(open, safePath),
+    writeOnce: (path, data) => createFile(safePath(path), data),
+    readPreview: boundedReader(checkedOpen, safePath),
     manifests: manifestStorage(
       root,
       createHash('sha256')
@@ -50,9 +78,14 @@ export function storageAdapter(
       { join, mkdir, readdir, readFile, writeFile, link, rename, rm, realpath },
     ),
     importImage: imageImporter(root, { join, lstat, open, realpath }),
-    saveImage: imageSaver(images, { mkdir, writeFile, join }),
+    saveImage: imageSaver(images, { mkdir, writeFile: writeImage, join }),
     async read(path) {
       try {
+        if (path.startsWith('image-tasks/')) {
+          const bytes = await readTask(path, imageLimits.referenceBytes + 32)
+          if (!bytes) throw Error('invalid task file')
+          return bytes
+        }
         return await readFile(safePath(path))
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined

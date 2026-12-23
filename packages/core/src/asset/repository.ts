@@ -111,9 +111,18 @@ export class AssetRepository<T extends AssetVersion> {
     target: string,
     entry?: T,
     bookmark?: { favorite: boolean; label?: string },
-  ) {
+    sameEntry?: (existing: T, proposed: T) => boolean,
+  ): Promise<T | undefined> {
     for (;;) {
       const state = await this.load(id)
+      if (entry) {
+        const existing = state.versions.find((v) => v.versionId === target)
+        if (existing) {
+          if (!sameEntry?.(existing, entry)) invalid()
+          // 恢复同一已保存版本不能追加日志，也不能把后来选择的当前版本切回。
+          return existing
+        }
+      }
       if (bookmark) {
         if (!state.revision) invalid()
         target = state.currentVersionId
@@ -155,9 +164,9 @@ export class AssetRepository<T extends AssetVersion> {
           current = await this.get(id)
         }
       } catch {
-        return
+        return entry
       }
-      return
+      return entry
     }
   }
 }

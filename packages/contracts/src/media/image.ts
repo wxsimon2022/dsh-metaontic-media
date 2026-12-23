@@ -116,4 +116,5 @@ export interface ImageClient {
   generate(request: ImageRequest): Promise<Uint8Array>
   submit?(request: ImageRequest): Promise<ImageTaskHandle>
   query?(handle: ImageTaskHandle): Promise<ImageTaskQuery>
+  verifyTaskAccount?(handle: ImageTaskHandle): Promise<void>
 }
