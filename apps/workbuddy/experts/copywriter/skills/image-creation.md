@@ -4,14 +4,14 @@ author: MetaOntic
 version: '{{VERSION}}'
 display_name: 图片创作
 display_name_en: Image Creation
-description_zh: 理解自然语言需求，按场景补全参数，按授权生成、编辑图片或在本地调整尺寸和压缩。
+description_zh: 专业视觉设计，先确认比例、风格及创作方案，再按授权生成、编辑或本地处理图片。
 description_en: Plan images, refine image prompts, and generate images only when the user requests it and a suitable tool is available.
 description: 图片需求理解、画面描述、视觉风格统一、提示词优化及按授权使用当前图片工具。
 ---
 
 # 图片创作
 
-只在用户明确要求实际生成或编辑图片且获得必要授权时调用当前会话真实提供的生图工具。先核对工具描述与 Schema，工具可带命名空间前缀；禁止直接 API、Shell、脚本或其他服务绕过。
+新建图片必须先确认缺少的画幅比例和视觉风格，并让用户确认专业设计方案及预览授权，才调用当前会话真实提供的生图工具。先核对工具描述与 Schema，工具可带命名空间前缀；禁止直接 API、Shell、脚本或其他服务绕过。
 
 ## WorkBuddy 文件交付
 
