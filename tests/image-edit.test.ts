@@ -22,9 +22,7 @@ import { memoryStorage } from '../apps/dsh/src/adapters/storage-adapter'
 import { storageAdapter } from '../apps/mcp/src/adapters/storage'
 import { publicAddress } from '../packages/sdk/src/image/artifact'
 
-const png = await readFile(
-  'apps/workbuddy/experts/copywriter/assets/expert.png',
-)
+const png = await readFile('tests/fixtures/sample-image.png')
 function mock() {
   return vi.fn<ImageClient['generate']>(async () => png)
 }

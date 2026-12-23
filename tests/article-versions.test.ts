@@ -12,7 +12,7 @@ import {
 import type { ToolContext } from '@metaontic/media-contracts'
 import { memoryStorage } from '../apps/dsh/src/adapters/storage-adapter'
 
-const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
+const png = readFileSync('tests/fixtures/sample-image.png')
 function setup() {
   const generate = vi.fn(async () => png)
   const storage = memoryStorage()

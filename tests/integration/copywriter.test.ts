@@ -213,6 +213,12 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
   expect(manifest.profession).toEqual(copywriterBrand.profession)
   expect(manifest.tags).toEqual(copywriterBrand.tags)
   expect(manifest.quickPrompts).toEqual(copywriterBrand.quickPrompts)
+  expect(manifest.displayDescription).toEqual(copywriterBrand.description)
+  expect(manifest.defaultInitPrompt).toEqual(copywriterBrand.quickPrompts[0])
+  expect(execFileSync('unzip', ['-p', expert, 'avatars/expert.png'])).toEqual(
+    readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png'),
+  )
+
   expect(entries.filter((p) => p.startsWith('agents/'))).toEqual([
     'agents/copywriter.md',
   ])

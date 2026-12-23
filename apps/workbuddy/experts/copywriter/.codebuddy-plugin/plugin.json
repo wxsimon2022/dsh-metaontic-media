@@ -1,8 +1,11 @@
 {
   "name": "metaontic-creator",
   "version": "{{VERSION}}",
-  "description": "An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management.",
-  "author": { "name": "MetaOntic", "email": "metaonticai@bileego.com" },
+  "description": "An AI creative expert for content planning, professional writing, visual design, image creation, illustrated articles, layout and asset management.",
+  "author": {
+    "name": "MetaOntic",
+    "email": "metaonticai@bileego.com"
+  },
   "agents": ["./agents/copywriter.md"],
   "skills": [
     "./skills/article-writing",
@@ -23,33 +26,42 @@
     "en": "AI Content Creator"
   },
   "displayDescription": {
-    "zh": "集文章创作、图片生成、连续改图、智能配图、图文排版与作品管理于一体的 AI 创作助手。",
-    "en": "An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management."
+    "zh": "集内容策划、专业写作、视觉设计、图片创作、智能配图、图文排版与作品管理于一体的AI创作专家。",
+    "en": "An AI creative expert for content planning, professional writing, visual design, image creation, illustrated articles, layout and asset management."
   },
   "avatar": "avatars/expert.png",
   "categoryId": "06-ContentCreative",
   "defaultInitPrompt": {
-    "zh": "帮我写一篇带有精美配图的微信公众号文章。",
-    "en": "Write a WeChat Official Account article with polished illustrations."
+    "zh": "帮我创作一篇适合微信公众号发布的品牌宣传文章，设计封面和正文配图，完成整篇图文排版。",
+    "en": "Create a brand article for WeChat Official Account, design its cover and illustrations, and lay out the complete illustrated article."
   },
   "plugin": "metaontic-creator",
   "tags": [
-    { "zh": "自媒体写作", "en": "Content Writing" },
-    { "zh": "AI绘图", "en": "AI Art" },
-    { "zh": "智能配图", "en": "Illustration" }
+    {
+      "zh": "自媒体创作",
+      "en": "Content Creation"
+    },
+    {
+      "zh": "专业视觉设计",
+      "en": "Visual Design"
+    },
+    {
+      "zh": "智能图文",
+      "en": "Illustrated Content"
+    }
   ],
   "quickPrompts": [
     {
-      "zh": "帮我写一篇带有精美配图的微信公众号文章。",
-      "en": "Write a WeChat Official Account article with polished illustrations."
+      "zh": "帮我创作一篇适合微信公众号发布的品牌宣传文章，设计封面和正文配图，完成整篇图文排版。",
+      "en": "Create a brand article for WeChat Official Account, design its cover and illustrations, and lay out the complete illustrated article."
     },
     {
-      "zh": "根据我的产品资料，创作一篇自然、不生硬的推广软文。",
-      "en": "Write natural, engaging promotional content based on my product details."
+      "zh": "我想设计一张高品质产品宣传海报，请作为专业视觉设计师，引导我确定创作方向并完成图片制作。",
+      "en": "Act as a professional visual designer: guide me in choosing the creative direction for a premium product poster and help create it."
     },
     {
-      "zh": "帮我创作一篇小红书笔记，并设计封面和正文配图。",
-      "en": "Create a Xiaohongshu post with a cover and in-article illustrations."
+      "zh": "根据我上传的产品图片，保留商品主体与真实细节，重新设计背景、光影和构图，制作高端商业宣传图。",
+      "en": "Using my uploaded product image, preserve its subject and authentic details while redesigning the background, lighting and composition for a premium commercial visual."
     }
   ]
 }

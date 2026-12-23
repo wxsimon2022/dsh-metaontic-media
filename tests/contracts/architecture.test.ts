@@ -23,8 +23,7 @@ test('二十三项公开工具描述、输入契约、返回字段和错误码',
     config: createConfig({}),
     storage: memoryStorage(),
     imageClient: {
-      generate: async () =>
-        readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png'),
+      generate: async () => readFileSync('tests/fixtures/sample-image.png'),
     },
     platform: {
       id: 'mcp',

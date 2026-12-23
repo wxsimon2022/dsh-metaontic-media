@@ -30,9 +30,7 @@ test('按固定版本重新交付图片和嵌入实际图片的文章，不调�
   const root = await temp()
   const workspace = await temp()
   const storage = storageAdapter(root, undefined, workspace)
-  const png = await readFile(
-    'apps/workbuddy/experts/copywriter/assets/expert.png',
-  )
+  const png = await readFile('tests/fixtures/sample-image.png')
   const generate = vi.fn(async () => png)
   const app = await createMediaApp({
     config: createConfig({}),

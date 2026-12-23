@@ -229,9 +229,7 @@ test('并发写入只出现完整偏好，跨实例保留，其他用户隔离�
 
 test('Mock 渠道最终 ID、素材版本、临时编辑及同组多张保持模型选择', async () => {
   vi.useFakeTimers()
-  const png = readFileSync(
-    'apps/workbuddy/experts/copywriter/assets/expert.png',
-  )
+  const png = readFileSync('tests/fixtures/sample-image.png')
   const posted: string[] = []
   vi.stubGlobal(
     'fetch',

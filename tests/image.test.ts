@@ -9,7 +9,7 @@ import { createConfig, mediaModels } from '@metaontic/media-shared'
 import type { ImageRatio } from '@metaontic/media-contracts'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
+const png = readFileSync('tests/fixtures/sample-image.png')
 const key = randomUUID()
 const request = { prompt: '蜜瓜', size: '1024x1024', count: 1 as const }
 const client = createImageClient(async () => ({
@@ -215,9 +215,7 @@ test('有序参考图仅发至固定渠道，拒绝编辑时不改用纯文生�
     .fn()
     .mockResolvedValueOnce(new Response('', { status: 422 }))
   vi.stubGlobal('fetch', network)
-  const data = readFileSync(
-    'apps/workbuddy/experts/copywriter/assets/expert.png',
-  )
+  const data = readFileSync('tests/fixtures/sample-image.png')
   const service = new ImageService(client, {
     ...memoryStorage(),
     importImage: async () => data,

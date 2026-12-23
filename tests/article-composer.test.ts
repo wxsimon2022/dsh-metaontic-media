@@ -6,9 +6,7 @@ import type {
   StorageProvider,
 } from '@metaontic/media-contracts'
 
-const png = new Uint8Array(
-  await readFile('apps/workbuddy/experts/copywriter/assets/expert.png'),
-)
+const png = new Uint8Array(await readFile('tests/fixtures/sample-image.png'))
 
 function memoryStorage(seed: Record<string, Uint8Array> = {}) {
   const files = new Map(Object.entries(seed))
