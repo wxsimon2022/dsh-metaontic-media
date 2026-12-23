@@ -1,5 +1,6 @@
 # dsh-metaontic-media 开发约束
 
+
 ## 最高优先级的双端规范
 
 1. 默认同时支持 DSH 和 WorkBuddy，所有公共功能须评估双端影响。
