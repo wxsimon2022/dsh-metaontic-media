@@ -6,42 +6,42 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { load, JSON_SCHEMA } from 'js-yaml'
+import {
+  defaultExpertId,
+  expertDefinition,
+  expertSource,
+  expertOutput,
+  connectorSource,
+  productId,
+} from './products.mjs'
 import { metadata } from './manifest.mjs'
 
-const root = resolve(import.meta.dirname, '../..')
-const source = join(root, 'apps/workbuddy/experts/copywriter')
-export const expertDist = join(root, 'dist/workbuddy/expert')
+export const expertDist = expertOutput()
 export const pluginFile = '.codebuddy-plugin/plugin.json'
-export const agentFile = 'agents/copywriter.md'
+
 export const avatarFile = 'avatars/expert.png'
-export const skillSpecs = [
-  {
-    name: 'article-writing',
-    template: 'skills/article-writing.md',
-    prompt: 'articleWritingPrompt',
-  },
-  {
-    name: 'image-creation',
-    template: 'skills/image-creation.md',
-    prompt: 'imageCreationPrompt',
-  },
-  {
-    name: 'article-illustration',
-    template: 'skills/article-illustration.md',
-    prompt: 'articleIllustrationPrompt',
-  },
-]
-export const skillPaths = skillSpecs.map((skill) => './skills/' + skill.name)
-export const expertFiles = [
-  pluginFile,
-  agentFile,
-  'README.md',
-  avatarFile,
-  ...skillSpecs.map((skill) => 'skills/' + skill.name + '/SKILL.md'),
-].sort()
+export function expertLayout(id = defaultExpertId) {
+  const definition = expertDefinition(id)
+  const agentFile = 'agents/' + id + '.md'
+  const skillSpecs = definition.skills.map((skill) => ({
+    ...skill,
+    template: 'skills/' + skill.name + '.md',
+  }))
+  const skillPaths = skillSpecs.map((skill) => './skills/' + skill.name)
+  const expertFiles = [
+    pluginFile,
+    agentFile,
+    'README.md',
+    avatarFile,
+    ...skillSpecs.map((skill) => 'skills/' + skill.name + '/SKILL.md'),
+  ].sort()
+  return { definition, agentFile, skillSpecs, skillPaths, expertFiles }
+}
+// 兼容老产品的补丁包和历史调用者。
+export const { agentFile, skillSpecs, skillPaths, expertFiles } = expertLayout()
 
 export function renderAgent(sourceText, brand) {
   const match = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(sourceText)
@@ -62,15 +62,12 @@ export function renderAgent(sourceText, brand) {
   return `---\n${JSON.stringify(agentMeta, null, 2)}\n---\n${rendered}`
 }
 
-export function readConnectorIdentity() {
+export function readConnectorIdentity(id = expertDefinition().connectors[0]) {
   const meta = JSON.parse(
-    readFileSync(
-      join(root, 'apps/workbuddy/connector/connector-meta.json'),
-      'utf8',
-    ),
+    readFileSync(join(connectorSource(id), 'connector-meta.json'), 'utf8'),
   )
   const connection = JSON.parse(
-    readFileSync(join(root, 'apps/workbuddy/connector/mcp.json'), 'utf8'),
+    readFileSync(join(connectorSource(id), 'mcp.json'), 'utf8'),
   )
   assert.equal(typeof meta.source, 'string', 'Connector source 缺失')
   assert(
@@ -96,9 +93,19 @@ function renderSkill(template, prompt, version) {
   return rendered
 }
 
-export async function buildExpert(output = expertDist, { version } = {}) {
+export async function buildExpert(
+  output,
+  { version, id = defaultExpertId } = {},
+) {
+  const { definition, agentFile, skillSpecs, skillPaths } = expertLayout(id)
+  output ??= expertOutput(id)
+  const source = expertSource(id)
   const prompts = await import('../../packages/prompts/dist/index.js')
-  const brand = prompts.copywriterBrand
+  const brand = prompts[definition.brand]
+  assert(
+    brand && typeof prompts[definition.prompt] === 'string',
+    '专家提示词或品牌未注册',
+  )
   const plugin = JSON.parse(readFileSync(join(source, pluginFile), 'utf8'))
   plugin.version = version ?? metadata('workbuddy').version
   plugin.description = brand.pluginDescription
@@ -109,7 +116,11 @@ export async function buildExpert(output = expertDist, { version } = {}) {
   plugin.tags = brand.tags
   plugin.quickPrompts = brand.quickPrompts
   assert.deepEqual(plugin.skills, skillPaths, 'Expert 技能目录声明不一致')
-  const connector = readConnectorIdentity()
+  assert.equal(plugin.name, definition.packageId)
+  assert.equal(plugin.categoryId, definition.categoryId)
+  assert.deepEqual(plugin.agents, ['./' + agentFile])
+  assert.equal(plugin.agentName, id)
+  const connector = readConnectorIdentity(definition.connectors[0])
   assert.deepEqual(plugin.dependencies, { connectors: [connector.source] })
   const agent = renderAgent(
     readFileSync(join(source, agentFile), 'utf8'),
@@ -149,6 +160,7 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  assert.equal(process.argv.length, 2, 'Expert 构建不接受额外参数')
-  await buildExpert()
+  await buildExpert(undefined, {
+    id: productId(process.argv.slice(2), 'expert'),
+  })
 }

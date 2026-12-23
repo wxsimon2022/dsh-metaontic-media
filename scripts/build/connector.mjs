@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from 'node:fs'
 import { join } from 'node:path'
+import {
+  defaultConnectorId,
+  connectorSource,
+  connectorOutput,
+  productId,
+} from './products.mjs'
+import { pathToFileURL } from 'node:url'
 import { manifest } from './manifest.mjs'
 import {
   assertReleaseVersion,
@@ -8,7 +21,6 @@ import {
 } from './connector-config.mjs'
 
 const root = join(import.meta.dirname, '../..')
-const source = join(root, 'apps/workbuddy/connector')
 
 // 本地候选包仍可离线构建，正式重打包显式传入两个独立版本。
 export function connectorVersions({ connectorVersion, mcpVersion } = {}) {
@@ -23,7 +35,12 @@ export function connectorVersions({ connectorVersion, mcpVersion } = {}) {
   }
 }
 
-export function buildConnector(output, { connectorVersion, mcpVersion }) {
+export function buildConnector(
+  output,
+  { connectorVersion, mcpVersion, id = defaultConnectorId },
+) {
+  output ??= connectorOutput(id)
+  const source = connectorSource(id)
   const meta = JSON.parse(
     readFileSync(join(source, 'connector-meta.json'), 'utf8'),
   )
@@ -42,6 +59,7 @@ export function buildConnector(output, { connectorVersion, mcpVersion }) {
   const config = renderConnectorConfig(
     readFileSync(join(source, 'mcp.json'), 'utf8'),
     mcpVersion,
+    id,
   )
   mkdirSync(output, { recursive: true })
   writeFileSync(
@@ -58,4 +76,13 @@ export function buildConnector(output, { connectorVersion, mcpVersion }) {
   )
   copyFileSync(join(source, 'icon.png'), join(output, 'icon.png'))
   writeFileSync(join(output, 'mcp.json'), config)
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const id = productId(process.argv.slice(2), 'connector')
+  rmSync(connectorOutput(id), { recursive: true, force: true })
+  buildConnector(undefined, { ...connectorVersions(), id })
 }

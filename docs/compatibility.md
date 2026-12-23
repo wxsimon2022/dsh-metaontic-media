@@ -17,7 +17,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 | HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用                     | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                              |
 | 版本归档           | 根 package.json 唯一来源                     | npm tgz                    | Connector/Expert ZIP                                    | manifest SHA-512/integrity                                 | 不适用                              |
 
-四个正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
+四类正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
 
 ## DSH 本地验收
 
@@ -33,7 +33,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 ## 独立 HTTP MCP
 
-`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四个正式发布产物。当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。真实外部宿主、真实模型服务和公网部署未验证。
+`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四类正式发布产物。当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。真实外部宿主、真实模型服务和公网部署未验证。
 
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
 
@@ -57,7 +57,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 
 ## 按需打包规范
 
-正式发版只构建、打包、验证本次目标模块：`pnpm release:prepare --targets=expert` 只生成 Expert，`--targets=mcp,dsh` 只生成两个 npm 包，`--targets=all` 才生成四个归档；未指定目标拒绝执行。`pnpm pack:all` 仅用于全量发版，`pack:workbuddy:expert` 会先构建 Expert。专项测试覆盖目标解析、拒绝空目标、Expert 独立打包与无无关产物；Mock、协议和打包测试仍不代表真实 DSH 或 WorkBuddy 宿主验收。
+正式发版只构建、打包、验证本次目标模块：`pnpm release:prepare --targets=expert` 只生成 Expert，`--targets=mcp,dsh` 只生成两个 npm 包，`--targets=all` 才生成所有注册产品的归档；未指定目标拒绝执行。`pnpm pack:all` 仅用于全量发版，`pack:workbuddy:expert` 会先构建 Expert。专项测试覆盖目标解析、拒绝空目标、Expert 独立打包与无无关产物；Mock、协议和打包测试仍不代表真实 DSH 或 WorkBuddy 宿主验收。
 
 ## 架构整改回归
 
@@ -133,3 +133,5 @@ DSH 适配层监听宿主 `tools/pre-execute`，对 `image_generate`、默认 `i
 ## 发版流水线性能整改
 
 完整验收仍执行版本、类型、Lint、格式、AST 边界、所有单元/契约/兼容性、全量构建、四产物验收及集成测试。优化只改变编排：一次公共构建、独立目标并行、失败等待全部子任务退出、通过后串行写清单。独立 Expert/补丁仅重建提示词和专家资源；离线 Connector 与正式 Connector 的精确 npm 锁定、远程摘要及协议检查边界不变。组合目标、失败恢复、镜像独立状态和 CI 触发策略增加回归测试。MCP/DSH 的发布授权、版本进位和 next → 精确验证 → latest 顺序保持原样。同步最新主分支的 DSH 审批监听模拟宿主，解包集成测试核对付费操作返回 ask、宿主拒绝保留、免费压缩放行。未改变工具、业务、真实宿主协议或 Python HTTP MCP。
+
+多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。

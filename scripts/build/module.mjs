@@ -1,9 +1,11 @@
+import { load, dump } from 'js-yaml'
 import { manifest } from './manifest.mjs'
 import { writeFileSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
+import { products, connectorOutput, productId } from './products.mjs'
 import { buildConnector, connectorVersions } from './connector.mjs'
 
 const require = createRequire(import.meta.url)
@@ -13,6 +15,10 @@ if (!app && basename(dirname(dir)) !== 'packages')
   throw Error('请从工作区模块运行构建')
 const buddy = app && basename(dir) === 'workbuddy'
 const target = buddy ? (process.argv[2] ?? 'all') : 'all'
+const selectedConnector =
+  buddy && target === 'connector'
+    ? productId(process.argv.slice(3), 'connector')
+    : undefined
 if (!['all', 'connector', 'expert'].includes(target))
   throw Error('未知构建目标')
 let tsup
@@ -63,11 +69,11 @@ if (target !== 'connector') {
 }
 if (buddy && (target === 'all' || target === 'expert')) {
   const { buildExpert } = await import('./expert.mjs')
-  await buildExpert()
+  for (const id of products.experts.keys()) await buildExpert(undefined, { id })
 }
 if (app && (!buddy || target === 'all' || target === 'connector')) {
   const output = buddy
-    ? join(dir, '../../dist/workbuddy/connector')
+    ? connectorOutput(selectedConnector)
     : join(dir, '../../dist', basename(dir))
   mkdirSync(output, { recursive: true })
   for (const file of readdirSync(output)) {
@@ -94,23 +100,28 @@ if (app && (!buddy || target === 'all' || target === 'connector')) {
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
   const output = join(dir, '../../dist/dsh')
-  const writer = await build({
-    write: false,
-    charset: 'utf8',
-    entryPoints: ['src/agents/copywriter.ts'],
-    outfile: join(output, 'copywriter.js'),
-    platform: 'node',
-    format: 'esm',
-    bundle: true,
-    loader: { '.md': 'text' },
-  })
-  // 保留中文和换行，二次解析移除打包器自动附加的工作区路径注释。
-  const { transform } = await import('esbuild')
-  const readable = await transform(writer.outputFiles[0].text, {
-    charset: 'utf8',
-    format: 'esm',
-  })
-  writeFileSync(join(output, 'copywriter.js'), readable.code)
+  for (const id of products.experts.keys()) {
+    const writer = await build({
+      write: false,
+      charset: 'utf8',
+      stdin: {
+        contents: `import { createExpertApply } from './src/agents/preset.ts'; export { inject } from './src/agents/preset.ts'; export const apply = createExpertApply(${JSON.stringify(id)});`,
+        resolveDir: dir,
+      },
+      outfile: join(output, id + '.js'),
+      platform: 'node',
+      format: 'esm',
+      bundle: true,
+      loader: { '.md': 'text' },
+    })
+    // 保留中文并移除打包器自动附加的工作区路径注释。
+    const { transform } = await import('esbuild')
+    const readable = await transform(writer.outputFiles[0].text, {
+      charset: 'utf8',
+      format: 'esm',
+    })
+    writeFileSync(join(output, id + '.js'), readable.code)
+  }
   // DSH 的浏览器模块由宿主加载器提供 React，不能打入第二份 React。
   await build({
     entryPoints: ['src/ui/settings.tsx'],
@@ -140,11 +151,22 @@ if (app && basename(dir) === 'dsh') {
       'locale/' + lang + '.json',
       join(output, 'locale', lang + '.json'),
     )
-  copyFileSync('cordis.patch.yml', join(output, 'cordis.patch.yml'))
+  const patch = load(readFileSync('cordis.patch.yml', 'utf8'))
+  // 沿用已验证的 Cordis insert 结构，仅按注册表追加专家子入口。
+  patch[0].insert.push(
+    ...[...products.experts.values()].map((expert) => ({
+      id: expert.packageId,
+      name: 'dsh-metaontic-media/' + expert.id,
+    })),
+  )
+  writeFileSync(join(output, 'cordis.patch.yml'), dump(patch))
 }
 if (buddy && (target === 'all' || target === 'connector')) {
-  buildConnector(
-    join(dir, '../../dist/workbuddy/connector'),
-    connectorVersions(),
-  )
+  for (const id of selectedConnector
+    ? [selectedConnector]
+    : products.connectors.keys()) {
+    const output = connectorOutput(id)
+    rmSync(output, { recursive: true, force: true })
+    buildConnector(output, { ...connectorVersions(), id })
+  }
 }

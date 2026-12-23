@@ -1,3 +1,4 @@
+import { targetType } from './targets.mjs'
 import assert from 'node:assert/strict'
 import {
   existsSync,
@@ -126,7 +127,9 @@ export async function executeSteps(state, handlers, persist) {
   }
   const nonNpmPrepare =
     state.goal === 'manifest' &&
-    state.targets?.every((key) => key === 'connector' || key === 'expert')
+    state.targets?.every((key) =>
+      ['connector', 'expert'].includes(targetType(key)),
+    )
   if (
     state.goal === 'handoff' ||
     (state.targets && state.goal.endsWith('Verify')) ||

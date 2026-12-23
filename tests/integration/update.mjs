@@ -17,8 +17,9 @@ const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
 const {
   StdioClientTransport,
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
-const config = JSON.parse(readFileSync('apps/workbuddy/connector/mcp.json'))
-  .mcpServers['metaontic-ai']
+const config = JSON.parse(
+  readFileSync('apps/workbuddy/connectors/metaontic-ai/mcp.json'),
+).mcpServers['metaontic-ai']
 const home = mkdtempSync(join(tmpdir(), 'media-update-'))
 const pkg = JSON.parse(readFileSync('dist/mcp/package.json'))
 const { name } = pkg

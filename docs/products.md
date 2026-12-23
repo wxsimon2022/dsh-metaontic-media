@@ -1,0 +1,37 @@
+# 多专家与多连接器开发
+
+当前正式产品仍为 MCP、DSH、MetaOntic AI 连接器和 MetaOntic自媒体助手。此机制扩展产品数量，不扩展发布类型，不引入业务重复实现或 HTTP 服务依赖。
+
+## 新增专家
+
+1. 在 `packages/prompts/experts.json` 增加唯一 kebab-case ID、市场 packageId、分类、品牌与提示词资源名、能力、公共工具名称、连接器 ID 和技能声明。保持已有 ID 不变。
+2. 在 prompts 中维护角色、品牌、领域提示词；从公共入口导出并加入专家提示词资源映射。使用已实现的公共工具，不把新工具假设为可用。
+3. 在 `apps/workbuddy/experts/<id>/` 增加官方插件清单、`agents/<id>.md`、声明的 `skills/<skill>.md` 模板、README、`assets/expert.png`。模板沿用品牌占位符和技能正文占位符。技能列表、依赖 ID 与注册表必须一致。DSH 自动生成对应 npm 子入口与 Cordis 注册项；不额外实现业务。
+4. 校验品牌、工具、技能、ZIP 内容、DSH 预设注册与双端体验。WorkBuddy 市场名称等元数据继续遵循既有审核约束。实际宿主支持须实测。
+
+## 新增连接器
+
+在 `apps/workbuddy/connectors/registry.json` 登记 ID，在同名目录维护四个原始资源文件。MCP Server 名称必须等于注册 ID。当前仅允许已验证的 stdio/npx MetaOntic Media MCP、Node 22、单一无默认值的 API Key 表单、精确版本锁定协议。不同供应商、HTTP、其他鉴权或工具访问控制不在本阶段，须增加明确适配与验收。
+
+一名专家当前绑定一个连接器，多名专家可共用该连接器。能力声明不是安全授权或工具过滤，权限仍由宿主和服务端执行。
+
+## 构建与打包
+
+```bash
+pnpm build:expert --id=copywriter
+pnpm pack:expert --id=copywriter
+pnpm verify:expert --id=copywriter
+pnpm build:connector --id=metaontic-ai
+pnpm pack:connector --id=metaontic-ai
+pnpm verify:connector --id=metaontic-ai
+pnpm release:prepare --targets=expert:copywriter --dry-run
+pnpm release:connector --id metaontic-ai --version 1.0.14 --dry-run
+```
+
+新产品注册后，将命令中的 ID 替换为对应 ID。Connector 本地 pack 只产生候选，不能提交市场；正式命令需明确授权，读取官方 npm 精确版本并验证下载摘要及 MCP 协议。未注册 ID、重复 ID、未知工具或依赖立即失败。原有无参数单项命令默认操作已有产品，`--targets=all` 才处理所有注册项。组合目标复用共享编译。正式发布恢复使用任务记录的产品集合。
+
+默认产品保留既有 `dist/workbuddy/expert`、`dist/workbuddy/connector` 和归档路径，新增产品使用 `dist/workbuddy/experts/<id>`、`dist/workbuddy/connectors/<id>` 以及 `releases/{version}/workbuddy/expert/<id>/`、`releases/{version}/workbuddy/connector/<id>/`。候选 Connector 单独位于 `dist/workbuddy/connector-candidate/<id>/`。历史修订和自媒体 Expert 的 patchN 命令保留原有兼容逻辑；其他专家使用按 ID 的正常归档命令。
+
+## 验收
+
+完整 `pnpm verify` 保留全部原有源码、双端契约、构建和集成检查；临时多产品测试验证不同 ID 的 ZIP、目录、依赖和清单隔离，不代表真实宿主安装或新的市场产品已审核。

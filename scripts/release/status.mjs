@@ -1,4 +1,6 @@
+import { targetType } from './targets.mjs'
 import { connectorRevisionsDir, revisionReport } from './revisions.mjs'
+import { join } from 'node:path'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
@@ -18,8 +20,8 @@ const artifactKeys = manifest
   ? Object.keys(manifest.artifacts)
   : Object.keys(artifactPaths)
 const rows = artifactKeys.map((key) => {
-  const path = artifactPaths[key]
   const item = manifest?.artifacts?.[key]
+  const path = item ? join(releaseDir, item.relativePath) : artifactPaths[key]
   return {
     artifact: item?.artifactName ?? path.split('/').at(-1),
     local: existsSync(path)
@@ -37,7 +39,7 @@ const rows = artifactKeys.map((key) => {
       (key === 'mcp' || key === 'dsh' ? 'unknown' : 'n/a'),
     review:
       item?.reviewStatus ??
-      (key === 'connector' || key === 'expert' ? 'unknown' : 'n/a'),
+      (['connector', 'expert'].includes(targetType(key)) ? 'unknown' : 'n/a'),
     path,
   }
 })

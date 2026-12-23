@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict'
 
-export const ARTIFACT_TARGETS = ['mcp', 'dsh', 'connector', 'expert']
+import {
+  products,
+  defaultExpertId,
+  defaultConnectorId,
+} from '../build/products.mjs'
+export function targetKey(type, id) {
+  return id === (type === 'expert' ? defaultExpertId : defaultConnectorId)
+    ? type
+    : type + ':' + id
+}
+export function targetType(key) {
+  return key.split(':')[0]
+}
+export function targetId(key) {
+  return (
+    key.split(':')[1] ??
+    (key === 'expert' ? defaultExpertId : defaultConnectorId)
+  )
+}
+export const ARTIFACT_TARGETS = [
+  'mcp',
+  'dsh',
+  ...[...products.connectors.keys()].map((id) => targetKey('connector', id)),
+  ...[...products.experts.keys()].map((id) => targetKey('expert', id)),
+]
 
 export const PACK_SCRIPTS = {
   mcp: 'pack:mcp',
@@ -21,7 +45,12 @@ export function parseTargets(value) {
   const raw = value.trim()
   assert(raw, '--targets 不能为空')
   if (raw === 'all') return [...ARTIFACT_TARGETS]
-  const requested = raw.split(',').map((item) => item.trim())
+  const requested = raw.split(',').map((item) => {
+    const key = item.trim()
+    if (key === 'expert:' + defaultExpertId) return 'expert'
+    if (key === 'connector:' + defaultConnectorId) return 'connector'
+    return key
+  })
   assert(
     requested.every(Boolean),
     '--targets 不能包含空模块，例如 --targets=expert,mcp',

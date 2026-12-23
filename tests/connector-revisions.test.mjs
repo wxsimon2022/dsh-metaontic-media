@@ -20,7 +20,7 @@ test('按修订号倒序，排除损坏、未验收及错误版本的 ZIP', () =
       mkdirSync(dir, { recursive: true })
       const zip = join(dir, 'metaontic-ai-connector-1.0.7-' + rev + '.zip')
       const config = readFileSync(
-        'apps/workbuddy/connector/mcp.json',
+        'apps/workbuddy/connectors/metaontic-ai/mcp.json',
         'utf8',
       ).replace('{{MCP_VERSION}}', n === 11 ? '1.0.8' : '1.2.3')
       writeFileSync(join(dir, 'mcp.json'), config)

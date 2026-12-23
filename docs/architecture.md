@@ -66,7 +66,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 平台交付边界
 
-DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四个正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。`apps/mcp-http` 是独立 Python 服务，不属于这四个发布产物。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，详见[构建规范](build.md)与[发布手册](release.md)。
+DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四类正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。`apps/mcp-http` 是独立 Python 服务，不属于这四类发布产物。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，详见[构建规范](build.md)与[发布手册](release.md)。
 
 ## 当前运行时
 
@@ -78,7 +78,7 @@ DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行�
 
 ## 发布单元
 
-私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选四个归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录。`apps/mcp-http` 使用自身 Python 版本，不参与根版本同步或发布，详见[版本管理](version.md)。
+私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录。`apps/mcp-http` 使用自身 Python 版本，不参与根版本同步或发布，详见[版本管理](version.md)。
 
 ## 媒体创作助手
 
@@ -176,3 +176,9 @@ DSH 复用原 JSON 全局设置槽，工具写入和页面保存共享写入保�
 ### 本地素材交付层
 
 media_deliver 是公共工具：只接收作品类型、assetId 与明确 versionId。Core 从版本索引核验真实素材及摘要，使用原有文章排版和独立 HTML 渲染规则重新组装固定插槽。StorageProvider 可选 stageDelivery 接收已校验的字节，MCP 适配器负责准备默认根目录或可信启动器指定目录中的交付副本；文件名由代码生成，返回相对位置及大小。DSH 继续走既有附件转换。工具不选择宿主工作区、不暴露绝对存储路径、不产生模型费用。WorkBuddy 必须再通过真实宿主文件呈现能力交付，不能把准备状态当作 UI 已显示。
+
+## 多专家、多连接器
+
+专家是公共角色、提示词、能力声明和宿主工作流，不是新的业务 Runtime。注册表统一声明稳定产品 ID、品牌、提示词、技能、所需工具和 Connector 依赖。DSH 由注册表生成独立预设入口、npm exports 与 Cordis 插入项；WorkBuddy 从同一注册表和专属模板渲染 Agent、Skill 与市场清单。工具 ID 对照公共契约检查，声明不是工具权限控制。
+
+连接器是独立宿主交付资源，登记后按 ID 独立构建、校验和发版。目前只开放共享 stdio MCP 与同样的 API Key 表单协议；多个专家可以共享一个连接器，不需要复制公共业务或 npm MCP。独立 HTTP MCP 仍不接入，新增供应商、HTTP 或不同鉴权策略须单独验证。默认专家和连接器的公开 ID、产物路径与历史补丁保持兼容；新增产品独立归档。开发步骤见 [多产品扩展](products.md)。

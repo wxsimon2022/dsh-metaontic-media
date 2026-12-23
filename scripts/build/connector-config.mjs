@@ -5,13 +5,17 @@ export function assertReleaseVersion(version) {
   return version
 }
 
-export function renderConnectorConfig(template, mcpVersion) {
+export function renderConnectorConfig(
+  template,
+  mcpVersion,
+  id = 'metaontic-ai',
+) {
   assertReleaseVersion(mcpVersion)
   const rendered = template.replaceAll('{{MCP_VERSION}}', mcpVersion)
   assert(!rendered.includes('{{'), 'Connector MCP 版本占位符未替换')
   const config = JSON.parse(rendered)
-  const server = config.mcpServers?.['metaontic-ai']
-  assert.deepEqual(Object.keys(config.mcpServers ?? {}), ['metaontic-ai'])
+  const server = config.mcpServers?.[id]
+  assert.deepEqual(Object.keys(config.mcpServers ?? {}), [id])
   assert.deepEqual(server, {
     type: 'stdio',
     command: 'npx',

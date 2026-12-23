@@ -11,31 +11,21 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { buildExpert, expertDist, expertFiles } from '../build/expert.mjs'
+import { buildExpert, expertLayout } from '../build/expert.mjs'
 import { validateExpert } from './validate-expert.mjs'
 import { metadata } from '../build/manifest.mjs'
-import { artifactPaths, writeOnce } from './paths.mjs'
-import {
-  articleIllustrationPrompt,
-  articleWritingPrompt,
-  copywriterPrompt,
-  copywriterBrand,
-  imageCreationPrompt,
-} from '../../packages/prompts/dist/index.js'
-
-const promptResources = {
-  copywriterBrand,
-  articleWritingPrompt,
-  imageCreationPrompt,
-  articleIllustrationPrompt,
-  copywriterPrompt,
-}
+import { productId, expertOutput } from '../build/products.mjs'
+import { expertArtifactPath, writeOnce } from './paths.mjs'
+import * as promptResources from '../../packages/prompts/dist/index.js'
 
 const action = process.argv[2]
 assert(['pack', 'verify'].includes(action))
 const version = metadata('workbuddy').version
-const filename = artifactPaths.expert.split('/').at(-1)
-const out = resolve(artifactPaths.expert)
+const id = productId(process.argv.slice(3), 'expert')
+const { expertFiles } = expertLayout(id)
+const expertDist = expertOutput(id)
+const out = resolve(expertArtifactPath(id))
+const filename = out.split('/').at(-1)
 const temp = mkdtempSync(join(tmpdir(), 'media-expert-'))
 const archive = join(temp, filename)
 const expected = join(temp, 'expected')
@@ -60,11 +50,13 @@ function inspect(dir) {
     (file) => readFileSync(join(dir, file)),
     promptResources,
     version,
+    undefined,
+    id,
   )
 }
 try {
   // 独立重建参考文件，避免把过期的脚本、清单或本地增补文件带入提交包。
-  await buildExpert(expected)
+  await buildExpert(expected, { id })
   inspect(expertDist)
   if (action === 'pack')
     execFileSync('zip', ['-Xq', archive, ...expertFiles], { cwd: expertDist })

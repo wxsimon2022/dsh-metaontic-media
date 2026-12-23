@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const app = resolve('apps/workbuddy/connector')
+const app = resolve('apps/workbuddy/connectors/metaontic-ai')
 const schema = JSON.parse(
   readFileSync(resolve(app, 'token-schema.json'), 'utf8'),
 )
@@ -46,7 +46,10 @@ console.log(
 )
 const config = JSON.parse(
   readFileSync(
-    new URL('../../apps/workbuddy/connector/mcp.json', import.meta.url),
+    new URL(
+      '../../apps/workbuddy/connectors/metaontic-ai/mcp.json',
+      import.meta.url,
+    ),
     'utf8',
   ),
 )

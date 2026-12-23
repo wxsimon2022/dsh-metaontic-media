@@ -78,7 +78,13 @@
     "release:connector": "node scripts/release/repack-connector.mjs",
     "pack:workbuddy:connector:local": "pnpm build:workbuddy:connector && node scripts/release/artifact.mjs pack workbuddy",
     "pack:targets": "node scripts/release/pipeline.mjs pack",
-    "verify:targets": "node scripts/release/pipeline.mjs verify"
+    "verify:targets": "node scripts/release/pipeline.mjs verify",
+    "build:expert": "node scripts/build/product-cli.mjs build expert",
+    "build:connector": "node scripts/build/product-cli.mjs build connector",
+    "pack:expert": "node scripts/build/product-cli.mjs pack expert",
+    "pack:connector": "node scripts/build/product-cli.mjs pack connector",
+    "verify:expert": "node scripts/build/product-cli.mjs verify expert",
+    "verify:connector": "node scripts/build/product-cli.mjs verify connector"
   },
   "devDependencies": {
     "@types/node": "^22",

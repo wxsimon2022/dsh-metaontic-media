@@ -31,6 +31,16 @@ test('并行镜像验收保留各产品的独立结果和任务 ID，失败后�
   }
   try {
     cpSync('scripts', path('scripts'), { recursive: true })
+    for (const file of [
+      'packages/prompts/experts.json',
+      'docs/mcp/tool-contract.json',
+    ]) {
+      mkdirSync(dirname(path(file)), { recursive: true })
+      cpSync(file, path(file))
+    }
+    cpSync('apps/workbuddy/connectors', path('apps/workbuddy/connectors'), {
+      recursive: true,
+    })
     put('package.json', JSON.stringify({ version, private: true }))
     mkdirSync(path('node_modules'), { recursive: true })
     for (const dependency of ['prettier', 'js-yaml'])

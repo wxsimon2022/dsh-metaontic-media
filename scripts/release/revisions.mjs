@@ -1,3 +1,5 @@
+import { defaultConnectorId, connectorDefinition } from '../build/products.mjs'
+import { targetKey } from './targets.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -37,7 +39,12 @@ export function connectorRevisionsDir(version, root = 'releases') {
   )
 }
 
-export function checkConnector(file, version, mcpVersion) {
+export function checkConnector(
+  file,
+  version,
+  mcpVersion,
+  id = defaultConnectorId,
+) {
   assert(lstatSync(file).isFile())
   const unzip = (...args) => execFileSync('unzip', args, { encoding: 'utf8' })
   assert.deepEqual(unzip('-Z1', file).trim().split('\n').sort(), [
@@ -49,10 +56,10 @@ export function checkConnector(file, version, mcpVersion) {
   execFileSync('unzip', ['-tq', file])
   const meta = JSON.parse(unzip('-p', file, 'connector-meta.json'))
   assert.equal(meta.version, version)
-  assert.equal(meta.source, 'metaontic-ai')
+  assert.equal(meta.source, id)
   const config = unzip('-p', file, 'mcp.json')
   assert(!config.includes('{{'))
-  renderConnectorConfig(config, mcpVersion)
+  renderConnectorConfig(config, mcpVersion, id)
 }
 
 export function revisionReport(base, version) {
@@ -112,22 +119,36 @@ export function revisionReport(base, version) {
   })
 }
 
-export function connectorDeliveryPath(version, root = 'releases') {
+export function connectorDeliveryPath(
+  version,
+  root = 'releases',
+  id = defaultConnectorId,
+) {
+  return join(
+    connectorDeliveryDir(version, root, id),
+    connectorDefinition(id).id + '-connector-' + version + '.zip',
+  )
+}
+export function connectorDeliveryDir(
+  version,
+  root = 'releases',
+  id = defaultConnectorId,
+) {
+  connectorDefinition(id)
   return join(
     root,
     assertReleaseVersion(version),
     'workbuddy',
     'connector',
-    'metaontic-ai-connector-' + version + '.zip',
+    ...(id === defaultConnectorId ? [] : [id]),
   )
 }
-
-export function connectorDeliveryDir(version, root = 'releases') {
-  return join(root, assertReleaseVersion(version), 'workbuddy', 'connector')
-}
-
-export function connectorManifestPath(version, root = 'releases') {
-  return join(connectorDeliveryDir(version, root), 'manifest.json')
+export function connectorManifestPath(
+  version,
+  root = 'releases',
+  id = defaultConnectorId,
+) {
+  return join(connectorDeliveryDir(version, root, id), 'manifest.json')
 }
 
 // 新规范只在 releases/{version}/workbuddy/connector/ 保留提审版 ZIP、清单和校验和。
@@ -136,11 +157,12 @@ export function writeConnectorDelivery({
   zip,
   manifest,
   root = 'releases',
+  id = defaultConnectorId,
 }) {
-  const dir = connectorDeliveryDir(version, root)
-  const output = connectorDeliveryPath(version, root)
-  assert.equal(manifest.file, 'metaontic-ai-connector-' + version + '.zip')
-  checkConnector(zip, version, manifest.mcpDependencyVersion)
+  const dir = connectorDeliveryDir(version, root, id)
+  const output = connectorDeliveryPath(version, root, id)
+  assert.equal(manifest.file, id + '-connector-' + version + '.zip')
+  checkConnector(zip, version, manifest.mcpDependencyVersion, id)
   mkdirSync(dir, { recursive: true })
   if (existsSync(output)) {
     assert(
@@ -164,15 +186,19 @@ export function writeConnectorDelivery({
   return output
 }
 
-export function readConnectorDelivery(version, root = 'releases') {
-  const dir = connectorDeliveryDir(version, root)
-  const file = connectorDeliveryPath(version, root)
-  const manifestFile = connectorManifestPath(version, root)
+export function readConnectorDelivery(
+  version,
+  root = 'releases',
+  id = defaultConnectorId,
+) {
+  const dir = connectorDeliveryDir(version, root, id)
+  const file = connectorDeliveryPath(version, root, id)
+  const manifestFile = connectorManifestPath(version, root, id)
   if (!existsSync(file) || !existsSync(manifestFile)) return null
   try {
     const record = JSON.parse(readFileSync(manifestFile, 'utf8'))
     assert.equal(record.connectorVersion, version)
-    assert.equal(record.file, 'metaontic-ai-connector-' + version + '.zip')
+    assert.equal(record.file, id + '-connector-' + version + '.zip')
     const bytes = readFileSync(file)
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
@@ -189,7 +215,7 @@ export function readConnectorDelivery(version, root = 'releases') {
       readFileSync(join(dir, 'checksums.sha256'), 'utf8'),
       record.sha256 + '  ' + record.file + '\n',
     )
-    checkConnector(file, version, record.mcpDependencyVersion)
+    checkConnector(file, version, record.mcpDependencyVersion, id)
     const verified =
       record.npmRemoteVerified === true && record.protocolVerified === true
     return {
@@ -213,7 +239,12 @@ export function readConnectorDelivery(version, root = 'releases') {
 }
 
 // 把正式提审版同步进版本归档清单，保持单目录、四产物和校验和一致。
-export function recordConnectorInRelease(version, manifest, root = 'releases') {
+export function recordConnectorInRelease(
+  version,
+  manifest,
+  root = 'releases',
+  id = defaultConnectorId,
+) {
   const dir = join(root, version)
   const legacyFile = join(dir, 'release-manifest.json')
   if (!existsSync(legacyFile)) return
@@ -222,7 +253,10 @@ export function recordConnectorInRelease(version, manifest, root = 'releases') {
   const artifact = {
     artifactName: manifest.file,
     artifactType: 'connector',
-    relativePath: 'workbuddy/connector/' + manifest.file,
+    relativePath:
+      'workbuddy/connector/' +
+      (id === defaultConnectorId ? '' : id + '/') +
+      manifest.file,
     fileSize: manifest.size,
     sha256: manifest.sha256,
     sha512: manifest.sha512,
@@ -241,15 +275,20 @@ export function recordConnectorInRelease(version, manifest, root = 'releases') {
     protocolVerified: manifest.protocolVerified,
     sourceCommit: manifest.sourceCommit,
   }
-  legacy.artifacts.connector = artifact
-  legacy.mcpDependencyVersion = manifest.mcpDependencyVersion
+  const key = targetKey('connector', id)
+  // 独立提审不得把未选择的连接器写入历史工程任务。
+  if (!Object.hasOwn(legacy.artifacts, key)) return
+  legacy.artifacts[key] = artifact
+  if (id === defaultConnectorId)
+    legacy.mcpDependencyVersion = manifest.mcpDependencyVersion
   legacy.updatedAt = new Date().toISOString()
   atomic(legacyFile, JSON.stringify(legacy, null, 2) + '\n')
   const sealedFile = join(dir, 'manifest.json')
   if (!existsSync(sealedFile)) return
   const sealed = JSON.parse(readFileSync(sealedFile, 'utf8'))
-  sealed.artifacts.connector = { ...artifact }
-  sealed.mcpDependencyVersion = manifest.mcpDependencyVersion
+  sealed.artifacts[key] = { ...artifact }
+  if (id === defaultConnectorId)
+    sealed.mcpDependencyVersion = manifest.mcpDependencyVersion
   atomic(sealedFile, JSON.stringify(sealed, null, 2) + '\n')
   const checksums = sums(sealed)
   atomic(join(dir, 'checksums.sha256'), checksums)
@@ -263,15 +302,20 @@ export function recordConnectorInRelease(version, manifest, root = 'releases') {
 }
 
 // 兼容历史归档：旧版本修订目录只读保留，新版本直接使用单目录提审版。
-export function syncConnectorDelivery(version, root = 'releases') {
-  const current = readConnectorDelivery(version, root)
+export function syncConnectorDelivery(
+  version,
+  root = 'releases',
+  id = defaultConnectorId,
+) {
+  const current = readConnectorDelivery(version, root, id)
   if (current?.verified) return current.file
+  assert.equal(id, defaultConnectorId, '新连接器不使用旧修订目录')
   const legacy = revisionReport(
     connectorRevisionsDir(version, root),
     version,
   )[0]
   assert(legacy?.verified, '尚未完成正式 Connector 验收')
-  const output = connectorDeliveryPath(version, root)
+  const output = connectorDeliveryPath(version, root, id)
   mkdirSync(dirname(output), { recursive: true })
   if (!existsSync(output)) copyFileSync(legacy.file, output)
   else

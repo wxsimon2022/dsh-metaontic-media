@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict'
 import { load, JSON_SCHEMA } from 'js-yaml'
 import {
-  agentFile,
   avatarFile,
-  expertFiles,
   pluginFile,
   readConnectorIdentity,
-  skillSpecs,
-  skillPaths,
+  expertLayout,
 } from '../build/expert.mjs'
 
 function localized(value) {
@@ -60,26 +57,27 @@ function readSkill(read, spec) {
   )
   return text
 }
-export function validateExpert(
-  read,
-  prompts,
-  version,
-  connector = readConnectorIdentity(),
-) {
-  const brand = prompts.copywriterBrand
-  assert(brand, '缺少统一专家品牌配置')
+export function validateExpert(read, prompts, version, connector, id) {
+  const { definition, agentFile, expertFiles, skillSpecs, skillPaths } =
+    expertLayout(id)
+  connector ??= readConnectorIdentity(definition.connectors[0])
+  const brand = prompts[definition.brand]
+  assert(
+    brand && typeof prompts[definition.prompt] === 'string',
+    '缺少统一专家品牌配置或提示词',
+  )
   for (const file of expertFiles)
     if (file !== avatarFile) scan(file, read(file))
   const plugin = JSON.parse(read(pluginFile).toString())
-  assert.equal(plugin.name, 'metaontic-creator')
+  assert.equal(plugin.name, definition.packageId)
   assert.equal(plugin.plugin, plugin.name)
   assert.equal(plugin.version, version)
   assert.match(plugin.version, expertVersionPattern)
   assert.equal(plugin.expertType, 'agent')
-  assert.equal(plugin.agentName, 'copywriter')
+  assert.equal(plugin.agentName, definition.id)
   assert.deepEqual(plugin.agents, ['./' + agentFile])
   assert.deepEqual(plugin.skills, skillPaths)
-  assert.equal(plugin.categoryId, '06-ContentCreative')
+  assert.equal(plugin.categoryId, definition.categoryId)
   for (const name of [plugin.displayName.zh, plugin.displayName.en])
     validateExpertNameLength(name)
   assert.equal(plugin.description, brand.pluginDescription)
@@ -145,12 +143,13 @@ export function validateExpert(
     skillSpecs.map((skill) => skill.name),
   )
   assert(
-    !match[2].includes(prompts.copywriterPrompt),
+    !match[2].includes(prompts[definition.prompt]),
     'Agent 不得塞入整套领域正文',
   )
   assert.match(match[2], /namespace|命名空间/)
   assert.match(match[2], /Schema/)
-  assert.match(match[2], /图片生成需要连接 MetaOntic AI/)
+  if (definition.capabilities.includes('image'))
+    assert.match(match[2], /图片生成需要连接 MetaOntic AI/)
   assert(
     match[2].includes(brand.roleIdentity),
     'Agent 身份与统一品牌配置不一致',
@@ -169,6 +168,10 @@ export function validateExpert(
   ])
     assert(!packagedText.includes(oldName), '专家包残留旧展示名称 ' + oldName)
   for (const spec of skillSpecs) {
+    assert(
+      typeof prompts[spec.prompt] === 'string' && prompts[spec.prompt],
+      '缺少公共技能提示词',
+    )
     const skill = readSkill(read, spec)
     assert(
       skill.includes(prompts[spec.prompt]),

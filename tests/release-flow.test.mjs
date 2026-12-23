@@ -11,7 +11,7 @@ import {
   rmSync,
   existsSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { nextVersion } from '../scripts/version/version-utils.mjs'
 import { draft } from '../scripts/release/git.mjs'
@@ -78,9 +78,24 @@ test.each(['full', 'mcp', 'dsh', 'npm', 'expert'])(
           'dir',
         )
       cpSync('scripts', path('scripts'), { recursive: true })
+      for (const file of [
+        'packages/prompts/experts.json',
+        'docs/mcp/tool-contract.json',
+      ]) {
+        mkdirSync(dirname(path(file)), { recursive: true })
+        cpSync(file, path(file))
+      }
+      cpSync('apps/workbuddy/connectors', path('apps/workbuddy/connectors'), {
+        recursive: true,
+      })
       put('package.json', '{"version":"1.0.98","private":true}')
       put('CHANGELOG.md', '# 更新日志\n')
-      put('pnpm-lock.yaml', 'importers: { .: {} }')
+      for (const module of ['apps/workbuddy', 'packages/prompts'])
+        put(module + '/package.json', '{"version":"1.0.98","private":true}')
+      put(
+        'pnpm-lock.yaml',
+        'importers: { .: {}, apps/workbuddy: {}, packages/prompts: {} }',
+      )
       put('node_modules/.pnpm/lock.yaml', read('pnpm-lock.yaml'))
       put('.gitignore', 'node_modules/\ndist/\nreleases/\n')
       put(

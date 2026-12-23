@@ -23,7 +23,7 @@
 - 模型服务地址仅由服务端 `MCP_MODEL_BASE_URL` 配置，默认 `https://ai.bileego.com/v1`；模型 API Key 按请求通过 `X-MetaOntic-API-Key` 提供，禁止全局共享或写入日志、异常和明文文件。
 - 测试须覆盖 SDK 生命周期、请求头、错误分类、有限重试、脱敏、并发凭证隔离、配置约束、鉴权拒绝、健康检查、异常响应、工具契约兼容，以及使用官方 MCP Python 客户端对真实 uvicorn 子进程完成 initialize、tools/list、tools/call。
 - 检查命令为 `uv run --locked pytest -v`、`uv run --locked ruff check .` 和 `uv run --locked ruff format --check .`。
-- 该目录不进入 `pnpm build`、`pnpm pack:all` 或四个正式发布产物，不递增根版本，不参与 npm 发布与镜像同步。
+- 该目录不进入 `pnpm build`、`pnpm pack:all` 或四类正式发布产物，不递增根版本，不参与 npm 发布与镜像同步。
 
 ## 安全
 
@@ -45,7 +45,7 @@ Python HTTP MCP 的 pytest 与 Ruff 结果和 TypeScript 的 `pnpm verify` 结�
 
 按[双端构建规范](build.md)划分脚本和输出目录。实现后须验证单端操作不改变另一端文件、产物可从源码重建、安装包无测试内容或敏感配置。只提交四个输出目录的 .gitkeep，不提交生成内容。
 
-`apps/mcp-http` 支持独立安装、启动、测试和构建，但不纳入现有 npm 发布流程，也不改变现有四个正式发布产物。
+`apps/mcp-http` 支持独立安装、启动、测试和构建，但不纳入现有 npm 发布流程，也不改变现有四类正式发布产物。
 
 ## 版本与打包
 
@@ -69,3 +69,5 @@ Python HTTP MCP 的 pytest 与 Ruff 结果和 TypeScript 的 `pnpm verify` 结�
 - 模型以 shared/src/constants/models.ts 为准。区分适配器限制、渠道证据和账户实测。新增型号先核实接口，再补参数映射、拒绝不支持参数、Mock 报文和输出文件回读测试。基础地址由 shared 提供。连接测试和请求走同一个凭证选择器，不得在初始化时保存明文。
 - 设置迁移按 schemaVersion 逐字段校验，存储单元版本单独管理。新增字段须补缺省值、旧数据、非法值、未来版本保护测试。产品发布版本、设置版本、工具契约版本、图片版本和文章版本分别演进。
 - Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、三个内置技能和 latest 启动参数。发布仍由原 release 命令独立控制。
+
+多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。

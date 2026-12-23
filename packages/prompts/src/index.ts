@@ -53,3 +53,24 @@ export const copywriterPrompt = [
 ]
   .map((part) => part.trim())
   .join('\n\n')
+
+// 注册表只保存跨端角色、提示词资源与能力声明；不导入宿主实现。
+import definitions from '../experts.json'
+import { copywriterBrand } from './copywriter-brand.js'
+export const expertDefinitions = definitions
+const resources = {
+  copywriterBrand,
+  copywriterPrompt,
+  articleWritingPrompt,
+  imageCreationPrompt,
+  articleIllustrationPrompt,
+}
+export function getExpertProfile(id: string) {
+  const definition = expertDefinitions.find((entry) => entry.id === id)
+  if (!definition) throw Error('未知专家: ' + id)
+  const brand = resources[definition.brand as keyof typeof resources]
+  const prompt = resources[definition.prompt as keyof typeof resources]
+  if (typeof brand !== 'object' || !brand || typeof prompt !== 'string')
+    throw Error('专家提示词或品牌未注册: ' + id)
+  return { definition, brand, prompt }
+}

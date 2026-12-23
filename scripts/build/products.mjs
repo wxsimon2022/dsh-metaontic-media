@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+export const root = resolve(import.meta.dirname, '../..')
+export const defaultExpertId = 'copywriter'
+export const defaultConnectorId = 'metaontic-ai'
+const idPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+const identifier = /^[A-Za-z][A-Za-z0-9]*$/
+const json = (file) => JSON.parse(readFileSync(file, 'utf8'))
+
+function index(rows, field, pattern) {
+  assert(Array.isArray(rows) && rows.length, '产品注册表不能为空')
+  const values = rows.map((row) => row[field])
+  for (const value of values) assert.match(value, pattern)
+  assert.equal(new Set(values).size, values.length, '重复标识 ' + field)
+  return new Map(rows.map((row) => [row[field], row]))
+}
+
+export function readProducts(base = root) {
+  const experts = json(join(base, 'packages/prompts/experts.json'))
+  const connectors = json(join(base, 'apps/workbuddy/connectors/registry.json'))
+  const expertMap = index(experts, 'id', idPattern)
+  const connectorMap = index(connectors, 'id', idPattern)
+  index(experts, 'packageId', idPattern)
+  assert(expertMap.has(defaultExpertId) && connectorMap.has(defaultConnectorId))
+  const tools = new Set(
+    json(join(base, 'docs/mcp/tool-contract.json')).tools.map(
+      (tool) => tool.name,
+    ),
+  )
+  for (const connector of connectors) {
+    // 当前只支持已验收的共享 stdio MCP；新增传输和供应商必须显式实现适配器。
+    assert.equal(connector.transport, 'stdio')
+    assert.equal(connector.npmPackage, 'metaontic-media-mcp')
+    const dir = join(base, 'apps/workbuddy/connectors', connector.id)
+    const meta = json(join(dir, 'connector-meta.json'))
+    const config = json(join(dir, 'mcp.json'))
+    assert.equal(meta.source, connector.id)
+    assert.deepEqual(Object.keys(config.mcpServers), [connector.id])
+  }
+  assert.equal(
+    expertMap.get(defaultExpertId).packageId,
+    'metaontic-creator',
+    '旧专家公开 ID 不得变更',
+  )
+  for (const expert of experts) {
+    assert(
+      !['index', 'client', 'icon', 'package', 'locale'].includes(expert.id),
+      'DSH 子入口名称冲突',
+    )
+    assert.notEqual(expert.packageId, 'dsh-metaontic-media', 'DSH 插件标识冲突')
+    assert.match(expert.brand, identifier)
+    assert.match(expert.prompt, identifier)
+    assert(typeof expert.categoryId === 'string' && expert.categoryId)
+    index(expert.skills, 'name', idPattern)
+    for (const skill of expert.skills) assert.match(skill.prompt, identifier)
+    for (const [field, allowed] of [
+      ['connectors', connectorMap],
+      ['requiredTools', tools],
+      ['capabilities', new Set(['article', 'image', 'video'])],
+    ]) {
+      const values = expert[field]
+      assert(
+        Array.isArray(values) &&
+          values.length &&
+          new Set(values).size === values.length,
+        '无效声明 ' + field,
+      )
+      for (const value of values)
+        assert(allowed.has(value), '未知 ' + field + ': ' + value)
+    }
+    // 当前 WorkBuddy 仅验证过单连接器依赖；多个专家可共用同一个连接器。
+    assert.equal(expert.connectors.length, 1)
+  }
+  return { experts: expertMap, connectors: connectorMap }
+}
+export const products = readProducts()
+export function expertDefinition(id = defaultExpertId, registry = products) {
+  assert(registry.experts.has(id), '未知 Expert: ' + id)
+  return registry.experts.get(id)
+}
+export function connectorDefinition(
+  id = defaultConnectorId,
+  registry = products,
+) {
+  assert(registry.connectors.has(id), '未知 Connector: ' + id)
+  return registry.connectors.get(id)
+}
+export const expertSource = (id = defaultExpertId) =>
+  join(root, 'apps/workbuddy/experts', expertDefinition(id).id)
+export const connectorSource = (id = defaultConnectorId) =>
+  join(root, 'apps/workbuddy/connectors', connectorDefinition(id).id)
+
+// 老产品保留历史目录；新增产品使用隔离目录，不改写历史归档。
+export const expertOutput = (id = defaultExpertId) =>
+  join(
+    root,
+    'dist/workbuddy',
+    id === defaultExpertId ? 'expert' : 'experts/' + expertDefinition(id).id,
+  )
+export const connectorOutput = (id = defaultConnectorId) =>
+  join(
+    root,
+    'dist/workbuddy',
+    id === defaultConnectorId
+      ? 'connector'
+      : 'connectors/' + connectorDefinition(id).id,
+  )
+export function productId(args, type) {
+  const flags = args.filter((arg) => arg !== '--')
+  assert(
+    flags.length <= 1 && flags.every((arg) => arg.startsWith('--id=')),
+    '仅接受 --id=<产品 ID>',
+  )
+  const id = flags[0]?.slice(5)
+  if (flags.length) assert(id, '--id 不能为空')
+  return (type === 'expert' ? expertDefinition(id) : connectorDefinition(id)).id
+}

@@ -11,7 +11,7 @@ import {
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
-import { parseTargets } from './targets.mjs'
+import { parseTargets, targetType } from './targets.mjs'
 
 export const manifestPath = join(releaseDir, 'release-manifest.json')
 const sha512 = (file) =>
@@ -58,15 +58,16 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
       const exists = existsSync(path)
       const relativePath = path.slice(releaseDir.length + 1)
       const record = prior?.artifacts?.[key]
-      const workbuddy = key === 'connector' || key === 'expert'
+      const type = targetType(key)
+      const workbuddy = type === 'connector' || type === 'expert'
       if (!exists) {
         // 正式 Connector 只能在 npm 发布后由 release:connector 生成，准备阶段先占位。
-        const pendingConnector = key === 'connector'
+        const pendingConnector = type === 'connector'
         return [
           key,
           {
             artifactName: path.split('/').at(-1),
-            artifactType: key,
+            artifactType: type,
             relativePath,
             fileSize: 0,
             sha512: null,
@@ -86,7 +87,7 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
         key,
         {
           artifactName: path.split('/').at(-1),
-          artifactType: key,
+          artifactType: type,
           relativePath,
           fileSize: statSync(path).size,
           sha256: createHash('sha256').update(readFileSync(path)).digest('hex'),
@@ -125,7 +126,11 @@ export function createManifest({ status = 'PACKED', prior = null } = {}) {
     version: projectVersion,
     projectVersion,
     // 正式 Connector 与 MCP 同版本锁定，发布后由 release:connector 补齐摘要。
-    mcpDependencyVersion: artifacts.connector ? projectVersion : null,
+    mcpDependencyVersion: Object.keys(artifacts).some(
+      (key) => targetType(key) === 'connector',
+    )
+      ? projectVersion
+      : null,
     gitCommit: prior?.gitCommit ?? currentCommit(),
     gitDirty: workingTreeDirty(),
     createdAt: prior?.createdAt ?? now,
@@ -179,7 +184,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     manifest.artifacts = Object.fromEntries(
       targets.map((k) => [k, manifest.artifacts[k]]),
     )
-    if (!targets.includes('connector')) manifest.mcpDependencyVersion = null
+    if (!targets.some((key) => targetType(key) === 'connector'))
+      manifest.mcpDependencyVersion = null
   }
   if (verified)
     for (const artifact of Object.values(manifest.artifacts))
