@@ -1,1 +1,5 @@
 pnpm-lock.yaml
+apps/mcp-http/.venv/
+apps/mcp-http/.pytest_cache/
+apps/mcp-http/.ruff_cache/
+apps/mcp-http/**/__pycache__/
