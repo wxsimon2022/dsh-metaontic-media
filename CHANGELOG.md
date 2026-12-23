@@ -1,5 +1,25 @@
 # 更新日志
 
+## v1.0.12
+
+### Added 新增
+
+### Changed 调整
+
+- Merge remote-tracking branch 'origin/master' (d478ef9)
+- Merge pull request #13 from wxsimon2022/fix/image-task-recovery (9f8595c)
+- test(image): allow packed cross-process recovery test startup budget (9590053)
+
+### Fixed 修复
+
+- fix(image): recover asynchronous image tasks without duplicate submissions (d11f2b1)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.11
 
 ### Added 新增
