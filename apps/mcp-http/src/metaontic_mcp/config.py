@@ -7,6 +7,9 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+
+from .sdk.models import DEFAULT_MODEL_BASE_URL
 
 ALLOWED_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 ALLOWED_AUTH_MODES = ("bearer", "none")
@@ -35,6 +38,7 @@ class Settings:
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
     path: str = DEFAULT_PATH
+    model_base_url: str = DEFAULT_MODEL_BASE_URL
     auth_mode: str = "bearer"
     auth_token: str | None = field(default=None, repr=False)
     environment: str = DEFAULT_ENVIRONMENT
@@ -82,6 +86,11 @@ class Settings:
         if not _ENVIRONMENT_RE.fullmatch(environment):
             raise SettingsError("MCP_ENV 只能包含 1-32 个 ASCII 字母、数字、下划线或连字符")
 
+        model_base_url = _validate_model_base_url(
+            (raw("MCP_MODEL_BASE_URL", DEFAULT_MODEL_BASE_URL) or "").strip(),
+            environment,
+        )
+
         auth_mode = (raw("MCP_AUTH_MODE", "bearer") or "").strip().lower()
         if auth_mode not in ALLOWED_AUTH_MODES:
             raise SettingsError("MCP_AUTH_MODE 必须是 bearer 或 none")
@@ -127,6 +136,7 @@ class Settings:
             host=host,
             port=port,
             path=path,
+            model_base_url=model_base_url,
             auth_mode=auth_mode,
             auth_token=auth_token,
             environment=environment,
@@ -146,6 +156,7 @@ class Settings:
             "host": self.host,
             "port": self.port,
             "path": self.path,
+            "model_base_url": self.model_base_url,
             "auth_mode": self.auth_mode,
             "environment": self.environment,
             "log_level": self.log_level,
@@ -202,3 +213,28 @@ def _validate_path(path: str) -> None:
         raise SettingsError("MCP_PATH 只能包含字母、数字、点、下划线、连字符和斜杠")
     if path in {"/healthz", "/readyz"}:
         raise SettingsError("MCP_PATH 不能占用 /healthz 或 /readyz")
+
+
+def _validate_model_base_url(value: str, environment: str) -> str:
+    if not value or any(
+        character.isspace() or ord(character) < 32 or ord(character) == 127 for character in value
+    ):
+        raise SettingsError("MCP_MODEL_BASE_URL 不能为空或包含空白、控制字符")
+    parsed = urlsplit(value)
+    if parsed.scheme not in {"https", "http"}:
+        raise SettingsError("MCP_MODEL_BASE_URL 必须使用 https")
+    if parsed.username or parsed.password:
+        raise SettingsError("MCP_MODEL_BASE_URL 不能包含用户名或密码")
+    if parsed.query or parsed.fragment:
+        raise SettingsError("MCP_MODEL_BASE_URL 不能包含查询参数或片段")
+    if not parsed.hostname:
+        raise SettingsError("MCP_MODEL_BASE_URL 缺少主机名")
+    if parsed.scheme == "http":
+        if environment not in LOCAL_ENVIRONMENTS:
+            raise SettingsError("MCP_MODEL_BASE_URL 仅在本地开发或测试环境允许 http")
+        if parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+            raise SettingsError("MCP_MODEL_BASE_URL 的 http 仅允许本机地址")
+    path = parsed.path.rstrip("/")
+    if ".." in path.split("/"):
+        raise SettingsError("MCP_MODEL_BASE_URL 路径不能包含 ..")
+    return urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))

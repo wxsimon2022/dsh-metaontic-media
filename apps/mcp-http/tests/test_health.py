@@ -33,6 +33,7 @@ async def test_health_and_ready_endpoints_are_public(settings: Settings) -> None
         assert payload["version"] == get_version()
         assert payload["transport"] == "streamable-http"
         assert payload["path"] == "/mcp"
+        assert payload["model_base_url"] == "https://ai.bileego.com/v1"
         assert payload["auth_mode"] == "bearer"
         assert payload["environment"] == "test"
         parsed = datetime.fromisoformat(payload["timestamp"].replace("Z", "+00:00"))

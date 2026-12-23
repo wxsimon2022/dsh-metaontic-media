@@ -15,6 +15,7 @@ from metaontic_mcp.config import (
     Settings,
     SettingsError,
 )
+from metaontic_mcp.sdk import DEFAULT_MODEL_BASE_URL
 
 TOKEN = "a" * MIN_AUTH_TOKEN_LENGTH
 
@@ -26,6 +27,7 @@ def test_default_values_with_token() -> None:
     assert settings.host == DEFAULT_HOST
     assert settings.port == DEFAULT_PORT
     assert settings.path == DEFAULT_PATH
+    assert settings.model_base_url == DEFAULT_MODEL_BASE_URL
     assert settings.auth_mode == "bearer"
     assert settings.auth_token == TOKEN
     assert settings.environment == "production"
@@ -69,6 +71,11 @@ def test_auth_none_requires_local_environment() -> None:
         ("MCP_STATELESS_HTTP", "maybe", "MCP_STATELESS_HTTP"),
         ("MCP_MAX_REQUEST_BODY_SIZE", "0", "MCP_MAX_REQUEST_BODY_SIZE"),
         ("MCP_ALLOWED_HOSTS", "localhost, bad host", "MCP_ALLOWED_HOSTS"),
+        ("MCP_MODEL_BASE_URL", "http://example.com/v1", "MCP_MODEL_BASE_URL"),
+        ("MCP_MODEL_BASE_URL", "https://user:pass@example.com/v1", "MCP_MODEL_BASE_URL"),
+        ("MCP_MODEL_BASE_URL", "https://example.com/v1?x=1", "MCP_MODEL_BASE_URL"),
+        ("MCP_MODEL_BASE_URL", "https://example.com/v1#fragment", "MCP_MODEL_BASE_URL"),
+        ("MCP_MODEL_BASE_URL", "https://example.com/v1/../v2", "MCP_MODEL_BASE_URL"),
     ],
 )
 def test_invalid_configuration_is_rejected(name: str, value: str, message: str) -> None:
@@ -92,8 +99,29 @@ def test_cli_overrides_and_public_summary() -> None:
     assert settings.log_level == "DEBUG"
     summary = settings.public_dict()
     assert "auth_token" not in summary
+    assert summary["model_base_url"] == DEFAULT_MODEL_BASE_URL
     assert TOKEN not in repr(settings)
     assert TOKEN not in repr(settings.public_dict())
+
+
+def test_model_base_url_allows_local_http_only_in_local_environments() -> None:
+    settings = Settings.from_env(
+        env={
+            "MCP_ENV": "test",
+            "MCP_AUTH_TOKEN": TOKEN,
+            "MCP_MODEL_BASE_URL": "http://127.0.0.1:18080/v1/",
+        }
+    )
+    assert settings.model_base_url == "http://127.0.0.1:18080/v1"
+
+    with pytest.raises(SettingsError, match="MCP_MODEL_BASE_URL"):
+        Settings.from_env(
+            env={
+                "MCP_ENV": "test",
+                "MCP_AUTH_TOKEN": TOKEN,
+                "MCP_MODEL_BASE_URL": "http://example.com/v1",
+            }
+        )
 
 
 def test_cli_check_and_version(

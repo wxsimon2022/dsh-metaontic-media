@@ -93,3 +93,17 @@ async def test_auth_rejection_log_does_not_leak_token(
     assert response.status_code == 401
     assert "auth rejected" in caplog.text
     assert secret not in caplog.text
+
+
+async def test_model_api_key_header_does_not_replace_mcp_access_token() -> None:
+    async def app(scope, receive, send):
+        await JSONResponse({"ok": True})(scope, receive, send)
+
+    wrapped = BearerAuthMiddleware(app, verifier=BearerTokenVerifier(TOKEN))
+    transport = httpx.ASGITransport(app=wrapped)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await client.get(
+            "/mcp",
+            headers={"X-MetaOntic-API-Key": "model-key-0123456789"},
+        )
+    assert response.status_code == 401

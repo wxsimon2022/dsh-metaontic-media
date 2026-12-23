@@ -19,6 +19,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from . import get_version
 from .auth import BearerAuthMiddleware, BearerTokenVerifier
 from .config import Settings
+from .context import ModelCredentialMiddleware
+from .sdk import MetaOnticClient
 from .tools import register_tools
 from .tools.system import utc_now
 
@@ -173,11 +175,13 @@ class ServiceLifecycleMiddleware:
         app: ASGIApp,
         state: ServiceState,
         settings: Settings,
+        client: MetaOnticClient | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self.app = app
         self.state = state
         self.settings = settings
+        self.client = client
         self.logger = logger or logging.getLogger(LOGGER_NAME)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -203,6 +207,8 @@ class ServiceLifecycleMiddleware:
             await self.app(scope, receive_with_lifecycle, send)
         finally:
             self.state.shutting_down = True
+            if self.client is not None:
+                await self.client.close()
             self.logger.info("server stopped")
 
 
@@ -220,6 +226,7 @@ def register_health_routes(mcp: FastMCP, settings: Settings, state: ServiceState
             "version": get_version(),
             "transport": "streamable-http",
             "path": settings.path,
+            "model_base_url": settings.model_base_url,
             "auth_mode": settings.auth_mode,
             "environment": settings.environment,
             "timestamp": utc_now(),
@@ -227,15 +234,21 @@ def register_health_routes(mcp: FastMCP, settings: Settings, state: ServiceState
         return JSONResponse(payload, status_code=200 if ready else 503)
 
 
-def create_mcp(settings: Settings | None = None, state: ServiceState | None = None) -> FastMCP:
+def create_mcp(
+    settings: Settings | None = None,
+    state: ServiceState | None = None,
+    client: MetaOnticClient | None = None,
+) -> FastMCP:
     settings = settings or Settings.from_env()
     state = state or ServiceState()
+    client = client or MetaOnticClient(base_url=settings.model_base_url)
     configure_logging(settings)
 
     mcp = FastMCP(
         name=settings.server_name,
         instructions=(
-            "MetaOntic Media HTTP MCP 基础服务。当前仅提供 system_ping 探活工具，"
+            "MetaOntic Media HTTP MCP 基础服务。提供 system_ping、"
+            "media_connection_test 和 media_model_list；当前不生成图片、文章或视频，"
             "不代理现有 TypeScript MCP 工具。"
         ),
         host=settings.host,
@@ -247,22 +260,33 @@ def create_mcp(settings: Settings | None = None, state: ServiceState | None = No
         log_level=settings.log_level,
         transport_security=transport_security_for(settings),
     )
-    register_tools(mcp, settings)
+    register_tools(mcp, settings, client)
     register_health_routes(mcp, settings, state)
     return mcp
 
 
-def create_app(settings: Settings | None = None, state: ServiceState | None = None) -> ASGIApp:
+def create_app(
+    settings: Settings | None = None,
+    state: ServiceState | None = None,
+    client: MetaOnticClient | None = None,
+) -> ASGIApp:
     """创建完整 ASGI 应用：鉴权、请求上下文与 Streamable HTTP MCP。"""
     settings = settings or Settings.from_env()
     state = state or ServiceState()
-    mcp = create_mcp(settings, state)
-    app: ASGIApp = ServiceLifecycleMiddleware(mcp.streamable_http_app(), state, settings)
+    client = client or MetaOnticClient(base_url=settings.model_base_url)
+    mcp = create_mcp(settings, state, client)
+    app: ASGIApp = ServiceLifecycleMiddleware(
+        mcp.streamable_http_app(),
+        state,
+        settings,
+        client=client,
+    )
     verifier = (
         BearerTokenVerifier(settings.auth_token)
         if settings.auth_mode == "bearer" and settings.auth_token
         else None
     )
+    app = ModelCredentialMiddleware(app)
     app = BearerAuthMiddleware(app, verifier=verifier, exempt_paths=PUBLIC_PATHS)
     app = RequestContextMiddleware(app)
     return app
