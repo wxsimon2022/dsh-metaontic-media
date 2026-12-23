@@ -14,25 +14,28 @@
 
 所有命令均从仓库根目录执行。下列发布入口支持 --dry-run（只读 status 和 verify 除外）。预览不会执行上传、写入版本、创建提交或标签，也不能替代联网预检。status 和 verify 是只读命令。
 
-| 命令                         | 行为                                                                                                        |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| pnpm release:status          | 列出当前及历史归档、摘要和进行中的步骤                                                                      |
-| pnpm release:check --offline | 检查 Node、pnpm、干净工作区、main/master 分支、版本、标签、目标归档、安装依赖与锁文件，再运行源码测试和构建 |
-| pnpm release:check           | 加查 origin 的目标标签（已配置时）、官方 npm 登录、两个包的 owner 权限及目标版本冲突                        |
-| pnpm release:prepare         | 在线预检，升级一次，生成日志草稿，测试，并只构建、打包、验证、封存 --targets 指定的模块。到此停止           |
-| pnpm release:build           | 无任务时按 --targets 打包当前版本。有任务时完成准备或复用封存归档                                           |
-| pnpm release:verify          | 复核本次目标归档的版本、文件大小与校验和。--remote 加查目标 npm 包                                          |
-| pnpm release:npm             | 核查归档和 Git，创建本地版本提交，发布 MCP，验收远程包与精确版本 npx，再发布和验证 DSH                      |
-| pnpm release:tag             | 两个包验收成功后创建本地标签并提示独立 Connector 打包和 Expert 交付路径                                     |
-| pnpm release:resume          | 沿用失败前的目标阶段继续。不会把仅准备任务扩展成发布                                                        |
-| pnpm release                 | 在一次任务中执行准备、版本提交、两个 npm 包的发布和验收、本地标签及人工交付提示                             |
+| 命令                                | 行为                                                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| pnpm release:status                 | 列出当前及历史归档、摘要和进行中的步骤                                                                      |
+| pnpm release:check --offline        | 检查 Node、pnpm、干净工作区、main/master 分支、版本、标签、目标归档、安装依赖与锁文件，再运行源码测试和构建 |
+| pnpm release:check                  | 加查 origin 的目标标签（已配置时）、官方 npm 登录、两个包的 owner 权限及目标版本冲突                        |
+| pnpm release:check --preflight-only | 只检查运行时、Git、版本、依赖/锁文件和相应远程权限，不运行测试构建；不能作为正式验收                        |
+| pnpm release:prepare                | 在线预检，升级一次，生成日志草稿，测试，并只构建、打包、验证、封存 --targets 指定的模块。到此停止           |
+| pnpm release:build                  | 无任务时按 --targets 打包当前版本。有任务时完成准备或复用封存归档                                           |
+| pnpm release:verify                 | 复核本次目标归档的版本、文件大小与校验和。--remote 加查目标 npm 包                                          |
+| pnpm release:npm                    | 核查归档和 Git，创建本地版本提交，发布 MCP，验收远程包与精确版本 npx，再发布和验证 DSH                      |
+| pnpm release:tag                    | 两个包验收成功后创建本地标签并提示独立 Connector 打包和 Expert 交付路径                                     |
+| pnpm release:resume                 | 沿用失败前的目标阶段继续。不会把仅准备任务扩展成发布                                                        |
+| pnpm release                        | 在一次任务中执行准备、版本提交、两个 npm 包的发布和验收、本地标签及人工交付提示                             |
 
 发版机先加载 nvm，使用 Node 22 与 pnpm 10.20.0。预检前执行 pnpm install --frozen-lockfile。预检严格比较 pnpm-lock.yaml 与已安装的 node_modules/.pnpm/lock.yaml。只有目标包含 MCP 或 DSH 时才要求对应公开包的 npm 登录、owner 权限和远程版本检查；只发 Expert 或 Connector 时不要求 npm 发布权限。执行准备时按新版本重新运行 verify:source，并只打包、验证 --targets 指定的模块。预检、准备和发布分段执行时不要同时运行其他打包任务。
 
 ## 发布前预览及完整准备
 
+常规发版直接执行明确目标的 `release:prepare` 即可，它会自行执行严格预检和新版本源码测试。无需先另跑一次完整 `release:check`；需要提前核对环境时使用 `--preflight-only`（可附 `--targets=expert` 等）。旧的完整 `release:check` 仍保留原检查，快速预检不能代替发版验收。组合目标由同一流水线先构建公共包一次，再并行打包和验收，失败仍按原步骤恢复。独立 Expert 仅构建 prompts 和专家资源，不重建运行时。
+
 ```sh
-pnpm release:check --offline
+pnpm release:check --offline --preflight-only --targets=expert
 pnpm release:prepare --targets=expert --dry-run
 pnpm release:prepare --targets=mcp,dsh --dry-run
 pnpm release:prepare --targets=all --dry-run
@@ -80,7 +83,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 ## npm 镜像
 
-国内镜像同步是独立外部操作。明确授权同步后设置 `MEDIA_MIRROR_APPROVED=true` 并执行 `pnpm release:mirror`。镜像授权与 npm 上传分开执行。脚本使用 npmmirror 官方同步入口，持久记录 task ID，轮询实际版本清单与 tgz，检查 `versions[version]`、`time[version]`、`dist.integrity`、适用的 latest 标签和 tgz SHA-512。同步请求成功不等于镜像就绪。超时保留 npm 官方发布状态，重试 `release:mirror` 先复用已有 task ID，不重新发布 npm。
+国内镜像同步是独立外部操作。明确授权同步后设置 `MEDIA_MIRROR_APPROVED=true` 并执行 `pnpm release:mirror`。镜像授权与 npm 上传分开执行。脚本使用 npmmirror 官方同步入口，持久记录 task ID，轮询实际版本清单与 tgz，检查 `versions[version]`、`time[version]`、`dist.integrity`、适用的 latest 标签和 tgz SHA-512。同步请求成功不等于镜像就绪。镜像是单独授权的后置操作，多个已发布目标在同一进程并行轮询，使用发布锁和串行清单写入，某个失败仍保存另一个目标的状态。超时保留 npm 官方发布状态，重试 `release:mirror` 先复用已有 task ID，不重新发布 npm。
 
 ## WorkBuddy 提审顺序
 

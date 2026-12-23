@@ -129,3 +129,7 @@ DSH 公共 Agent 和 WorkBuddy Expert 的 image-creation、article-illustration 
 ## DSH 付费图片工具审批
 
 DSH 适配层监听宿主 `tools/pre-execute`，对 `image_generate`、默认 `image_edit` 和 `image_task_submit`（`preview` 与 `final` 分别提示）在放行前返回 `ask`，由宿主 `ctx.approval` 与 `dsh-client-ui-approval` 弹出确认卡片；用户拒绝时工具不执行并返回 `APPROVAL_REJECTED`。`image_edit` 的本地 `resize`、`compress` 以及查询、排版、历史、交付等免费工具不弹窗。审批策略为 `ask` 时弹窗，`never` 时宿主按策略拒绝；无 Agent 的编程调用不触发弹窗。付费操作判定放在 `packages/tools`，DSH 仅负责宿主文案与事件接入；WorkBuddy/MCP 工具契约、Schema 和版本不变。自动化验证覆盖操作分类与监听行为，真实 DSH 客户端弹窗仍待实测。
+
+## 发版流水线性能整改
+
+完整验收仍执行版本、类型、Lint、格式、AST 边界、所有单元/契约/兼容性、全量构建、四产物验收及集成测试。优化只改变编排：一次公共构建、独立目标并行、失败等待全部子任务退出、通过后串行写清单。独立 Expert/补丁仅重建提示词和专家资源；离线 Connector 与正式 Connector 的精确 npm 锁定、远程摘要及协议检查边界不变。组合目标、失败恢复、镜像独立状态和 CI 触发策略增加回归测试。MCP/DSH 的发布授权、版本进位和 next → 精确验证 → latest 顺序保持原样。同步最新主分支的 DSH 审批监听模拟宿主，解包集成测试核对付费操作返回 ask、宿主拒绝保留、免费压缩放行。未改变工具、业务、真实宿主协议或 Python HTTP MCP。

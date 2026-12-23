@@ -137,11 +137,15 @@ case "$1" in
  pack:workbuddy:expert)
  echo "$1" >> releases/calls
  node mock-build.mjs "$1" ;;
- pack:mcp|pack:dsh|pack:all)
+ pack:mcp|pack:dsh|pack:all|pack:targets)
  echo build >> releases/calls
- node mock-build.mjs "$1" ;;
+ node mock-build.mjs "$1" "\${2:-}" ;;
  verify:workbuddy:connector|verify:workbuddy:expert|verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
  verify:artifacts) node scripts/release/manifest.mjs --verified ;;
+ verify:targets)
+ echo "$1 $2" >> releases/calls
+ if [ -f releases/fail-verify ]; then echo 'mock verification failed' >&2; exit 1; fi
+ node scripts/release/manifest.mjs --verified "$2" ;;
  *) exit 4 ;;
 esac`,
       )
@@ -154,6 +158,7 @@ esac`,
  for(const [key,file] of Object.entries(artifactPaths)){
  const action=process.argv[2]
  const selected=action==='pack:all'||action==='pack:'+key||
+ (action==='pack:targets'&&process.argv[3].slice('--targets='.length).split(',').includes(key))||
  (key==='expert'&&action==='pack:workbuddy:expert')||
  (key==='connector'&&action==='pack:workbuddy:connector:local')
  if(!selected)continue
@@ -176,6 +181,10 @@ esac`,
       call('git', 'commit', '-qm', 'feat: fixture')
       const dir = 'releases/1.0.99/'
       expect(JSON.parse(cli('all', '--dry-run')).targetVersion).toBe('1.0.99')
+      expect(existsSync(path(dir))).toBe(false)
+      expect(
+        cli('check', '--offline', '--preflight-only', '--targets=expert'),
+      ).toContain('尚未完成源码测试和构建')
       expect(existsSync(path(dir))).toBe(false)
       if (target === 'expert') {
         expect(
@@ -220,7 +229,24 @@ esac`,
         expect(JSON.parse(cli(target, '--dry-run')).targets).toEqual(keys)
         mkdirSync(path('releases'), { recursive: true })
         put('releases/resume', 'ok')
-        expect(() => cli(target)).toThrow(/核准/)
+        if (target === 'npm') {
+          put('releases/fail-verify', 'yes')
+          expect(() => cli(target)).toThrow()
+          const interrupted = JSON.parse(read(dir + 'release-status.json'))
+          expect(interrupted.steps.build).toBe('success')
+          expect(interrupted.steps.verify).toBe('failed')
+          expect(existsSync(path(dir + 'manifest.json'))).toBe(false)
+          rmSync(path('releases/fail-verify'))
+          expect(() => cli('resume')).toThrow(/核准/)
+          expect(
+            read('releases/calls')
+              .trim()
+              .split('\n')
+              .filter((line) => line === 'build'),
+          ).toHaveLength(1)
+        } else {
+          expect(() => cli(target)).toThrow(/核准/)
+        }
         const manifest = JSON.parse(read(dir + 'manifest.json'))
         expect(Object.keys(manifest.artifacts)).toEqual(keys)
         expect(manifest.mcpDependencyVersion).toBeNull()

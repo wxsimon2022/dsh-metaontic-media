@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { releaseDir } from './paths.mjs'
-import { read } from './journal.mjs'
+import { read, locked } from './journal.mjs'
 import { validate } from './archive.mjs'
 import { guard } from './git.mjs'
 import assert from 'node:assert/strict'
@@ -22,17 +22,19 @@ assert(manifest, '缺少 release-manifest.json，请先执行 release:prepare')
 assert.equal(manifest.version, projectVersion)
 
 const registry = 'https://registry.npmjs.org/'
+const mirrorNames = (doc) =>
+  ['mcp', 'dsh'].filter(
+    (k) =>
+      doc.artifacts[k]?.stableVersion === projectVersion ||
+      (!doc.artifacts[k]?.promotedAt &&
+        doc.releaseStatus === 'NPM_VERIFIED' &&
+        doc.artifacts[k]?.publishStatus === 'published'),
+  )
 const names =
   kind === 'npm'
     ? ['mcp', 'dsh']
     : kind === 'mirror'
-      ? ['mcp', 'dsh'].filter(
-          (k) =>
-            manifest.artifacts[k]?.stableVersion === projectVersion ||
-            (!manifest.artifacts[k]?.promotedAt &&
-              manifest.releaseStatus === 'NPM_VERIFIED' &&
-              manifest.artifacts[k]?.publishStatus === 'published'),
-        )
+      ? mirrorNames(manifest)
       : [kind]
 const packages = {
   mcp: 'metaontic-media-mcp',
@@ -188,6 +190,7 @@ async function syncMirror(name) {
     }
     if (await mirrorReady(name)) {
       record.mirrorStatus = 'integrity-verified'
+      record.errorMessage = null
       record.mirrorCheckedAt = new Date().toISOString()
       writeReleaseManifest(manifest)
       console.log(
@@ -240,28 +243,35 @@ if (kind === 'mirror') {
     'true',
     '镜像同步需要 MEDIA_MIRROR_APPROVED=true 的明确授权',
   )
-  const errors = []
-  for (const name of names) {
-    try {
-      await syncMirror(name)
-    } catch (error) {
-      errors.push(`${name}: ${error.message}`)
+  await locked(false, async () => {
+    const latest = readReleaseManifest()
+    assert.equal(latest?.version, projectVersion)
+    assert.deepEqual(mirrorNames(latest), names, '镜像目标已变化，请重新执行')
+    Object.assign(manifest, latest)
+    // 两个镜像任务独立轮询，同一进程同步更新共享清单；发布锁避免其他进程覆盖状态。
+    // 必须等待所有任务完成，即使一个失败也保留另一个的验收结果和 task ID。
+    const results = await Promise.allSettled(names.map(syncMirror))
+    const errors = results.flatMap((result, index) =>
+      result.status === 'rejected'
+        ? [`${names[index]}: ${result.reason.message}`]
+        : [],
+    )
+    if (errors.length) throw new Error('镜像仍未全部就绪：' + errors.join('; '))
+    if (
+      names.every(
+        (name) =>
+          manifest.artifacts[name].mirrorStatus === 'integrity-verified',
+      )
+    ) {
+      manifest.releaseStatus = 'NPM_AND_MIRRORS_VERIFIED'
+      writeReleaseManifest(manifest)
+      const taskFile = new URL(
+        '../../releases/.release-in-progress.json',
+        import.meta.url,
+      )
+      if (existsSync(taskFile)) rmSync(taskFile)
     }
-  }
-  if (errors.length) throw new Error('镜像仍未全部就绪：' + errors.join('; '))
-  if (
-    names.every(
-      (name) => manifest.artifacts[name].mirrorStatus === 'integrity-verified',
-    )
-  ) {
-    manifest.releaseStatus = 'NPM_AND_MIRRORS_VERIFIED'
-    writeReleaseManifest(manifest)
-    const taskFile = new URL(
-      '../../releases/.release-in-progress.json',
-      import.meta.url,
-    )
-    if (existsSync(taskFile)) rmSync(taskFile)
-  }
+  })
   process.exit(0)
 }
 
