@@ -206,6 +206,9 @@ esac`,
         expect(JSON.parse(read(dir + 'release-status.json')).complete).toBe(
           true,
         )
+        expect(JSON.parse(read(dir + 'release-status.json')).steps.commit).toBe(
+          'skipped',
+        )
         expect(
           JSON.parse(cli('prepare', '--dry-run', '--targets=expert')),
         ).toMatchObject({ resumeAvailable: false, targetVersion: '1.1.0' })

@@ -237,6 +237,8 @@ export async function release(command, args) {
         task.command = command
         task.targets = selectedTargets
         task.artifactTargets = selectedArtifacts
+        if (!selectedTargets.some((key) => key === 'mcp' || key === 'dsh'))
+          task.steps.commit = 'skipped'
         for (const k of ['mcp', 'dsh'])
           if (!selectedTargets.includes(k))
             task.steps[k] = task.steps[k + 'Verify'] = 'skipped'
