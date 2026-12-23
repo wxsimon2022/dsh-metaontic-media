@@ -45,6 +45,7 @@ for (const spec of skillSpecs)
       .replace('{{VERSION}}', version)
       .replace('{{PROMPT}}', () => prompts[spec.prompt]),
   )
+const skill = (name) => files[`skills/${name}/SKILL.md`].toString()
 
 function check(changes = {}) {
   const input = { ...files, ...changes }
@@ -135,6 +136,55 @@ test('Expert 归档清单只包含 Agent、三个 Skill 与静态资源', () => 
       /mcp\.mjs|node_modules|image-generate\.mjs/.test(path),
     ),
   ).toBe(false)
+})
+test('WorkBuddy 图片交付使用 present_files 和当前工作区文件，不把 image 块当成已显示', () => {
+  for (const text of [agent, skill('image-creation')]) {
+    for (const term of [
+      'present_files',
+      'MCP 返回的 image 内容块只进入模型上下文',
+      '不等于用户界面',
+      'outputs/',
+      '当前会话工作区',
+      '~/.metaontic-media',
+      '无法展示预览',
+      '停止要求用户确认构图',
+      'taskId',
+      'UUID',
+      '内部存储目录',
+    ])
+      expect(text).toContain(term)
+  }
+  expect(agent).toContain('未获明确授权不得提交 final')
+  expect(skill('image-creation')).toContain('未获明确授权不得提交 final')
+  expect(skill('image-creation')).toContain(
+    '重复查询已完成任务时重新交付已有图片',
+  )
+  expect(agent).not.toContain('提供真实文件名及相对路径')
+  expect(agent).not.toContain('只说明真实相对路径及限制')
+  for (const text of [
+    agent,
+    skill('image-creation'),
+    skill('article-illustration'),
+  ])
+    expect(text).not.toMatch(
+      /提供真实文件名及相对路径|必须明确提供实际返回的文件名和相对 localPath|展示实际预览图片和文件入口/,
+    )
+})
+test('WorkBuddy 图文交付使用 present_files 交付工作区 HTML 或图片', () => {
+  const text = skill('article-illustration')
+  for (const term of [
+    'present_files',
+    'article-preview.html',
+    'standaloneHtmlPath',
+    'outputs/',
+    '当前会话工作区',
+    '~/.metaontic-media',
+    'MCP 返回的 image 内容块只进入模型上下文',
+    '无法展示预览',
+    '停止要求用户确认构图',
+    '未获明确授权不得提交 final',
+  ])
+    expect(text).toContain(term)
 })
 test.each([
   { author: {} },

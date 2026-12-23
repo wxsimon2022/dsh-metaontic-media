@@ -12,6 +12,13 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { ImageGenerateResult } from '@metaontic/media-contracts'
 
+type ContentBlock = {
+  type: string
+  data?: string
+  mimeType?: string
+  attachment?: unknown
+}
+
 const fixture = readFileSync(
   'apps/workbuddy/experts/copywriter/assets/expert.png',
 )
@@ -92,9 +99,11 @@ test.each(['dsh', 'workbuddy'] as const)(
           call: async (name: string, args: unknown) => {
             const tool = app.adapter.list().find((x) => x.name === name)!
             const value = await tool.execute(args)
+            const rendered = tool.output.render(args, value)
             return {
               value,
-              types: tool.output.render(args, value).map((x) => x.type),
+              types: rendered.map((x) => x.type),
+              content: Array.from(rendered) as ContentBlock[],
             }
           },
         }
@@ -111,18 +120,19 @@ test.each(['dsh', 'workbuddy'] as const)(
           return {
             value: r.structuredContent,
             types: r.content.map((x) => x.type),
+            content: Array.from(r.content) as ContentBlock[],
           }
         },
       }
     }
     let app = await build()
     async function call<T>(name: string, args: unknown) {
-      const { value, types } = await app.call(name, args)
+      const { value, types, content } = await app.call(name, args)
       expect(value.success).toBe(true)
       if (!value.success) throw Error(value.error.code)
       expect(JSON.stringify(value)).not.toMatch(/provider-|account|Bearer/)
       expect(JSON.stringify(value)).not.toContain(key)
-      return { data: value.data as T, types }
+      return { data: value.data as T, types, content }
     }
     type Task = {
       taskId: string
@@ -162,11 +172,40 @@ test.each(['dsh', 'workbuddy'] as const)(
         original: native,
       })
       expect(preview.types).toEqual(['text', 'image'])
+      const previewBlock = preview.content.find((item) => item.type === 'image')
+      if (!previewBlock) throw Error('异步任务未返回图片内容块')
+      if (platform === 'workbuddy') {
+        expect(previewBlock.mimeType).toBe('image/png')
+        const bytes = Buffer.from(previewBlock.data ?? '', 'base64')
+        expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+        expect(bytes.readUInt32BE(16)).toBe(768)
+        expect(bytes.readUInt32BE(20)).toBe(wide ? 329 : 768)
+        expect(
+          bytes.equals(
+            await readFile(join(root, preview.data.images[0].localPath)),
+          ),
+        ).toBe(true)
+      } else {
+        expect(previewBlock.attachment).toEqual({
+          attachmentId: preview.data.images[0].versionId,
+        })
+      }
       expect(requests).toHaveLength(1)
       const getCalls = fetchMock.mock.calls.length
-      expect((await call<Task>(get, { taskId })).data.images[0].versionId).toBe(
+      const repeated = await call<Task>(get, { taskId })
+      expect(repeated.data.images[0].versionId).toBe(
         preview.data.images[0].versionId,
       )
+      const repeatedBlock = repeated.content.find(
+        (item) => item.type === 'image',
+      )
+      if (!repeatedBlock) throw Error('重复查询未重新交付图片内容块')
+      if (platform === 'workbuddy')
+        expect(
+          Buffer.from(repeatedBlock.data ?? '', 'base64').equals(
+            Buffer.from(previewBlock.data ?? '', 'base64'),
+          ),
+        ).toBe(true)
       expect(fetchMock).toHaveBeenCalledTimes(getCalls)
       const final = {
         stage: 'final',
@@ -212,6 +251,26 @@ test.each(['dsh', 'workbuddy'] as const)(
         ],
       })
       expect(hd.types).toEqual(['text', 'image'])
+      const hdBlock = hd.content.find((item) => item.type === 'image')
+      if (!hdBlock) throw Error('高清任务未返回图片内容块')
+      if (platform === 'workbuddy') {
+        expect(hdBlock.mimeType).toBe('image/png')
+        const bytes = Buffer.from(hdBlock.data ?? '', 'base64')
+        expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+        const [width, height] = (wide ? '2520x1080' : '2048x2048')
+          .split('x')
+          .map(Number)
+        expect(bytes.readUInt32BE(16)).toBe(width)
+        expect(bytes.readUInt32BE(20)).toBe(height)
+        expect(
+          bytes.equals(await readFile(join(root, hd.data.images[0].localPath))),
+        ).toBe(true)
+      } else {
+        expect(hdBlock.attachment).toEqual({
+          attachmentId: hd.data.images[0].versionId,
+        })
+      }
+      expect(JSON.stringify(hd.data)).not.toContain('data:image')
       expect(requests).toHaveLength(2)
       expect((await call<Task>(submit, final)).data.taskId).toBe(
         high.data.taskId,

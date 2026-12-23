@@ -41,11 +41,12 @@ test('npm latest 仅解析一次，后续固定精确版本，独立于 Connecto
     })
     const read = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))
     expect(read('connector-meta.json').version).toBe('2.0.1')
-    expect(read('mcp.json').mcpServers['metaontic-ai'].args).toEqual([
-      '-y',
-      'metaontic-media-mcp@1.2.3',
-    ])
-    expect(read('mcp.json').mcpServers['metaontic-ai'].env).toEqual({
+    const server = read('mcp.json').mcpServers['metaontic-ai']
+    expect(server.command).toBe('npx')
+    expect(server.args).toEqual(['-y', 'metaontic-media-mcp@1.2.3'])
+    expect(server.args.join(' ')).not.toMatch(/@(?:latest|next)\b|[\^~*]/)
+    expect(server.args).not.toContain('--prefer-online')
+    expect(server.env).toEqual({
       METAONTIC_API_KEY: '${METAONTIC_API_KEY}',
     })
   } finally {

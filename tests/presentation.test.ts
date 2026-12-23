@@ -6,6 +6,7 @@ import {
 } from '@metaontic/media-tools'
 import { memoryStorage } from '../apps/dsh/src/adapters/storage-adapter'
 import { toolAdapter } from '../apps/dsh/src/adapters/tools'
+import { toolAdapter as workbuddyAdapter } from '../apps/workbuddy/src/adapters/tools'
 import { imageGenerateTool } from '@metaontic/media-tools'
 
 const image = (id: string) => ({
@@ -207,4 +208,59 @@ test('整篇文章按正文顺序返回真实图片，失败插槽不会导致�
     '结尾',
   ])
   expect(JSON.stringify(mcp.structuredContent)).not.toContain('data:image')
+})
+
+test('真实 PNG 在 MCP 与 WorkBuddy 适配器中保留有效图片内容块，DSH 附件不回归', async () => {
+  const { readFileSync } = await import('node:fs')
+  const png = readFileSync(
+    'apps/workbuddy/experts/copywriter/assets/expert.png',
+  )
+  const store = memoryStorage()
+  const real = {
+    ...image('real'),
+    width: 512,
+    height: 512,
+    fileSize: png.length,
+    bytes: png.length,
+    path: 'images/real.png',
+    localPath: 'images/real.png',
+  }
+  await store.write(real.path, png)
+  const result = { success: true as const, data: { images: [real] } }
+  const mcp = await mcpResult(result, store)
+  expect(mcp.content.map((item) => item.type)).toEqual(['text', 'image'])
+  const block = mcp.content[1]
+  if (block.type !== 'image') throw Error('缺少图片内容块')
+  expect(block.mimeType).toBe('image/png')
+  const decoded = Buffer.from(block.data, 'base64')
+  expect(decoded.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+  expect(decoded.equals(png)).toBe(true)
+  expect(decoded.readUInt32BE(16)).toBe(512)
+  expect(decoded.readUInt32BE(20)).toBe(512)
+  expect(JSON.stringify(mcp.structuredContent)).not.toContain('data:image')
+
+  const registry = {
+    list: () => [imageGenerateTool],
+    execute: async () => result,
+  } as unknown as ToolRegistry
+  const workbuddy = workbuddyAdapter(registry, store)
+  const reply = await workbuddy.call('image_generate', {})
+  expect(reply.content.map((item) => item.type)).toEqual(['text', 'image'])
+  const adapterBlock = reply.content[1]
+  if (adapterBlock.type !== 'image')
+    throw Error('WorkBuddy 适配器丢失图片内容块')
+  expect(adapterBlock.mimeType).toBe('image/png')
+  expect(Buffer.from(adapterBlock.data, 'base64').equals(png)).toBe(true)
+
+  const dsh = toolAdapter(registry, store, {
+    saveImage: async ({ name, data }) => {
+      expect(Buffer.from(data).equals(png)).toBe(true)
+      return { attachmentId: name }
+    },
+  }).list()[0]!
+  const value = await dsh.execute({})
+  expect(dsh.output.render({}, value).map((item) => item.type)).toEqual([
+    'text',
+    'image',
+  ])
 })
