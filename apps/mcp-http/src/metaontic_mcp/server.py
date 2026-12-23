@@ -5,8 +5,6 @@ from __future__ import annotations
 import logging
 import re
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from uuid import uuid4
@@ -50,7 +48,7 @@ def configure_logging(settings: Settings) -> None:
     formatter = logging.Formatter(_LOG_FORMAT)
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(formatter)
-    setattr(stream_handler, "_metaontic_mcp_handler", True)
+    stream_handler._metaontic_mcp_handler = True
     root.addHandler(stream_handler)
     if settings.log_file is not None:
         settings.log_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -61,7 +59,7 @@ def configure_logging(settings: Settings) -> None:
             encoding="utf-8",
         )
         file_handler.setFormatter(formatter)
-        setattr(file_handler, "_metaontic_mcp_handler", True)
+        file_handler._metaontic_mcp_handler = True
         root.addHandler(file_handler)
 
 
@@ -166,6 +164,47 @@ class RequestContextMiddleware:
             )
 
 
+class ServiceLifecycleMiddleware:
+    """在 ASGI 进程生命周期内维护就绪状态，避免把无状态会话结束当成服务关闭。"""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        state: ServiceState,
+        settings: Settings,
+        logger: logging.Logger | None = None,
+    ) -> None:
+        self.app = app
+        self.state = state
+        self.settings = settings
+        self.logger = logger or logging.getLogger(LOGGER_NAME)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "lifespan":
+            await self.app(scope, receive, send)
+            return
+
+        self.state.shutting_down = False
+        self.logger.info(
+            "server started server_name=%s transport=streamable-http path=%s auth_mode=%s",
+            self.settings.server_name,
+            self.settings.path,
+            self.settings.auth_mode,
+        )
+
+        async def receive_with_lifecycle() -> Message:
+            message = await receive()
+            if message["type"] == "lifespan.shutdown":
+                self.state.shutting_down = True
+            return message
+
+        try:
+            await self.app(scope, receive_with_lifecycle, send)
+        finally:
+            self.state.shutting_down = True
+            self.logger.info("server stopped")
+
+
 def register_health_routes(mcp: FastMCP, settings: Settings, state: ServiceState) -> None:
     @mcp.custom_route("/healthz", methods=["GET"], name="healthz")
     async def healthz(_request: Request) -> JSONResponse:
@@ -192,21 +231,6 @@ def create_mcp(settings: Settings | None = None, state: ServiceState | None = No
     state = state or ServiceState()
     configure_logging(settings)
 
-    @asynccontextmanager
-    async def lifespan(_mcp: FastMCP) -> AsyncIterator[None]:
-        state.shutting_down = False
-        logging.getLogger(LOGGER_NAME).info(
-            "server started server_name=%s transport=streamable-http path=%s auth_mode=%s",
-            settings.server_name,
-            settings.path,
-            settings.auth_mode,
-        )
-        try:
-            yield
-        finally:
-            state.shutting_down = True
-            logging.getLogger(LOGGER_NAME).info("server stopped")
-
     mcp = FastMCP(
         name=settings.server_name,
         instructions=(
@@ -221,7 +245,6 @@ def create_mcp(settings: Settings | None = None, state: ServiceState | None = No
         max_request_body_size=settings.max_request_body_size,
         log_level=settings.log_level,
         transport_security=transport_security_for(settings),
-        lifespan=lifespan,
     )
     register_tools(mcp, settings)
     register_health_routes(mcp, settings, state)
@@ -233,7 +256,7 @@ def create_app(settings: Settings | None = None, state: ServiceState | None = No
     settings = settings or Settings.from_env()
     state = state or ServiceState()
     mcp = create_mcp(settings, state)
-    app: ASGIApp = mcp.streamable_http_app()
+    app: ASGIApp = ServiceLifecycleMiddleware(mcp.streamable_http_app(), state, settings)
     verifier = (
         BearerTokenVerifier(settings.auth_token)
         if settings.auth_mode == "bearer" and settings.auth_token

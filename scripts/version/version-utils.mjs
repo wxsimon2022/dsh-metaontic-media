@@ -61,6 +61,8 @@ export function workspace(root) {
     for (const dir of dirs) {
       if (dir.name.startsWith('.') || dir.name === 'node_modules') continue
       if (dir.isSymbolicLink()) throw Error('拒绝符号链接 ' + dir.name)
+      // apps/mcp-http 使用独立 uv 管理和自身版本，不参与 TypeScript 统一版本。
+      if (group === 'apps' && dir.name === 'mcp-http') continue
       if (dir.isDirectory())
         manifests.push(readManifest(join(base, dir.name, 'package.json')))
     }

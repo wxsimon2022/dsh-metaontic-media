@@ -25,4 +25,5 @@
 | packages/contracts | @metaontic/media-contracts |
 | packages/shared    | @metaontic/media-shared    |
 | apps/dsh           | dsh-metaontic-media        |
+| apps/mcp-http      | metaontic-mcp-http         |
 | apps/workbuddy     | @metaontic/media-workbuddy |

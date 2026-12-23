@@ -1,1 +1,5 @@
-packages: ['packages/*', 'apps/*']
+packages:
+  - 'packages/*'
+  - 'apps/dsh'
+  - 'apps/mcp'
+  - 'apps/workbuddy'

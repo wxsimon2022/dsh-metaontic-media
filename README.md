@@ -28,6 +28,11 @@
 - [DeepSeek Harness](apps/dsh/README.md)：原生创作助手。
 - [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家与 MetaOntic AI Connector。
 - [通用 MCP](apps/mcp/README.md)：为兼容 MCP 的智能助手提供媒体能力。
+- [独立 HTTP MCP（Python）](apps/mcp-http/README.md)：基于 Streamable HTTP 的独立基础服务，当前仅提供 `system_ping` 探活。
+
+## 技术架构
+
+仓库采用 TypeScript + Python 混合架构。DSH、stdio MCP、WorkBuddy 及公共模块继续使用 TypeScript strict、ESM 和 pnpm workspace；`apps/mcp-http` 使用 Python、官方 FastMCP 和独立 `uv` 依赖管理，不纳入 pnpm workspace，不影响现有构建、测试和发布流程。HTTP MCP 当前不代理现有 22 个媒体工具，也不接入媒体业务。
 
 ## 使用边界
 
@@ -35,4 +40,4 @@
 
 视频和独立音频创作尚未开放。仓库能力与已安装版本可能不同，请以实际可用功能为准。请勿公开 API Key，发布前核对事实和素材使用权。
 
-接入与维护资料见 [MCP 文档](docs/mcp/README.md)、[发布手册](docs/release.md)。
+接入与维护资料见 [MCP 文档](docs/mcp/README.md)、[HTTP MCP 开发说明](apps/mcp-http/DEVELOPMENT.md)、[发布手册](docs/release.md)。

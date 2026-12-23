@@ -4,7 +4,7 @@
 
 ## 目标依赖关系
 
-箭头表示允许的直接内部依赖。三个应用各自可引用全部公共模块。图中为简洁起见合并显示三个应用。
+箭头表示允许的直接内部依赖。三个 TypeScript 应用各自可引用全部公共模块，图中为简洁起见合并显示。独立 Python HTTP MCP 不依赖公共 TypeScript 模块，不在本图中。
 
 ```mermaid
 flowchart TD
@@ -40,6 +40,8 @@ flowchart TD
 
 现有清单无循环、应用互引或公共包反向依赖。
 
+`apps/mcp-http` 使用 Python 与独立 `uv.lock` 维护，不参与上表的 TypeScript 依赖统计。
+
 ## 依赖注入和复用
 
 每个平台在自己的 src/bootstrap 组装依赖。contracts 定义能力接口，apps 将 sdk 客户端及平台配置、存储、日志适配器注入 core。需要提示词时，由 apps 读取 prompts 并注入符合协议的提供器。core 只处理业务规则与流程，不导入具体客户端和提示词资源。
@@ -58,13 +60,17 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 `apps/mcp` 是面向 stdio MCP 客户端的通用入口，仅初始化 MCP Server、转换参数与结果、注册公共工具、读取环境变量、注入本地存储适配器并管理进程生命周期。它以 `mcp` 作为 Runtime 平台标识，不冒用 WorkBuddy/DSH 名称，不加载专家身份或公共创作提示词，不依赖其他 apps 的源码或产物。密钥通过 `METAONTIC_API_KEY` 注入；`METAONTIC_OUTPUT_DIR` 可选且必须是绝对路径。工具能力、参数和业务来自 `packages/tools`、`core`、`sdk` 与 `shared`。客户端文档见 [MCP 接入说明](mcp/README.md)，具体客户端兼容性须以逐项实测为准。
 
+## 独立 Python HTTP MCP 服务
+
+`apps/mcp-http` 是独立的 Python 应用，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP。当前仅注册 `system_ping` 探活工具，不代理 `apps/mcp` 的 22 个工具，不接入媒体业务、WorkBuddy Expert/Connector 或 DSH，不依赖公共 TypeScript 模块。依赖由独立 `uv.lock` 管理，不纳入 pnpm workspace，不参与四个正式发布产物或根版本同步。服务提供 Bearer Token 鉴权、`/healthz`、`/readyz`、统一日志和异常处理；开发说明见 [HTTP MCP 开发说明](../apps/mcp-http/DEVELOPMENT.md)。
+
 ## 平台交付边界
 
-DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四个正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，详见[构建规范](build.md)与[发布手册](release.md)。
+DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四个正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。`apps/mcp-http` 是独立 Python 服务，不属于这四个发布产物。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，详见[构建规范](build.md)与[发布手册](release.md)。
 
 ## 当前运行时
 
-三个应用入口 将平台配置、日志和存储映射为 RuntimeContext。公共工厂 createMediaApp 位于 tools，按实例创建 MediaRuntime 和 ToolRegistry，完成初始化后注册 publicTools 中的十二项公开工具。运行时本身不导入工具、SDK 或提示词。旧版 HealthCheckService 保留兼容，新入口不调用它。
+三个 TypeScript 应用入口将平台配置、日志和存储映射为 RuntimeContext。公共工厂 createMediaApp 位于 tools，按实例创建 MediaRuntime 和 ToolRegistry，完成初始化后注册 publicTools 中的十二项公开工具。运行时本身不导入工具、SDK 或提示词。旧版 HealthCheckService 保留兼容，新入口不调用它。
 
 - created → initializing → ready 或 unconfigured。用户仅填写 API Key。地址由 shared 固定，SDK 禁止跟随重定向。未配置仍可检查健康状态。每次调用按 CredentialProvider 刷新状态，初始化只记布尔值。
 - 已初始化时重复调用无副作用，初始化期间并发调用及失败后重试返回 RUNTIME_NOT_READY。应用 dispose 清空注册表，释放注入资源，状态变为 disposed。此后获取上下文或执行工具返回 RUNTIME_DISPOSED。
@@ -72,7 +78,7 @@ DSH、MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录�
 
 ## 发布单元
 
-私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选四个归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录，详见[版本管理](version.md)。
+私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选四个归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录。`apps/mcp-http` 使用自身 Python 版本，不参与根版本同步或发布，详见[版本管理](version.md)。
 
 ## 媒体创作助手
 

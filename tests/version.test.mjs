@@ -54,6 +54,11 @@ function fixture() {
     mkdirSync(join(cwd, dir), { recursive: true })
     write(dir, '1.9.99')
   }
+  mkdirSync(join(cwd, 'apps/mcp-http'), { recursive: true })
+  writeFileSync(
+    join(cwd, 'apps/mcp-http/pyproject.toml'),
+    '[project]\nname = "metaontic-mcp-http"\nversion = "0.1.0"\n',
+  )
   const snapshot = () => dirs.map((dir) => readFileSync(file(dir), 'utf8'))
   const versions = () => snapshot().map((text) => JSON.parse(text).version)
   const run = (op, ...args) =>
@@ -112,6 +117,17 @@ test('文件损坏时保留原始内容', () => {
   const before = snapshot()
   expect(() => run('bump')).toThrow()
   expect(snapshot()).toEqual(before)
+})
+
+test('独立 Python 应用不参与统一版本升级', () => {
+  const { cwd, run } = fixture()
+  const file = join(cwd, 'apps/mcp-http/pyproject.toml')
+  const before = readFileSync(file, 'utf8')
+
+  run('check')
+  run('bump')
+
+  expect(readFileSync(file, 'utf8')).toBe(before)
 })
 test('模拟第二个目标替换失败，首个文件按字节回滚', () => {
   const { cwd, snapshot } = fixture()
