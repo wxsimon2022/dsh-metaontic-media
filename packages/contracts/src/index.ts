@@ -32,6 +32,8 @@ export type DeliveryFile =
   | { mode: 'native' | 'unavailable' }
 
 export interface StorageProvider {
+  // 任务日志和固定版本素材要求原子、独占发布；false 表示已存在，不能覆盖。
+  writeOnce?(path: string, data: Uint8Array): Promise<boolean>
   // 只接收业务已验证的文件字节；交付根由可信宿主配置，而非工具参数决定。
   stageDelivery?(
     versionId: string,

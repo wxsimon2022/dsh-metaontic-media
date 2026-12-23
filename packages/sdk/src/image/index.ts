@@ -152,8 +152,14 @@ export function createImageClient(
         (error instanceof Error &&
           ['TimeoutError', 'AbortError'].includes(error.name))
       )
-        throw new MediaError('IMAGE_TIMEOUT')
-      throw toMediaError(error, 'IMAGE_UNKNOWN')
+        throw new MediaError(
+          'IMAGE_TIMEOUT',
+          error,
+          error instanceof MediaError ? error.details : undefined,
+        )
+      throw error instanceof MediaError
+        ? error
+        : toMediaError(error, 'IMAGE_UNKNOWN')
     }
   }
   async function submit(
@@ -231,15 +237,20 @@ export function createImageClient(
     if (failure.has(status)) return { status: 'failed' }
     if (!status || task.error) throw new MediaError('IMAGE_UNKNOWN')
     if (!success.has(status)) return { status: 'running' }
-    const { artifacts } = await request(context, budget, path + '/artifacts')
-    const item =
-      Array.isArray(artifacts) &&
-      artifacts.find((a) => /image/i.test(a?.type) && a.content_url)
-    const bytes = await download(
-      item?.content_url,
-      AbortSignal.any([budget, AbortSignal.timeout(45_000)]),
-    )
-    return { status: 'succeeded', bytes }
+    try {
+      const { artifacts } = await request(context, budget, path + '/artifacts')
+      const item =
+        Array.isArray(artifacts) &&
+        artifacts.find((a) => /image/i.test(a?.type) && a.content_url)
+      const bytes = await download(
+        item?.content_url,
+        AbortSignal.any([budget, AbortSignal.timeout(45_000)]),
+      )
+      return { status: 'succeeded', bytes }
+    } catch (error) {
+      const safe = toMediaError(error, 'IMAGE_UNKNOWN')
+      throw new MediaError(safe.code, error, { artifactPending: true })
+    }
   }
   return {
     async downloadReference(value, remaining) {
@@ -274,6 +285,10 @@ export function createImageClient(
     async submit(input) {
       const budget = AbortSignal.timeout(40_000)
       return guarded(budget, async () => submit(input, budget, await session()))
+    },
+    async verifyTaskAccount(handle) {
+      if ((await session()).account !== handle.account)
+        throw new MediaError('IMAGE_UNKNOWN')
     },
     async query(handle) {
       const budget = AbortSignal.timeout(40_000)

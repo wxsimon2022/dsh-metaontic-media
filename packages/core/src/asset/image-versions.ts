@@ -13,16 +13,59 @@ export class ImageVersions {
     if (storage.manifests)
       this.repository = new AssetRepository(storage.manifests, 'image')
   }
-  async append(asset: ImageAsset, sha256: string) {
+  async append(
+    asset: ImageAsset,
+    sha256: string,
+    recover = false,
+  ): Promise<ImageAsset> {
+    function matches(existing: RecordImage, proposed: RecordImage) {
+      return (
+        existing.sha256 === proposed.sha256 &&
+        existing.assetId === proposed.assetId &&
+        existing.versionId === proposed.versionId &&
+        existing.parentVersionId === proposed.parentVersionId &&
+        existing.parentId === proposed.parentId &&
+        existing.rootId === proposed.rootId &&
+        existing.operation === proposed.operation &&
+        existing.path === proposed.path &&
+        JSON.stringify(existing.parameters) ===
+          JSON.stringify(proposed.parameters)
+      )
+    }
     if (this.repository) {
       const record = { ...asset, sha256 }
       try {
-        await this.repository.update(asset.assetId, asset.versionId, record)
+        const committed = await this.repository.update(
+          asset.assetId,
+          asset.versionId,
+          record,
+          undefined,
+          recover ? matches : undefined,
+        )
+        if (!committed) throw new Error()
+        if (committed !== record) {
+          const { sha256: storedDigest, ...existing } = committed
+          Object.defineProperty(existing, hash, { value: storedDigest })
+          this.cache.set(existing.versionId, existing)
+          return existing
+        }
       } catch {
         throw new MediaError('IMAGE_SAVE_FAILED')
       }
       asset.version = record.version
     } else {
+      const previous = this.cache.get(asset.versionId)
+      if (previous) {
+        if (
+          !recover ||
+          !matches(
+            { ...previous, sha256: Reflect.get(previous, hash) },
+            { ...asset, sha256 },
+          )
+        )
+          throw new MediaError('IMAGE_SAVE_FAILED')
+        return previous
+      }
       asset.version =
         1 +
         [...this.cache].filter(
@@ -32,6 +75,7 @@ export class ImageVersions {
     Object.defineProperty(asset, hash, { value: sha256 })
     this.cache.set(asset.versionId, asset)
     this.cache.set(asset.assetId, asset)
+    return asset
   }
   async list(id: string) {
     const alias = this.cache.get(id)

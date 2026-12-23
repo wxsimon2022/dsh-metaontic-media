@@ -1,6 +1,7 @@
 import type { StorageProvider } from '@metaontic/media-contracts'
 export function storageAdapter(host: StorageProvider): StorageProvider {
   return {
+    writeOnce: host.writeOnce?.bind(host),
     readPreview: host.readPreview?.bind(host),
     manifests: host.manifests,
     importImage: host.importImage?.bind(host),
@@ -16,6 +17,11 @@ export function storageAdapter(host: StorageProvider): StorageProvider {
 export function memoryStorage(): StorageProvider {
   const files = new Map<string, Uint8Array>()
   return {
+    async writeOnce(p, v) {
+      if (files.has(p)) return false
+      files.set(p, v.slice())
+      return true
+    },
     async read(p) {
       return files.get(p)?.slice()
     },

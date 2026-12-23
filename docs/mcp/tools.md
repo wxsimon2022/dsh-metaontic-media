@@ -1,6 +1,6 @@
 # MCP 工具
 
-当前开发版仅包含下表十二项工具。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
+当前开发版工具以公共注册表及下表为准。video_generate、video_query、video_cancel、video_download 属于后续规划，不注册到 tools/list。未来视频用声和参考音频由视频工具按模型能力处理。文章通过 article_compose 引用图片素材，不创建媒体生成任务。
 
 以下工具由公共 `packages/tools` 注册，MCP Adapter 转换成标准 MCP `tools/list` 与 `tools/call`。全部工具参数均不接受 API Key。
 
@@ -124,3 +124,16 @@ model 仅本次有效。模型生成与模型编辑返回 model、modelName 和 
 article_compose、article_image_replace、article_get 和 article_restore 保留已有字段；新文章可返回 standaloneHtmlPath（输出根目录相对路径，article-preview.html）及 standaloneHtmlQuality（original 或 lightweight）。独立 HTML 内嵌真实图片，无需 images 目录；超预算时轻量化，失败时保留 article.md、article.html 和 images 目录并提示。旧版文章没有独立文件时不伪造路径。文章直接结果新增有序 articlePreviewSlots，与实际成功返回的图片块对应，首个 content 文本块仍为 JSON，后续按正文位置交付文本与图片。预览受原数量及字节预算限制，全部图片可在独立 HTML 或完整素材目录查看。宿主必须使用真实文件交付能力，不能将相对路径当作可访问 URL。
 
 图文任务先获取所有获准的预览，再用 article_compose 组装完整文章让用户确认。再单独确认全部或指定图片的高清费用；成功后用 article_image_replace 逐个升级固定槽位，无需高清时直接交付确认过的图文预览。
+
+## 异步图片任务恢复
+
+获准的新预览可传预先生成的 UUID requestId（也是本地 taskId）。相同编号和相同输入只提交一次；重连后优先使用 image_task_get 查询该编号，不能因超时更换编号或调用同步工具重新生图。高清阶段无需 requestId，仍需 previewTaskId 和两次明确确认。
+
+- running / queued：已有渠道任务，按 retryAfterMs 查询。
+- running / submitting：等待提交受理，不另行提交。
+- running / query_failed、artifact_unavailable、save_failed：查询、下载或保存尚未完成；retryable=true 时继续取件，不是生成失败。
+- unknown 或 retryable=false：暂停自动轮询，检查账户、存储或渠道记录，不重提。
+- failed：明确拒绝或渠道任务失败，不自动提交新任务。
+- succeeded / saved：图片已保存并可取回；宿主仍需实际展示文件，不能只展示成功状态。
+
+旧调用不传 requestId 仍兼容，但失去响应时不能保证跨进程防重。旧版遗留锁需人工核对。

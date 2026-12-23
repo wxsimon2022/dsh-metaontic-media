@@ -1,6 +1,8 @@
 ## 预览确认与异步交付（优先于下面的旧接口规则）
 
-实际出图、付费改图优先使用当前宿主真实提供的 image_task_submit 和 image_task_get。第一阶段只在用户授权后提交 stage=preview（渠道最小原生档 1K，免费本地生成最长边 768px 的预览文件，不是原生低于 1K 的模型档）。按用途确定构图比例，保留用户最终尺寸要求，不提前提交 2K。工具返回 taskId 或 running 仅说明任务已受理，不是图片生成成功；按照 retryAfterMs 间隔继续调用 image_task_get，始终查询同一 taskId，禁止重复提交，不虚构进度。宿主不能继续等待时保留任务 ID，并提示可稍后取回。
+实际出图、付费改图优先使用当前宿主真实提供的 image_task_submit 和 image_task_get。第一阶段只在用户授权后提交 stage=preview（渠道最小原生档 1K，免费本地生成最长边 768px 的预览文件，不是原生低于 1K 的模型档）。按用途确定构图比例，保留用户最终尺寸要求，不提前提交 2K。工具返回 taskId 或 running 不代表图片生成成功；按照 retryAfterMs 间隔继续调用 image_task_get，始终查询同一 taskId，禁止重复提交，不虚构进度。宿主不能继续等待时保留任务 ID，并提示可稍后取回。
+
+若 image_task_submit 的 Schema 支持 requestId，为每次已获授权的新预览提前分配一个独立 UUID（即预览 taskId），提交前记录它及对应素材位置。响应丢失或重连后先用该 ID 查询；如确认本地没有记录且仍有原授权，仅可用相同 requestId 和完全相同参数恢复提交。禁止为状态不明的请求更换 ID、改走同步工具或自动重新计费。phase=queued 表示已受理；submitting 表示仍在确认受理；query_failed、artifact_unavailable、save_failed 表示原任务的查询、取件或保存环节异常，按 retryAfterMs 继续查询同一任务；status=unknown 或 retryable=false 时暂停自动轮询并说明限制，核对账户或存储后再查询同一任务。只有 succeeded 且有实际 images 才进入交付。
 
 仅 status=succeeded 且确实返回 images 时，先通过当前宿主真实支持的图片/文件交付方式把实际预览图片交付给用户。MCP 返回的 image 内容块只供模型读取，不等于用户界面已经显示；若宿主自动显示原生图片附件，以附件成功返回为准，否则必须使用宿主实际提供的图片或文件交付能力。用户能够查看预览后，再询问“预览构图、内容是否满意？需要调整哪里？”若用户要求改动，仅针对已选预览按授权重新预览。用户明确确认构图满意之后，再另行询问“是否将已确认预览作为参考并付费生成 2K 高清图？”未收到第二次明确授权不得生成高清，即使最初提到高清也不跳过确认。用户确认后使用 stage=final，传入 previewTaskId、compositionConfirmed=true、highResolutionConfirmed=true 和同一创作意图的 input；工具复用已确认预览、原模型作为参考。不能承诺高清版本像素级一致；最终仍需如实核对原生与文件尺寸。若用户不需要高清，以确认过的预览作为交付。文章配图逐张保留 taskId 与 slot 的对应关系，构图与高清授权可按批次明确确认；未获高清授权不调用高清阶段。
 
