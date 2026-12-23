@@ -41,6 +41,7 @@ export async function createMcpServer(options: McpOptions) {
     storageAdapter(
       (options.env ?? process.env).METAONTIC_OUTPUT_DIR,
       (options.env ?? process.env).METAONTIC_LEGACY_WORKSPACE,
+      (options.env ?? process.env).METAONTIC_DELIVERY_DIR,
     )
   const credentials = credentialsFrom(config)
   const app = await createMediaApp({

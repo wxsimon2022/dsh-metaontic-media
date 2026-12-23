@@ -150,7 +150,7 @@ export class ImageService {
         resolveParameters({ prompt: input.prompt }, output).aspectRatio,
     }
   }
-  private async resolve(ref: ImageReference, remaining = 0) {
+  private async resolve(ref: ImageReference, remaining = 0, bounded = false) {
     if (
       !ref ||
       Object.keys(ref).length !==
@@ -169,7 +169,13 @@ export class ImageService {
         ref.assetId,
         ref.versionId,
       )
-      const data = await this.storage.read(asset.path)
+      const data =
+        bounded && this.storage.readPreview
+          ? await this.storage.readPreview(
+              asset.path,
+              Math.min(asset.bytes, imageLimits.referenceBytes),
+            )
+          : await this.storage.read(asset.path)
       if (
         !data ||
         data.length !== asset.bytes ||
@@ -223,6 +229,9 @@ export class ImageService {
         }),
       ),
     }
+  }
+  async readVersion(assetId: string, versionId: string) {
+    return this.resolve({ assetId, versionId }, 0, true)
   }
   async get(assetId: string, versionId?: string) {
     return (await this.resolve({ assetId, versionId })).asset

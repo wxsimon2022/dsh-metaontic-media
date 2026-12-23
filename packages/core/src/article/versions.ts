@@ -10,7 +10,11 @@ import type {
 import { MediaError } from '@metaontic/media-shared'
 import { ImageService } from '../image/index.js'
 import { AssetRepository } from '../asset/repository.js'
-import { composeArticle } from './article-composer.js'
+import {
+  articleMarkdown,
+  composeArticle,
+  standaloneArticle,
+} from './article-composer.js'
 
 interface Template extends ArticleComposeInput {
   assetId: string
@@ -269,6 +273,7 @@ export async function getArticle(
   ctx: ToolContext,
   articleId: string,
   versionId?: string,
+  bounded = false,
 ) {
   const state = await articleState(ctx, articleId)
   const entry = state.versions.find(
@@ -281,7 +286,10 @@ export async function getArticle(
     throw new MediaError('INVALID_ARGUMENT')
   const articlePath = 'articles/' + id + '/article.md'
   const htmlPath = 'articles/' + id + '/article.html'
-  const bytes = await ctx.storage.read(articlePath)
+  const bytes =
+    bounded && ctx.storage.readPreview
+      ? await ctx.storage.readPreview(articlePath, 1024 * 1024)
+      : await ctx.storage.read(articlePath)
   if (!bytes || !(await ctx.storage.exists(htmlPath)))
     throw new MediaError('IMAGE_INVALID')
   for (const item of entry.images) {
@@ -341,4 +349,47 @@ export async function restoreArticle(
     ctx.articles.set(versionId, selected)
   }
   return result
+}
+
+// 重新使用已绑定的版本渲染，避免将被替换的 HTML 或图片作为交付文件。
+export async function prepareArticleDelivery(
+  ctx: ToolContext,
+  article: Awaited<ReturnType<typeof getArticle>>,
+) {
+  const service = new ImageService(undefined, ctx.storage, ctx.assets)
+  const template = await articleTemplate(ctx, article.versionId)
+  if (
+    !template ||
+    article.markdown !==
+      articleMarkdown(
+        template.markdown.replace(/\r\n/g, '\n'),
+        article.images,
+        template.failedSlots ?? [],
+      )
+  )
+    throw new MediaError('IMAGE_INVALID')
+  return standaloneArticle(article.markdown, article.images, {
+    async read(path) {
+      const image = article.images.find((item) => item.path === path)
+      const slot = article.slots.find((item) => item.slot === image?.slot)
+      if (
+        !image ||
+        !slot?.versionId ||
+        image.versionId !== slot.versionId ||
+        image.assetId !== slot.assetId
+      )
+        throw new MediaError('IMAGE_INVALID')
+      const { asset, data } = await service.readVersion(
+        slot.assetId,
+        slot.versionId,
+      )
+      if (
+        asset.assetId !== slot.assetId ||
+        asset.versionId !== slot.versionId ||
+        asset.mimeType !== image.mimeType
+      )
+        throw new MediaError('IMAGE_INVALID')
+      return data
+    },
+  })
 }

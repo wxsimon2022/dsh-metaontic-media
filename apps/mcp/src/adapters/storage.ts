@@ -1,3 +1,4 @@
+import { deliveryAdapter, safePreviewOpen } from './delivery.js'
 import { boundedReader } from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
 import { link, rename, readdir } from 'node:fs/promises'
@@ -23,6 +24,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 export function storageAdapter(
   outputDirectory?: string,
   legacyWorkspace?: string,
+  deliveryDirectory?: string,
 ): StorageProvider {
   if (outputDirectory && !isAbsolute(outputDirectory))
     throw new Error('METAONTIC_OUTPUT_DIR must be an absolute path')
@@ -31,6 +33,8 @@ export function storageAdapter(
     throw Error('METAONTIC_LEGACY_WORKSPACE must be absolute')
   // 显式选择旧工作区时沿用旧索引，避免猜测并合并不同项目。
   const scope = legacyWorkspace ? resolve(legacyWorkspace) : 'mcp:user:v2'
+  if (deliveryDirectory && !isAbsolute(deliveryDirectory))
+    throw Error('METAONTIC_DELIVERY_DIR must be absolute')
   const images = join(root, 'images')
   const safePath = (path: string) => {
     if (isAbsolute(path)) {
@@ -46,7 +50,12 @@ export function storageAdapter(
     return target
   }
   return {
-    readPreview: boundedReader(open, safePath),
+    readPreview: boundedReader(safePreviewOpen(root), safePath),
+    stageDelivery: deliveryDirectory
+      ? deliveryAdapter(resolve(deliveryDirectory), 'workspace')
+      : outputDirectory
+        ? async () => ({ mode: 'unavailable' })
+        : deliveryAdapter(root, 'default_storage'),
     manifests: manifestStorage(
       root,
       createHash('sha256')

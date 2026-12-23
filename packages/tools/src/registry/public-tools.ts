@@ -1,6 +1,7 @@
 import { articleVersionTools } from '../article/versions.js'
 import { historyTools } from '../system/history.js'
 import { modelTools } from '../system/models.js'
+import { mediaDeliverTool } from '../asset/deliver.js'
 import { assetTools } from '../asset/index.js'
 import {
   imageGenerateTool,
@@ -27,4 +28,5 @@ export const publicTools = Object.freeze([
   ...assetTools,
   ...modelTools,
   ...historyTools,
+  mediaDeliverTool,
 ])

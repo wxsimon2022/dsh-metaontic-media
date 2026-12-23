@@ -31,7 +31,7 @@ for (const platform of ['dsh']) {
             configured: true,
             status: 'ready',
             runtimeStatus: 'ready',
-            toolCount: 22,
+            toolCount: 23,
             toolContractVersion: 2,
             latestVersion: null,
             updateAvailable: null,

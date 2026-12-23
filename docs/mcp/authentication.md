@@ -21,3 +21,5 @@
 - MCP 内容：成功图像可能作为 MCP image block 返回；本地文件路径也用于工具结构化结果和 article composer。客户端可决定是否渲染 image block。
 
 不使用其他 API 域名。下载模型服务提供的图片产物时，SDK 不携带 API Key 跟随跨域请求。
+
+可选 METAONTIC_DELIVERY_DIR 仅由可信 MCP 启动环境设置为绝对目录；不是 API Key 表单的一部分，不能通过工具参数修改。media_deliver 不接受源路径或目标路径，只交付固定版本。默认根中的交付副本不会覆盖原始素材或其他版本文件。

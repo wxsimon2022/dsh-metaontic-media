@@ -103,3 +103,9 @@ DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增�
 ## WorkBuddy Expert 补丁包
 
 不递增基础版本的 WorkBuddy Expert 修正使用补丁包归档：目录为 `releases/{version}/patchN/`，从 `patch1` 开始递增，补丁版本标签为 semver 预发布格式 `{version}-patchN`。补丁目录保存变更产物、`patch-manifest.json` 和 `checksums.sha256`；基础版本、四个正式归档、`release-manifest.json` 和 npm 包均保持不变。自动化验证覆盖补丁编号递增、禁止覆盖、ZIP 内容与摘要；WorkBuddy 平台要求上传版本严格大于当前最新版本，`-patchN` 仅作为仓库内补丁归档，正式上传需递增基础版本，真实宿主安装结果仍须单独验证。
+
+## 固定版本本地交付
+
+DSH 与 stdio MCP 增量注册 media_deliver（共 23 项，原 22 项契约保持不变）。仅接受 kind、assetId、versionId；读取固定版本、校验原图摘要与 MIME，图文从固定插槽版本重新渲染独立 HTML，沿用 32 MiB 图片预算。无模型请求、无版本追加或恢复指针变化。DSH 沿用原生附件通道（native）；stdio 默认根下准备 delivery/<versionId>/ 文件（default_storage），可信启动环境显式指定 METAONTIC_DELIVERY_DIR 时使用该目录（workspace），自定义存储根但未提供交付根时返回 unavailable。仅返回相对交付路径与文件信息，不输出绝对存储路径或 Base64；拒绝路径参数、符号链接、文件覆盖。同一版本同一字节可重复交付。
+
+WorkBuddy Expert 先调用 media_deliver，默认本地模式仅用宿主 Bash 将已验证交付文件复制到当前会话 outputs/，再用 present_files 实际展示。旧 Connector 没有新工具时可按旧规则免费取回一次；展示失败不重提任务。不能推断 cwd 或不同文件系统可互访；HTTP MCP 不改、不接入。真实 WorkBuddy 客户端的 Bash 权限、present_files 和附件展示仍待验收；云端/移动端若资源不共享，当前方案不保证可显示。
