@@ -140,6 +140,7 @@ test.each([true, false])(
 test('DSH 插件入口注册并释放原生工具', async () => {
   const tools = new Map<string, NativeTool>()
   const dispose: Array<() => void> = []
+  const listeners = new Map<string, unknown>()
   await apply({
     credentials: {
       describe: async () => ({ configured: false }),
@@ -148,6 +149,10 @@ test('DSH 插件入口注册并释放原生工具', async () => {
     },
     webServer: { register: () => vi.fn() },
     effect: (setup) => dispose.push(setup()),
+    on(event, listener) {
+      listeners.set(event, listener)
+      return vi.fn()
+    },
     tools: {
       register(t) {
         tools.set(t.name, t)
@@ -156,6 +161,7 @@ test('DSH 插件入口注册并释放原生工具', async () => {
     },
   })
   expect([...tools.keys()]).toEqual(publicTools.map((t) => t.name))
+  expect(listeners.get('tools/pre-execute')).toBeTypeOf('function')
   const tool = tools.get('media_health_check')!
   expect(await tool.execute({})).toMatchObject({
     data: { platform: 'dsh', configured: false },

@@ -15,3 +15,7 @@
 ## 单密钥设置
 
 浏览器入口通过 plugins.bundle.config 插槽提供 MetaOntic Media 设置页。宿主通过受保护的同源路由检查 owner 身份，调用 credentials.describe、set、resolve。只显示保存状态，显隐只影响新输入。测试优先用草稿，留空时在宿主端解析已保存密钥。重新创建应用时可传入宿主 credentials 读取最新值。仅对固定服务的模型列表执行 GET，超时 10 秒，不自动重试或跟随重定向。已做本地模拟验证，未确认真实宿主和在线服务。
+
+## 付费图片工具审批
+
+插件在宿主 `tools/pre-execute` 事件中检查图片工具调用，在宿主放行后对可能计费的操作返回 `ask`，由 `ctx.approval` 经 `dsh-client-ui-approval` 显示确认弹窗。覆盖 `image_generate`、默认 `image_edit`，以及 `image_task_submit` 的 `preview` 和 `final` 两阶段；本地 `image_edit` 的 `resize`、`compress` 与只读、排版、历史、交付工具不弹窗。用户拒绝后工具不会执行；会话审批策略为 `never` 时宿主按策略拒绝付费调用。公共操作判定位于 `packages/tools`，宿主文案和事件接入位于 `apps/dsh/src/adapters/approval.ts`。本地单测已验证分类与监听，真实 DSH 客户端弹窗待实测。
