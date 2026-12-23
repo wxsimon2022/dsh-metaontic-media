@@ -95,7 +95,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
    默认读取官方 npm latest 实际版本；`--mcp-version X.Y.Z` 可指定已发布精确版本。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再以隔离缓存 npx 启动并验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest。正式 ZIP 独立保存于 `releases/workbuddy/connector/2.0.1/revisions/rN/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
 
-3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 `{version}patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。
+3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 semver 预发布格式 `{version}-patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。
 4. 本地 ZIP 打包成功不代表审核通过或市场已发布。审核状态须人工更新到 release manifest。
 
 ## 发布核验及状态

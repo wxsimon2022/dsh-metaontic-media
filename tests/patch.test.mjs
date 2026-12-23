@@ -20,7 +20,7 @@ test('补丁目录从 patch1 开始递增，并忽略非法目录', () => {
     mkdirSync(join(root, '1.0.9', 'patch01'), { recursive: true })
     expect(patchNumbers('1.0.9', root)).toEqual([1, 3])
     expect(nextPatch('1.0.9', root)).toBe('patch4')
-    expect(patchVersion('1.0.9', 'patch4')).toBe('1.0.9patch4')
+    expect(patchVersion('1.0.9', 'patch4')).toBe('1.0.9-patch4')
     expect(patchArtifactPath('1.0.9', 'patch4', root)).toBe(
       join(
         root,
@@ -28,7 +28,7 @@ test('补丁目录从 patch1 开始递增，并忽略非法目录', () => {
         'patch4',
         'workbuddy',
         'expert',
-        'metaontic-creator-1.0.9patch4.zip',
+        'metaontic-creator-1.0.9-patch4.zip',
       ),
     )
   } finally {

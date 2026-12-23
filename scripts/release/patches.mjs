@@ -19,7 +19,7 @@ export function assertPatch(patch) {
 export function patchVersion(baseVersion, patch) {
   assertReleaseVersion(baseVersion)
   assertPatch(patch)
-  return baseVersion + patch
+  return baseVersion + '-' + patch
 }
 
 export function patchNumbers(baseVersion, root = 'releases') {

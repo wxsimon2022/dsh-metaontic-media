@@ -16,7 +16,7 @@ function localized(value) {
 }
 
 const expertVersionPattern =
-  /^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)(?:patch[1-9]\d*)?$/
+  /^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)(?:-patch[1-9]\d*)?$/
 export function validateExpertNameLength(value) {
   assert.equal(typeof value, 'string', '专家名称必须为字符串')
   assert(value.trim().length > 0, '专家名称不能为空')

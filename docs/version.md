@@ -36,7 +36,7 @@
 
 - 根 `package.json` 和所有模块继续使用基础版本 `X.Y.Z`，不执行版本递增，不改 npm 版本、基础归档或历史发布清单。
 - 补丁目录为 `releases/{version}/patchN/`，从 `patch1` 开始单调递增；已存在的 `patchN` 永不覆盖或复用。
-- 补丁版本标签为 `{version}patchN`（例如 `1.0.9patch1`），用于补丁包的 `plugin.json`、Skill frontmatter、ZIP 文件名和 `patch-manifest.json`，不作为 npm 或根版本。
+- 补丁版本标签为 semver 预发布格式 `{version}-patchN`（例如 `1.0.9-patch1`），用于补丁包的 `plugin.json`、Skill frontmatter、ZIP 文件名和 `patch-manifest.json`，不作为 npm 或根版本。
 - 每个补丁目录包含对应产物、`patch-manifest.json` 和 `checksums.sha256`；基础版本的 `release-manifest.json`、`manifest.json` 与历史归档保持不变。
 - WorkBuddy Expert 补丁使用 `pnpm patch:workbuddy:expert` 生成下一个 `patchN`，使用 `pnpm verify:workbuddy:expert:patch` 校验全部补丁包。命令只做本地打包和验证，不发布 npm，也不提交市场审核。
 - 补丁版本标签是仓库内的补丁交付规范；WorkBuddy 市场是否接受该标签仍须在提交时以真实结果确认。
