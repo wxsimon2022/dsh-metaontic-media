@@ -25,6 +25,8 @@ dsh-metaontic-media/
 │   │   ├── src/
 │   │   │   └── metaontic_mcp/
 │   │   │       ├── auth/
+│   │   │       ├── context/
+│   │   │       ├── sdk/
 │   │   │       └── tools/
 │   │   └── tests/
 │   └── workbuddy/
@@ -116,7 +118,7 @@ dsh-metaontic-media/
 | 目录                                                         | 允许内容                                                                    | 禁止内容                                                                 |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | apps、dsh、workbuddy                                         | 独立宿主实现                                                                | 公共业务或其他平台实现                                                   |
-| apps/mcp-http                                                | 独立 Python Streamable HTTP MCP 基础服务、uv 依赖、鉴权、健康检查与探活工具 | 代理现有 TypeScript MCP、媒体业务、WorkBuddy/DSH 集成或进入 npm 发布流程 |
+| apps/mcp-http                                                | 独立 Python Streamable HTTP MCP 服务、uv 依赖、请求级模型凭证、模型 SDK、健康检查、探活、连接测试与模型列表 | 代理现有 TypeScript MCP、图片/文章/视频生成、WorkBuddy/DSH 集成或进入 npm 发布流程 |
 | 两端 src/bootstrap、adapters、config                         | 分别管理启动与生命周期、能力映射、配置与凭证读取                            | 业务编排、持久化明文密钥                                                 |
 | 两端 src/tools、assets                                       | 宿主工具注册、静态资源                                                      | 公共工具执行、用户素材                                                   |
 | dsh/src/agents、ui、locale                                   | Agent 注册、界面、本地化文本                                                | 公共创作规则                                                             |

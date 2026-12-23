@@ -14,7 +14,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 | 连接器             | 不适用                                     | 不适用           | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                     | WorkBuddy 待实测      |
 | 专家               | 公共创作提示词                             | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性              | WorkBuddy 待实测      |
 | MCP                | 公共 ToolRegistry 与业务模块               | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call          | 其他 MCP 客户端待实测 |
-| HTTP MCP（Python） | 独立 apps/mcp-http，当前仅 system_ping     | 不适用           | 不适用                                                  | pytest、Ruff、官方 MCP 客户端真实 HTTP 协议 | 待实测                |
+| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用         | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                |
 | 版本归档           | 根 package.json 唯一来源                   | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity                  | 不适用                |
 
 四个正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
@@ -33,7 +33,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 ## 独立 HTTP MCP
 
-`apps/mcp-http` 是独立 Python 基础服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四个正式发布产物。当前只提供 `system_ping`，不代理现有 TypeScript MCP 的 22 个工具，不接入媒体业务或真实付费模型。自动化覆盖配置、Bearer Token 鉴权、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。真实外部宿主和公网部署未验证。
+`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四个正式发布产物。当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。真实外部宿主、真实模型服务和公网部署未验证。
 
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
 

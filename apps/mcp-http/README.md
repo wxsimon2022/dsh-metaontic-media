@@ -1,19 +1,21 @@
 # MetaOntic Media HTTP MCP
 
-`apps/mcp-http` 是 MetaOntic Media 的独立 Python HTTP MCP 基础服务，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP 传输。它与现有 TypeScript stdio MCP 并行存在，使用独立的 `uv` 依赖管理，不纳入 pnpm workspace，也不参与现有 npm 发布流程。
+`apps/mcp-http` 是 MetaOntic Media 的独立 Python HTTP MCP 服务，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP 传输。它与现有 TypeScript stdio MCP 并行存在，使用独立的 `uv` 依赖管理，不纳入 pnpm workspace，也不参与现有 npm 发布流程。
 
-当前阶段只提供一个 `system_ping` 工具，用于验证完整 MCP 调用链路。服务不代理现有 TypeScript MCP 的 22 个工具，不接入媒体创作业务，也不接入 WorkBuddy Expert 或 Connector。
+第二阶段在原有 `system_ping` 基础上增加了 Python 原生 MetaOntic AI SDK、请求级模型凭证上下文、`media_connection_test` 和 `media_model_list`。本阶段不实现图片生成、图片编辑、文章创作或视频生成，不代理现有 TypeScript MCP 的 22 个工具，也不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
 
 ## 当前能力
 
 - 基于 FastMCP 的 Streamable HTTP MCP Server
 - 环境变量与命令行覆盖配置
-- Bearer Token 鉴权
+- MCP 访问 Bearer Token 鉴权
+- 独立的模型服务 API Key 请求上下文，不同请求之间隔离
+- 基于 `httpx.AsyncClient` 的异步模型服务 SDK：连接池、超时、取消、错误分类、安全日志和生命周期管理
+- 模型目录、分类、能力描述、默认模型和账户可见性查询
+- `system_ping`、`media_connection_test`、`media_model_list` 三个 MCP 工具
 - `/healthz` 存活检查与 `/readyz` 就绪检查
 - 统一请求 ID、访问日志、异常处理与可选轮转日志文件
-- `system_ping` 探活工具
-- 官方 MCP 客户端协议级测试与 pytest 自动化测试
-- 独立的 GitHub Actions Python CI
+- 官方 MCP 客户端协议级测试、pytest 自动化测试和独立的 GitHub Actions Python CI
 
 ## 环境要求
 
@@ -40,24 +42,29 @@ source .env
 set +a
 ```
 
-| 变量                        | 默认值                     | 说明                                                     |
-| --------------------------- | -------------------------- | -------------------------------------------------------- |
-| `MCP_SERVER_NAME`           | `MetaOntic Media MCP HTTP` | 服务名称，1-128 个字符                                   |
-| `MCP_HOST`                  | `127.0.0.1`                | 监听地址，不能包含协议或路径                             |
-| `MCP_PORT`                  | `8000`                     | 监听端口，1-65535                                        |
-| `MCP_PATH`                  | `/mcp`                     | Streamable HTTP MCP 路径                                 |
-| `MCP_AUTH_MODE`             | `bearer`                   | `bearer` 或 `none`；`none` 仅允许本地开发环境            |
-| `MCP_AUTH_TOKEN`            | 无                         | Bearer Token，至少 16 个字符，不能包含空白或控制字符     |
-| `MCP_ENV`                   | `production`               | 环境标识，影响 `MCP_AUTH_MODE=none` 的安全约束           |
-| `MCP_LOG_LEVEL`             | `INFO`                     | `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`        |
-| `MCP_LOG_FILE`              | 无                         | 可选日志文件路径，10 MiB 轮转并保留 5 个历史文件         |
-| `MCP_ALLOWED_HOSTS`         | 无                         | 逗号分隔的允许 Host，用于远程部署时的 DNS rebinding 防护 |
-| `MCP_ALLOWED_ORIGINS`       | 无                         | 逗号分隔的允许 Origin                                    |
-| `MCP_MAX_REQUEST_BODY_SIZE` | `4194304`                  | 最大请求体字节数，默认 4 MiB                             |
-| `MCP_JSON_RESPONSE`         | `true`                     | Streamable HTTP 是否返回 JSON 响应                       |
-| `MCP_STATELESS_HTTP`        | `true`                     | 是否启用无状态 HTTP 模式                                 |
+| 变量                        | 默认值                     | 说明                                                                 |
+| --------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `MCP_SERVER_NAME`           | `MetaOntic Media MCP HTTP` | 服务名称，1-128 个字符                                               |
+| `MCP_HOST`                  | `127.0.0.1`                | 监听地址，不能包含协议或路径                                         |
+| `MCP_PORT`                  | `8000`                     | 监听端口，1-65535                                                    |
+| `MCP_PATH`                  | `/mcp`                     | Streamable HTTP MCP 路径                                             |
+| `MCP_MODEL_BASE_URL`        | `https://ai.bileego.com/v1` | 模型服务基础地址，仅由服务端配置；生产必须使用 HTTPS                 |
+| `MCP_AUTH_MODE`             | `bearer`                   | `bearer` 或 `none`；`none` 仅允许本地开发环境                        |
+| `MCP_AUTH_TOKEN`            | 无                         | MCP 访问 Bearer Token，至少 16 个字符，不能包含空白或控制字符        |
+| `MCP_ENV`                   | `production`               | 环境标识，影响 `MCP_AUTH_MODE=none` 和本地 HTTP 模型地址的安全约束   |
+| `MCP_LOG_LEVEL`             | `INFO`                     | `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`                    |
+| `MCP_LOG_FILE`              | 无                         | 可选日志文件路径，10 MiB 轮转并保留 5 个历史文件                     |
+| `MCP_ALLOWED_HOSTS`         | 无                         | 逗号分隔的允许 Host，用于远程部署时的 DNS rebinding 防护             |
+| `MCP_ALLOWED_ORIGINS`       | 无                         | 逗号分隔的允许 Origin                                                |
+| `MCP_MAX_REQUEST_BODY_SIZE` | `4194304`                  | 最大请求体字节数，默认 4 MiB                                         |
+| `MCP_JSON_RESPONSE`         | `true`                     | Streamable HTTP 是否返回 JSON 响应                                   |
+| `MCP_STATELESS_HTTP`        | `true`                     | 是否启用无状态 HTTP 模式                                             |
+
+`MCP_MODEL_BASE_URL` 只能由服务端配置，MCP 工具参数不接受 `baseUrl`、`apiKey` 或 `userId`。默认地址为 `https://ai.bileego.com/v1`；`http` 仅允许 `MCP_ENV` 为 `local`、`development` 或 `test` 且目标为本机地址时使用，用于本地测试。
 
 生产环境必须使用 `MCP_AUTH_MODE=bearer` 和强随机 Token。建议通过 `openssl rand -hex 32` 生成 Token，并通过部署环境或密钥管理注入，不要提交到仓库或写入日志。
+
+**不要配置全局模型服务 API Key。** 模型服务 API Key 由每个请求的 `X-MetaOntic-API-Key` 请求头提供，服务不会把它写入文件、日志或错误信息。
 
 ## 启动
 
@@ -81,19 +88,27 @@ uv run --locked metaontic-mcp-http --version
 
 ## HTTP 端点
 
-| 端点           | 鉴权              | 说明                                                          |
-| -------------- | ----------------- | ------------------------------------------------------------- |
-| `GET /healthz` | 不需要            | 返回 `{"status":"ok"}`                                        |
-| `GET /readyz`  | 不需要            | 返回服务名称、版本、传输方式、路径、鉴权模式、环境和 UTC 时间 |
-| `/mcp`         | 需要 Bearer Token | Streamable HTTP MCP 端点                                      |
+| 端点           | 鉴权              | 说明                                                                 |
+| -------------- | ----------------- | -------------------------------------------------------------------- |
+| `GET /healthz` | 不需要            | 返回 `{"status":"ok"}`                                               |
+| `GET /readyz`  | 不需要            | 返回服务名称、版本、传输方式、路径、模型基础地址、鉴权模式、环境和时间 |
+| `/mcp`         | 需要 Bearer Token | Streamable HTTP MCP 端点                                             |
 
-除 `/healthz` 和 `/readyz` 外，所有 HTTP 路由都要求请求头：
+除 `/healthz` 和 `/readyz` 外，所有 HTTP 路由都要求 MCP 访问请求头：
 
 ```text
 Authorization: Bearer <MCP_AUTH_TOKEN>
 ```
 
-客户端配置示例（不同客户端的字段名称可能不同，请以客户端官方文档为准）：
+需要调用模型服务相关工具时，客户端还必须在同一个 `/mcp` 请求中提供自己的模型服务 API Key：
+
+```text
+X-MetaOntic-API-Key: <用户自己的模型服务 API Key>
+```
+
+两种凭证用途不同：`Authorization` 用于访问 HTTP MCP 服务，`X-MetaOntic-API-Key` 仅用于访问模型服务。模型 Key 不会通过工具参数传入，也不会由服务端与其他用户共享。
+
+客户端配置示例（不同客户端的字段名称和密钥注入方式可能不同，请以客户端官方文档为准；不要把真实 Key 提交到仓库）：
 
 ```json
 {
@@ -102,12 +117,25 @@ Authorization: Bearer <MCP_AUTH_TOKEN>
       "type": "http",
       "url": "http://127.0.0.1:8000/mcp",
       "headers": {
-        "Authorization": "Bearer ${METAONTIC_MCP_TOKEN}"
+        "Authorization": "Bearer ${METAONTIC_MCP_TOKEN}",
+        "X-MetaOntic-API-Key": "${METAONTIC_API_KEY}"
       }
     }
   }
 }
 ```
+
+## MCP 工具
+
+| 工具                    | 说明                                                                 | 外部模型请求                                          |
+| ----------------------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
+| `system_ping`           | 检查 HTTP MCP 服务是否可达，返回服务名称、版本、传输方式和 UTC 时间   | 不发起                                                |
+| `media_connection_test` | 检查模型服务连通性及 API Key 是否可访问 `GET /models`                 | 只读 `GET /models`，不生成图片                        |
+| `media_model_list`      | 查询本地模型目录、分类、能力、默认模型；可选查询账户可见模型          | 默认离线；`checkAvailability=true` 时只读 `GET /models` |
+
+`media_connection_test` 和 `media_model_list` 的工具名称、参数 Schema、结果字段和错误码尽量对齐现有 TypeScript MCP 契约。模型可见只表示 `GET /models` 返回了该模型，不代表账户拥有实际调用权限；结果中的 `invocationVerified` 始终为 `false`，本阶段不通过真实生成请求验证权限。
+
+当前模型目录与 TypeScript 源码保持一致：图片默认模型为 Seedream 5.5（`doubao-seedream-5-5-261028`），同时包含 Seedream 5.0 Pro；视频和文本模型分类保留与 TypeScript 一致的常量，但本阶段不注册视频、文本或图片生成工具。
 
 ## 测试与代码检查
 
@@ -117,7 +145,7 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-测试会启动真实的本机 HTTP 子进程，并使用官方 MCP Python 客户端验证 `initialize`、`tools/list`、`tools/call`、Bearer Token 鉴权和 `system_ping`。测试不调用任何付费模型。
+测试使用本地 Mock 模型 HTTP 服务，不访问真实模型服务或产生付费调用。协议测试会启动真实的本机 HTTP 子进程，并使用官方 MCP Python 客户端验证 `initialize`、`tools/list`、`tools/call`、Bearer Token 鉴权、模型 Key 请求隔离、`system_ping`、`media_connection_test` 和 `media_model_list`。
 
 ## 构建
 
@@ -130,16 +158,20 @@ uv build
 ## 安全说明
 
 - 生产环境应通过 HTTPS 反向代理暴露服务，并限制来源网络。
-- 不要将 Token 写入日志、命令历史或版本库。
+- 反向代理和访问日志不得记录 `Authorization` 或 `X-MetaOntic-API-Key` 请求头。
+- 不要把 `MCP_AUTH_TOKEN` 或模型服务 API Key 写入日志、命令历史或版本库。
+- 服务只在 MCP Bearer 鉴权通过后解析模型 Key，并把请求级身份保存在当前请求的 ASGI 状态中；不使用全局变量保存用户凭证，不持久化明文 Key。
+- 当前 `MCP_AUTH_TOKEN` 是部署级访问凭证，不等同于真实用户身份。生产部署应在可信网关层完成用户认证，并确保每个用户只提交自己的模型 Key；服务本身不提供虚构的用户身份查询接口。
 - 远程部署时显式配置 `MCP_ALLOWED_HOSTS` 和 `MCP_ALLOWED_ORIGINS`。
 - 本机监听默认启用 DNS rebinding 防护；非本机地址需要显式白名单。
-- 服务不读取用户 API Key，不调用 MetaOntic 媒体模型，不保存用户数据。
 
 ## 已知限制
 
-- 当前只有 `system_ping`，不提供图片、文章或视频工具。
+- 当前只有 `system_ping`、`media_connection_test`、`media_model_list`，不提供图片生成、图片编辑、文章创作或视频工具。
 - 不代理现有 TypeScript MCP 的 22 个工具。
 - 不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
+- Python 侧暂不提供模型偏好持久化，`media_model_list` 的 `userDefault` 固定为 `null`，也不提供 `media_preferences_get/set`。
+- 当前只查询模型列表，不验证模型实际调用权限，也不执行计费生成请求。
 - 不实现旧版 SSE Transport。
 - 不提供 Docker 镜像、公网部署或 PyPI 发布。
 - 不包含数据库、Redis、消息队列或持久化存储。

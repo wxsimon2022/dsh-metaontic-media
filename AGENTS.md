@@ -28,7 +28,7 @@
 13. WorkBuddy Expert 声明 `dependencies.connectors: ["metaontic-ai"]`，Expert 提交审核前确认依赖 Connector 已上架且协议匹配。修改 Expert 或 Connector 不应重复发布无关 npm 包。
 14. 仅允许发布通过验收的最终 tgz。发布成功、镜像请求成功和真实宿主验证是不同状态，必须分别记录。禁止未经授权真实发布、同步镜像、提交市场审核、递增版本、提交 Git 或创建 tag。
 15. 禁止通过删测试、放宽断言或跳过命令完成验收。双端公共能力变更须更新兼容性清单并运行 `pnpm verify`。
-16. `apps/mcp-http` 是独立 Python Streamable HTTP MCP 基础服务，使用官方 FastMCP 和独立 `uv.lock`，当前仅提供 `system_ping`。它不代理现有 TypeScript MCP，不接入媒体业务、WorkBuddy Expert/Connector 或 DSH，不纳入 pnpm workspace，不进入四个正式发布产物；除该目录外禁止新增 Python。
+16. `apps/mcp-http` 是独立 Python Streamable HTTP MCP 服务，使用官方 FastMCP、独立 `uv.lock` 和 Python 原生 MetaOntic AI SDK，当前提供 `system_ping`、`media_connection_test` 与 `media_model_list`。它不实现图片、文章或视频生成，不代理现有 TypeScript MCP，不接入 WorkBuddy Expert/Connector 或 DSH，不纳入 pnpm workspace，不进入四个正式发布产物；除该目录外禁止新增 Python。
 
 ## 长期架构约束
 

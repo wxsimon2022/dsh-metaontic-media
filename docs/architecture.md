@@ -62,7 +62,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 独立 Python HTTP MCP 服务
 
-`apps/mcp-http` 是独立的 Python 应用，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP。当前仅注册 `system_ping` 探活工具，不代理 `apps/mcp` 的 22 个工具，不接入媒体业务、WorkBuddy Expert/Connector 或 DSH，不依赖公共 TypeScript 模块。依赖由独立 `uv.lock` 管理，不纳入 pnpm workspace，不参与四个正式发布产物或根版本同步。服务提供 Bearer Token 鉴权、`/healthz`、`/readyz`、统一日志和异常处理；开发说明见 [HTTP MCP 开发说明](../apps/mcp-http/DEVELOPMENT.md)。
+`apps/mcp-http` 是独立的 Python 应用，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP。第二阶段提供 Python 原生 MetaOntic AI SDK、请求级模型凭证上下文、`system_ping`、`media_connection_test` 和 `media_model_list`；模型服务基础地址由服务端配置，模型 API Key 按请求通过 `X-MetaOntic-API-Key` 传递并与 MCP 访问 Bearer Token 分离。它不实现图片、文章或视频生成，不代理 `apps/mcp` 的 22 个工具，不接入 WorkBuddy Expert/Connector 或 DSH，不依赖公共 TypeScript 模块。依赖由独立 `uv.lock` 管理，不纳入 pnpm workspace，不参与四个正式发布产物或根版本同步。服务提供 Bearer Token 鉴权、`/healthz`、`/readyz`、统一日志和异常处理；开发说明见 [HTTP MCP 开发说明](../apps/mcp-http/DEVELOPMENT.md)。
 
 ## 平台交付边界
 

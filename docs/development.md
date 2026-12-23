@@ -4,7 +4,7 @@
 
 现有 TypeScript 应用使用 TypeScript strict、ESM 和 pnpm workspace。异步操作统一使用 async/await，优先显式类型。禁止无理由使用 any 或 @ts-ignore。引入大型依赖前评估成本、兼容性和替代方案。
 
-仓库采用 TypeScript + Python 混合架构。`apps/mcp-http` 是独立 Python Streamable HTTP MCP 基础服务，使用 Python 3.12-3.13、官方 FastMCP 和独立 `uv` 依赖管理，不纳入 pnpm workspace。除 `apps/mcp-http` 外禁止新增 Python；该服务不代理现有 TypeScript MCP 的工具，不接入媒体业务、WorkBuddy 或 DSH。
+仓库采用 TypeScript + Python 混合架构。`apps/mcp-http` 是独立 Python Streamable HTTP MCP 服务，使用 Python 3.12-3.13、官方 FastMCP 和独立 `uv` 依赖管理，不纳入 pnpm workspace。除 `apps/mcp-http` 外禁止新增 Python；该服务提供 Python 原生模型 SDK、请求级模型凭证、探活、连接测试和模型列表查询，不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的工具，不接入 WorkBuddy 或 DSH。
 
 遵循单一职责和依赖倒置。优先组合和显式注入，谨慎继承。保持高内聚低耦合，避免过度封装、无实际用途的接口和基类。禁止用全局可变状态保存用户配置。新增平台须回归已有平台。
 
@@ -16,11 +16,12 @@
 
 ## Python HTTP MCP
 
-`apps/mcp-http` 仅维护独立的 Python HTTP MCP 基础能力，当前只提供 `system_ping`。它使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP，不实现旧版 SSE Transport，不引入数据库、Redis、消息队列或跨语言进程通信。
+`apps/mcp-http` 维护独立的 Python HTTP MCP 能力，当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现基于 `httpx.AsyncClient` 的 Python 原生 MetaOntic AI SDK 与请求级模型凭证上下文。它使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP，不实现旧版 SSE Transport，不实现图片、文章或视频生成，不引入数据库、Redis、消息队列或跨语言进程通信。
 
 - 依赖由 `apps/mcp-http/uv.lock` 锁定；变更依赖执行 `uv lock`，并以 `uv sync --locked` 安装。
-- 配置、Bearer Token 鉴权、`/healthz`、`/readyz`、日志、异常处理和工具实现均位于该目录，不引用现有 TypeScript 源码。
-- 测试须覆盖配置约束、鉴权拒绝、健康检查、异常响应，以及使用官方 MCP Python 客户端对真实 uvicorn 子进程完成 initialize、tools/list、tools/call。
+- 配置、Bearer Token 鉴权、请求级模型凭证、模型 SDK、`/healthz`、`/readyz`、日志、异常处理和工具实现均位于该目录，不引用现有 TypeScript 源码。
+- 模型服务地址仅由服务端 `MCP_MODEL_BASE_URL` 配置，默认 `https://ai.bileego.com/v1`；模型 API Key 按请求通过 `X-MetaOntic-API-Key` 提供，禁止全局共享或写入日志、异常和明文文件。
+- 测试须覆盖 SDK 生命周期、请求头、错误分类、有限重试、脱敏、并发凭证隔离、配置约束、鉴权拒绝、健康检查、异常响应、工具契约兼容，以及使用官方 MCP Python 客户端对真实 uvicorn 子进程完成 initialize、tools/list、tools/call。
 - 检查命令为 `uv run --locked pytest -v`、`uv run --locked ruff check .` 和 `uv run --locked ruff format --check .`。
 - 该目录不进入 `pnpm build`、`pnpm pack:all` 或四个正式发布产物，不递增根版本，不参与 npm 发布与镜像同步。
 
