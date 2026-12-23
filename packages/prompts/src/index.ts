@@ -1,6 +1,7 @@
 import text from './common.md'
 export const commonPrompt: string = text.trim()
 export { copywriterBrand } from './copywriter-brand.js'
+export { imageDesignerBrand } from './image-designer-brand.js'
 
 import system from '../copywriter/system.md'
 import rules from '../copywriter/writing-rules.md'
@@ -12,6 +13,7 @@ import illustration from '../copywriter/illustration.md'
 import imageParameters from '../image/parameters.md'
 import imageRules from '../image/prompt-rules.md'
 import consistency from '../image/visual-consistency.md'
+import designer from '../image/designer.md'
 import layout from '../copywriter/layout.md'
 import quality from '../copywriter/quality-check.md'
 
@@ -31,6 +33,10 @@ export const articleWritingPrompt = [
 export const imageCreationPrompt = [imageParameters, imageRules, consistency]
   .map((part) => part.trim())
   .join('\n\n')
+
+export const imageDesignerPrompt = [designer.trim(), imageCreationPrompt].join(
+  '\n\n',
+)
 
 export const articleIllustrationPrompt = [imageParameters, illustration, layout]
   .map((part) => part.trim())
@@ -57,10 +63,13 @@ export const copywriterPrompt = [
 // 注册表只保存跨端角色、提示词资源与能力声明；不导入宿主实现。
 import definitions from '../experts.json'
 import { copywriterBrand } from './copywriter-brand.js'
+import { imageDesignerBrand } from './image-designer-brand.js'
 export const expertDefinitions = definitions
 const resources = {
   copywriterBrand,
   copywriterPrompt,
+  imageDesignerBrand,
+  imageDesignerPrompt,
   articleWritingPrompt,
   imageCreationPrompt,
   articleIllustrationPrompt,

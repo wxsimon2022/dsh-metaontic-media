@@ -1,8 +1,10 @@
 # 多专家与多连接器开发
 
-当前正式产品仍为 MCP、DSH、MetaOntic AI 连接器和 MetaOntic自媒体助手。此机制扩展产品数量，不扩展发布类型，不引入业务重复实现或 HTTP 服务依赖。
+当前注册 MCP、DSH、MetaOntic AI 连接器，以及 MetaOntic自媒体助手和 MetaOntic图片设计师两个专家。此机制扩展产品数量，不扩展发布类型，不引入业务重复实现或 HTTP 服务依赖。
 
 ## 新增专家
+
+现有两个专家共用同一 MetaOntic AI 连接器和图片创作规则。自媒体助手负责文章和图文，图片设计师专注视觉创意、图片生成和编辑，分别拥有独立品牌、头像、提示词及打包目标。
 
 1. 在 `packages/prompts/experts.json` 增加唯一 kebab-case ID、市场 packageId、分类、品牌与提示词资源名、能力、公共工具名称、连接器 ID 和技能声明。保持已有 ID 不变。
 2. 在 prompts 中维护角色、品牌、领域提示词；从公共入口导出并加入专家提示词资源映射。使用已实现的公共工具，不把新工具假设为可用。
@@ -25,6 +27,7 @@ pnpm build:connector --id=metaontic-ai
 pnpm pack:connector --id=metaontic-ai
 pnpm verify:connector --id=metaontic-ai
 pnpm release:prepare --targets=expert:copywriter --dry-run
+pnpm release:prepare --targets=expert:image-designer --dry-run
 pnpm release:connector --id metaontic-ai --version 1.0.14 --dry-run
 ```
 

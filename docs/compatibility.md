@@ -19,6 +19,10 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 四类正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
 
+## 图片设计师专家
+
+新增 image-designer 专家复用公共图片提示词、异步任务、模型偏好、素材与文件交付契约，独立声明图片能力并绑定 metaontic-ai。DSH 通过通用注册机制生成独立预设；WorkBuddy 归档包含单一图片设计 Skill、专业视觉品牌信息及 512×512 白底头像。归档集成测试核对实际 DSH 预设注册与释放、共享图片流程、两个专家入口、独立 ZIP 及连接器依赖；不代表真实宿主已安装或模型调用已实测。
+
 ## DSH 本地验收
 
 从发布清单的统一版本选择 `releases/{version}/dsh/dsh-metaontic-media-{version}.tgz`，在隔离 DSH profile 安装，检查插件入口、工具注册、健康检查及卸载释放。Node.js tgz 安装测试不代表真实宿主验收。

@@ -1,6 +1,6 @@
 # MetaOntic WorkBuddy 创作助手
 
-面向腾讯 WorkBuddy 用户提供图文创作专家与 MetaOntic AI 连接器。
+面向腾讯 WorkBuddy 用户提供图文创作专家、图片设计师与共用的 MetaOntic AI 连接器。
 
 ## 当前能力
 
@@ -12,4 +12,4 @@
 
 专家负责理解创作需求，连接器提供媒体能力。实际生图可能收费，视频尚未开放。功能以当前安装版本和宿主可用工具为准。
 
-了解 [自媒体专家](experts/copywriter/README.md)。
+了解 [自媒体专家](experts/copywriter/README.md) 与 [图片设计师](experts/image-designer/README.md)。
