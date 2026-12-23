@@ -1,0 +1,45 @@
+[project]
+name = "metaontic-mcp-http"
+version = "0.1.0"
+description = "MetaOntic Media 独立 Streamable HTTP MCP 基础服务"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "mcp==1.30.0",
+    "pydantic>=2.11,<3",
+    "starlette>=0.27,<2",
+    "uvicorn>=0.35,<1",
+]
+
+[project.scripts]
+metaontic-mcp-http = "metaontic_mcp.__main__:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<1",
+    "pytest>=8,<10",
+    "pytest-asyncio>=1.0,<2",
+    "ruff>=0.11,<1",
+]
+
+[build-system]
+requires = ["hatchling==1.30.1"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metaontic_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
