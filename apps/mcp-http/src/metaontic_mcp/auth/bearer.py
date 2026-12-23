@@ -14,7 +14,7 @@ logger = logging.getLogger("metaontic_mcp.auth")
 
 
 def extract_bearer_token(header: str | None) -> str | None:
-    """从 Authorization 头提取 Bearer Token，拒绝缺失、空值和额外空白。"""
+    """从 Authorization 头提取 Bearer Token，拒绝缺失、空值和 Token 内空白。"""
     if not header:
         return None
     scheme, separator, token = header.partition(" ")

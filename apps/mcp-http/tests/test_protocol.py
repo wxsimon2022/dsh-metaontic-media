@@ -11,6 +11,8 @@ from conftest import RunningServer
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from metaontic_mcp import get_version
+
 
 async def test_official_mcp_client_initialize_list_and_ping(running_server: RunningServer) -> None:
     async with httpx.AsyncClient(
@@ -45,7 +47,7 @@ async def test_official_mcp_client_initialize_list_and_ping(running_server: Runn
                     payload = json.loads(result.content[0].text)
                 assert payload["status"] == "ok"
                 assert payload["server_name"] == "MetaOntic Media MCP HTTP"
-                assert payload["version"] == "0.1.0"
+                assert payload["version"] == get_version()
                 assert payload["transport"] == "streamable-http"
                 timestamp = datetime.fromisoformat(payload["timestamp"].replace("Z", "+00:00"))
                 assert timestamp.tzinfo == UTC

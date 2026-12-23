@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from metaontic_mcp import get_version
 from metaontic_mcp.__main__ import main
 from metaontic_mcp.config import (
     DEFAULT_HOST,
@@ -103,7 +104,7 @@ def test_cli_check_and_version(
     assert main(["--check"]) == 0
     assert "配置有效" in capsys.readouterr().out
     assert main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == "0.1.0"
+    assert capsys.readouterr().out.strip() == get_version()
 
 
 def test_cli_invalid_config_does_not_echo_secret(

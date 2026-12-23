@@ -119,6 +119,14 @@ uv run --locked ruff format --check .
 
 测试会启动真实的本机 HTTP 子进程，并使用官方 MCP Python 客户端验证 `initialize`、`tools/list`、`tools/call`、Bearer Token 鉴权和 `system_ping`。测试不调用任何付费模型。
 
+## 构建
+
+```sh
+uv build
+```
+
+该命令在 `apps/mcp-http/dist/` 生成 wheel 和 sdist，仅用于本地独立构建验证。构建产物不进入 npm 发布流程，也不发布到 PyPI。
+
 ## 安全说明
 
 - 生产环境应通过 HTTPS 反向代理暴露服务，并限制来源网络。

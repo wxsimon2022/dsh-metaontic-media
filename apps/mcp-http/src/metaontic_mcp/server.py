@@ -25,7 +25,7 @@ from .tools.system import utc_now
 LOGGER_NAME = "metaontic_mcp"
 PUBLIC_PATHS = frozenset({"/healthz", "/readyz"})
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
 _LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
 _MAX_LOG_BYTES = 10 * 1024 * 1024
 _LOG_BACKUP_COUNT = 5
@@ -147,6 +147,7 @@ class RequestContextMiddleware:
                 status_code=500,
                 headers={
                     "X-Request-ID": request_id,
+                    "X-Content-Type-Options": "nosniff",
                     "Cache-Control": "no-store",
                 },
             )

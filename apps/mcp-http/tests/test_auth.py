@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import httpx
 import pytest
 from starlette.responses import JSONResponse
@@ -72,3 +74,22 @@ async def test_auth_middleware_rejects_missing_and_invalid_tokens() -> None:
 
         health = await client.get("/healthz")
         assert health.status_code == 200
+
+
+async def test_auth_rejection_log_does_not_leak_token(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    secret = "wrong-token-that-must-not-be-logged"
+
+    async def app(scope, receive, send):
+        await JSONResponse({"ok": True})(scope, receive, send)
+
+    wrapped = BearerAuthMiddleware(app, verifier=BearerTokenVerifier(TOKEN))
+    transport = httpx.ASGITransport(app=wrapped)
+    caplog.set_level(logging.WARNING, logger="metaontic_mcp.auth")
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await client.get("/mcp", headers={"Authorization": f"Bearer {secret}"})
+
+    assert response.status_code == 401
+    assert "auth rejected" in caplog.text
+    assert secret not in caplog.text

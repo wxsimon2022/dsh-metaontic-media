@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 import httpx
 
+from metaontic_mcp import get_version
 from metaontic_mcp.config import Settings
 from metaontic_mcp.server import RequestContextMiddleware, ServiceState, create_app
 
@@ -29,7 +30,7 @@ async def test_health_and_ready_endpoints_are_public(settings: Settings) -> None
         payload = ready.json()
         assert payload["status"] == "ready"
         assert payload["server_name"] == settings.server_name
-        assert payload["version"] == "0.1.0"
+        assert payload["version"] == get_version()
         assert payload["transport"] == "streamable-http"
         assert payload["path"] == "/mcp"
         assert payload["auth_mode"] == "bearer"
@@ -83,6 +84,7 @@ async def test_request_context_middleware_returns_500_json() -> None:
         response = await client.get("/explode", headers={"X-Request-ID": "trace-500"})
         assert response.status_code == 500
         assert response.headers["x-request-id"] == "trace-500"
+        assert response.headers["x-content-type-options"] == "nosniff"
         assert response.json() == {
             "error": "internal_error",
             "message": "Internal server error",
