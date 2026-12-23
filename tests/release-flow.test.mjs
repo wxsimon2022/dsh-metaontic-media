@@ -50,7 +50,7 @@ test('恢复跳过成功步骤，拒绝远端摘要冲突', async () => {
     }),
   ).toThrow(/integrity/)
 })
-test.each(['full', 'mcp', 'dsh', 'npm'])(
+test.each(['full', 'mcp', 'dsh', 'npm', 'expert'])(
   '隔离仓库模拟准备、MCP 成功后 DSH 中断、远程冲突、续发与标签 %s',
   (target) => {
     const cwd = mkdtempSync(join(tmpdir(), 'media-release-flow-'))
@@ -131,11 +131,16 @@ set -eu
 case "$1" in
  -v) echo 10.20.0 ;;
  verify:source) echo tests >> releases/calls ;;
- pack:workbuddy:connector:local) node mock-build.mjs pack:connector ;;
+ pack:workbuddy:connector:local)
+ echo "$1" >> releases/calls
+ node mock-build.mjs "$1" ;;
+ pack:workbuddy:expert)
+ echo "$1" >> releases/calls
+ node mock-build.mjs "$1" ;;
  pack:mcp|pack:dsh|pack:all)
  echo build >> releases/calls
  node mock-build.mjs "$1" ;;
- verify:workbuddy:connector|verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
+ verify:workbuddy:connector|verify:workbuddy:expert|verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
  verify:artifacts) node scripts/release/manifest.mjs --verified ;;
  *) exit 4 ;;
 esac`,
@@ -147,7 +152,11 @@ esac`,
  import {mkdirSync} from 'node:fs'
  import {dirname} from 'node:path'
  for(const [key,file] of Object.entries(artifactPaths)){
- if(!['pack:all','pack:'+key].includes(process.argv[2]))continue
+ const action=process.argv[2]
+ const selected=action==='pack:all'||action==='pack:'+key||
+ (key==='expert'&&action==='pack:workbuddy:expert')||
+ (key==='connector'&&action==='pack:workbuddy:connector:local')
+ if(!selected)continue
  mkdirSync(dirname(file),{recursive:true})
  if(file.endsWith('.zip'))execFileSync('zip',['-q',file,'package.json'])
  else execFileSync('tar',['-czf',file,'package.json'])
@@ -168,6 +177,32 @@ esac`,
       const dir = 'releases/1.0.99/'
       expect(JSON.parse(cli('all', '--dry-run')).targetVersion).toBe('1.0.99')
       expect(existsSync(path(dir))).toBe(false)
+      if (target === 'expert') {
+        expect(JSON.parse(cli('prepare', '--dry-run', '--targets=expert'))).toMatchObject({
+          targets: ['expert'],
+          artifactTargets: ['expert'],
+          packCommands: ['pack:workbuddy:expert'],
+          verifyCommands: ['verify:workbuddy:expert'],
+        })
+        expect(() => cli('prepare')).toThrow(/--targets/)
+        cli('prepare', '--targets=expert')
+        const manifest = JSON.parse(read(dir + 'manifest.json'))
+        expect(Object.keys(manifest.artifacts)).toEqual(['expert'])
+        expect(manifest.mcpDependencyVersion).toBeNull()
+        expect(read('releases/calls').trim().split('\n')).toEqual([
+          'tests',
+          'pack:workbuddy:expert',
+          'verify:workbuddy:expert',
+        ])
+        expect(existsSync(path(dir + 'workbuddy/expert'))).toBe(true)
+        expect(existsSync(path(dir + 'workbuddy/connector'))).toBe(false)
+        expect(existsSync(path(dir + 'mcp'))).toBe(false)
+        expect(existsSync(path(dir + 'dsh'))).toBe(false)
+        expect(JSON.parse(read(dir + 'release-status.json')).targets).toEqual([
+          'expert',
+        ])
+        return
+      }
       if (target !== 'full') {
         const keys = target === 'npm' ? ['mcp', 'dsh'] : [target]
         expect(JSON.parse(cli(target, '--dry-run')).targets).toEqual(keys)
@@ -245,7 +280,7 @@ esac`,
         }
         return
       }
-      cli('prepare')
+      cli('prepare', '--targets=all')
       const m = JSON.parse(read(dir + 'manifest.json'))
       env.MEDIA_MCP_APPROVED_SHA512 = m.artifacts.mcp.sha512
       env.MEDIA_APPROVED_SHA512 = m.artifacts.dsh.sha512

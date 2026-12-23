@@ -14,7 +14,11 @@ try {
   commit = 'unavailable'
 }
 const manifest = readReleaseManifest()
-const rows = Object.entries(artifactPaths).map(([key, path]) => {
+const artifactKeys = manifest
+  ? Object.keys(manifest.artifacts)
+  : Object.keys(artifactPaths)
+const rows = artifactKeys.map((key) => {
+  const path = artifactPaths[key]
   const item = manifest?.artifacts?.[key]
   return {
     artifact: item?.artifactName ?? path.split('/').at(-1),

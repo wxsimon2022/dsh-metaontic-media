@@ -5,14 +5,15 @@
 ## 构建和打包
 
 ```sh
-pnpm build:workbuddy
-pnpm pack:workbuddy
-pnpm verify:workbuddy
+pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
+pnpm pack:workbuddy:connector:local && pnpm verify:workbuddy:connector
 ```
+
+只发 Expert 时只执行 Expert 的构建、打包和验证，不重打 MCP、DSH 或 Connector；`pack:workbuddy:expert` 会先构建 Expert。需要同时生成两个 WorkBuddy 本地包时才使用 `pnpm pack:workbuddy`，只有四个模块都发版时才使用 `pnpm pack:all`。正式按目标准备 Expert 使用 `pnpm release:prepare --targets=expert`；正式 Connector 仍使用 `pnpm release:connector --version X.Y.Z` 独立打包。
 
 正式构建目录为 `dist/workbuddy/connector/` 与 `dist/workbuddy/expert/`。本地候选归档为 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。正式 Connector 经 npm 精确依赖验证后另行归档到 `releases/workbuddy/connector/{connectorVersion}/revisions/rN/`。Connector 只包含 connector-meta.json、token-schema.json、icon.png、mcp.json；Expert 包含官方清单、Agent、头像和三个 Skill 文件。
 
-WorkBuddy Expert 补丁包不递增基础版本，归档于 `releases/{version}/patchN/`，从 `patch1` 开始递增；补丁版本标签为 semver 预发布格式 `{version}-patchN`。使用 `pnpm patch:workbuddy:expert` 生成，使用 `pnpm verify:workbuddy:expert:patch` 校验，基础归档和 `release-manifest.json` 保持不变。
+WorkBuddy Expert 补丁包不递增基础版本，归档于 `releases/{version}/patchN/`，从 `patch1` 开始递增；补丁版本标签为 semver 预发布格式 `{version}-patchN`。使用 `pnpm patch:workbuddy:expert` 生成，使用 `pnpm verify:workbuddy:expert:patch` 校验，基础归档和 `release-manifest.json` 保持不变。WorkBuddy 平台要求上传版本严格大于当前最新版本，因此 `-patchN` 仅作为仓库内补丁归档，不能作为 WorkBuddy 正式上传版本；正式更新需递增基础版本。
 
 ## 连接器预览
 

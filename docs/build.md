@@ -27,16 +27,23 @@ dist/
 | 独立构建           | `pnpm build:mcp`、`pnpm build:dsh`、`pnpm build:workbuddy`                                                                   |
 | WorkBuddy 单项构建 | `pnpm build:workbuddy:connector`、`pnpm build:workbuddy:expert`                                                              |
 | WorkBuddy 补丁     | `pnpm patch:workbuddy:expert`、`pnpm verify:workbuddy:expert:patch`                                                          |
-| 全量打包           | `pnpm pack:all`                                                                                                              |
+| 全量打包           | `pnpm pack:all`（仅四个模块都发版时使用）                                                                                     |
+| 按需发版准备       | `pnpm release:prepare --targets=expert`、`pnpm release:prepare --targets=mcp,dsh`、`pnpm release:prepare --targets=all`      |
 | 单项打包           | `pnpm pack:mcp`、`pnpm pack:dsh`、`pnpm pack:workbuddy`、`pnpm pack:workbuddy:connector:local`、`pnpm pack:workbuddy:expert` |
-| 验收               | `pnpm verify:mcp`、`pnpm verify:dsh`、`pnpm verify:workbuddy` 或 `pnpm verify`                                               |
+| 目标验收           | `pnpm verify:mcp`、`pnpm verify:dsh`、`pnpm verify:workbuddy:connector`、`pnpm verify:workbuddy:expert` 或 `pnpm verify`     |
 | 清理构建产物       | `pnpm clean`、`pnpm clean:mcp`、`pnpm clean:dsh`、`pnpm clean:workbuddy`                                                     |
 
 构建和清理不改动 `releases/`。清理命令保留历史发布归档；`pnpm clean` 只移除平台和公共包构建目录。打包遇到本版本已存在的不同字节归档时，仅当它尚未正式发布才可重建；manifest 已标记 published 的归档禁止覆盖。
 
+## 按需打包规范
+
+发版前先确定本次需要发布的模块，只构建、打包、验证这些模块。`mcp`、`dsh`、`connector`、`expert` 是四个可选目标；`pnpm release:prepare --targets=expert` 只处理 Expert，`--targets=mcp,dsh` 只处理两个 npm 包，`--targets=all` 才处理四个产物。未指定 `--targets` 时 `release:prepare` 和 `release:build` 拒绝执行，避免误打全量。
+
+日常不递增版本的打包使用对应单项命令；`pnpm pack:workbuddy:expert` 会先构建 Expert 再打包，`pnpm pack:workbuddy:connector:local` 会先构建 Connector 离线候选。`pnpm pack:all` 仅用于四个模块都发版的全量归档，不能作为部分发版的快捷方式。
+
 ## 版本归档
 
-正式归档统一写入 `releases/{version}/`：
+正式归档统一写入 `releases/{version}/`，按本次发版目标生成对应产物和 `release-manifest.json`；只有 `--targets=all` 才包含四个产物：
 
 ```text
 releases/{version}/
@@ -55,6 +62,6 @@ MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过 `
 
 ## 本地验收边界
 
-`pnpm verify` 包含类型、lint、格式、架构边界、单元、契约、兼容性、全量构建、四个归档打包和验证、集成测试，并刷新本版本归档的 manifest 验收状态。Mock 和本地 MCP 子进程验证不代表真实 DSH 或 WorkBuddy 客户端验收。
+`pnpm verify` 是完整工程验收，包含类型、lint、格式、架构边界、单元、契约、兼容性、全量构建、四个归档打包和验证、集成测试，并刷新本版本归档的 manifest 验收状态。发版打包只按目标执行，不因完整工程验收重打无关模块。Mock 和本地 MCP 子进程验证不代表真实 DSH 或 WorkBuddy 客户端验收。
 
 正式发布步骤见[发布操作手册](release.md)。真实 npm publish、镜像同步及 WorkBuddy 提审必须单独授权，不属于 build、pack 或 verify。

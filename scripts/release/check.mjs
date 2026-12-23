@@ -71,10 +71,12 @@ export async function remote(name, version) {
   return record
 }
 export function permission(keys = Object.keys(names)) {
+  const npmKeys = keys.filter((key) => Object.hasOwn(names, key))
+  if (!npmKeys.length) return
   const flag = '--registry=' + registry
   const user = output('npm', 'whoami', flag)
   assert(user, 'npm 未登录')
-  for (const name of keys.map((k) => names[k])) {
+  for (const name of npmKeys.map((key) => names[key])) {
     const owners = output('npm', 'owner', 'ls', name, flag)
     assert(
       owners.split('\n').some((line) => line.split(/\s/)[0] === user),
@@ -89,9 +91,12 @@ export async function preflight(version, offline, keys = Object.keys(names)) {
   assert(!git('tag', '-l', 'v' + version), '标签已存在')
   assert(!existsSync('releases/' + version), '目标归档目录已存在')
   if (!offline) {
-    permission(keys)
-    for (const name of keys.map((k) => names[k]))
-      assert(!(await remote(name, version)), name + ' 已发布该版本')
+    const npmKeys = keys.filter((key) => Object.hasOwn(names, key))
+    if (npmKeys.length) {
+      permission(npmKeys)
+      for (const name of npmKeys.map((key) => names[key]))
+        assert(!(await remote(name, version)), name + ' 已发布该版本')
+    }
     if (git('remote').split('\n').includes('origin'))
       assert(
         !git('ls-remote', '--tags', 'origin', 'refs/tags/v' + version),

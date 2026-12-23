@@ -19,53 +19,53 @@
 | pnpm release:status          | 列出当前及历史归档、摘要和进行中的步骤                                                                      |
 | pnpm release:check --offline | 检查 Node、pnpm、干净工作区、main/master 分支、版本、标签、目标归档、安装依赖与锁文件，再运行源码测试和构建 |
 | pnpm release:check           | 加查 origin 的目标标签（已配置时）、官方 npm 登录、两个包的 owner 权限及目标版本冲突                        |
-| pnpm release:prepare         | 在线预检，升级一次，生成日志草稿，测试、构建、验证并封存四个产物。到此停止                                  |
-| pnpm release:build           | 无任务时按当前版本打包。有任务时完成准备或复用封存归档                                                      |
-| pnpm release:verify          | 复核版本、文件大小与校验和。--remote 加查官方 npm                                                           |
+| pnpm release:prepare         | 在线预检，升级一次，生成日志草稿，测试，并只构建、打包、验证、封存 --targets 指定的模块。到此停止             |
+| pnpm release:build           | 无任务时按 --targets 打包当前版本。有任务时完成准备或复用封存归档                                            |
+| pnpm release:verify          | 复核本次目标归档的版本、文件大小与校验和。--remote 加查目标 npm 包                                           |
 | pnpm release:npm             | 核查归档和 Git，创建本地版本提交，发布 MCP，验收远程包与精确版本 npx，再发布和验证 DSH                      |
 | pnpm release:tag             | 两个包验收成功后创建本地标签并提示独立 Connector 打包和 Expert 交付路径                                     |
 | pnpm release:resume          | 沿用失败前的目标阶段继续。不会把仅准备任务扩展成发布                                                        |
 | pnpm release                 | 在一次任务中执行准备、版本提交、两个 npm 包的发布和验收、本地标签及人工交付提示                             |
 
-发版机先加载 nvm，使用 Node 22 与 pnpm 10.20.0。预检前执行 pnpm install --frozen-lockfile。预检严格比较 pnpm-lock.yaml 与已安装的 node_modules/.pnpm/lock.yaml，两个公开包须已有维护者权限。执行准备时按新版本重新运行 verify:source、pack:all、verify:artifacts，覆盖 pnpm verify 的同一组检查。预检、准备和发布分段执行时不要同时运行其他打包任务。
+发版机先加载 nvm，使用 Node 22 与 pnpm 10.20.0。预检前执行 pnpm install --frozen-lockfile。预检严格比较 pnpm-lock.yaml 与已安装的 node_modules/.pnpm/lock.yaml。只有目标包含 MCP 或 DSH 时才要求对应公开包的 npm 登录、owner 权限和远程版本检查；只发 Expert 或 Connector 时不要求 npm 发布权限。执行准备时按新版本重新运行 verify:source，并只打包、验证 --targets 指定的模块。预检、准备和发布分段执行时不要同时运行其他打包任务。
 
 ## 发布前预览及完整准备
 
 ```sh
 pnpm release:check --offline
-pnpm release:prepare --dry-run
-pnpm release:prepare minor --dry-run
-pnpm release:prepare major --dry-run
-pnpm release:prepare --version 2.0.0 --dry-run
+pnpm release:prepare --targets=expert --dry-run
+pnpm release:prepare --targets=mcp,dsh --dry-run
+pnpm release:prepare --targets=all --dry-run
+pnpm release:prepare --targets=expert --version 2.0.0 --dry-run
 pnpm release --dry-run
 pnpm release:npm --dry-run
 pnpm release:status
 ```
 
-dry-run 只读，不递增版本、不写清单、不打包、不发布。获准准备一个正式版本后执行 `pnpm release:prepare`。该命令检查运行时与统一版本、递增一次版本、执行 `pnpm verify` 并生成四个归档和清单。中断后执行 `pnpm release:prepare --resume`；恢复沿用原版本，不再次 bump。准备命令不会发布 npm 或同步镜像。
+dry-run 只读，不递增版本、不写清单、不打包、不发布。获准准备一个正式版本后必须显式指定目标模块：`pnpm release:prepare --targets=expert` 只生成 Expert 归档和清单，`--targets=mcp,dsh` 只生成两个 npm 包，`--targets=all` 才生成四个归档。未指定 `--targets` 时拒绝执行，避免误打全量。命令检查运行时与统一版本、递增一次版本、执行源码测试，并只构建、打包、验证和封存目标模块。中断后执行 `pnpm release:prepare --resume`；恢复沿用原目标，不再次 bump。准备命令不会发布 npm 或同步镜像。
 
 ## 独立构建和打包
 
 ```sh
-pnpm build:mcp && pnpm pack:mcp && pnpm verify:mcp
-pnpm build:dsh && pnpm pack:dsh && pnpm verify:dsh
-pnpm build:workbuddy:connector && pnpm pack:workbuddy:connector:local && pnpm verify:workbuddy:connector
-pnpm build:workbuddy:expert && pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
+pnpm pack:mcp && pnpm verify:mcp
+pnpm pack:dsh && pnpm verify:dsh
+pnpm pack:workbuddy:connector:local && pnpm verify:workbuddy:connector
+pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
 ```
 
-完整本地包集合使用 `pnpm pack:all`；WorkBuddy 使用 `pnpm pack:workbuddy` 生成两个本地 ZIP，其中 Connector 为离线候选，不能直接提审。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
+`pack:workbuddy:expert` 会先构建 Expert 再打包，`pack:workbuddy:connector:local` 会先构建 Connector 离线候选。只发 Expert 时只执行 Expert 命令，不要使用 `pnpm pack:all` 或重打 MCP、DSH、Connector。`pnpm pack:all` 仅用于四个模块都发版的全量本地包集合；`pnpm pack:workbuddy` 生成两个 WorkBuddy 本地 ZIP，其中 Connector 为离线候选，不能直接提审。独立 Skill/SkillHub 命令和归档不再生成。独立改动不要求发布其他产品；任何已有归档不得静默覆盖。
 
 ## 归档与断点
 
-每个 releases/{version}/ 目录至少包含以下内容。
+每个 releases/{version}/ 目录按本次发版目标包含以下对应内容。
 
-- npm/ 保存验收通过的两个 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
-- workbuddy/connector/ 和 workbuddy/expert/ 各有一个 ZIP。其中 Connector 仅为本地候选，锁定当前本地 MCP 版本并保留密钥变量，不能直接提审。Expert 内有三个 Skill，依赖 metaontic-ai。
+- 目标包含 MCP/DSH 时，npm/ 保存验收通过的对应 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
+- 目标包含 WorkBuddy 模块时，workbuddy/connector/ 或 workbuddy/expert/ 保存对应 ZIP。其中 Connector 仅为本地候选，锁定当前本地 MCP 版本并保留密钥变量，不能直接提审。Expert 内有三个 Skill，依赖 metaontic-ai。
 - manifest.json 记录产品及依赖版本、构建时间、Node、pnpm、Git、文件大小及摘要。准备时记录来源提交，提交成功时绑定正式提交。gitTag 是预期标签，是否已创建以 release-status.json 和 Git 为准。release-manifest.json 为旧工具保留。
 - checksums.sha256 可在版本目录用 shasum -a 256 -c checksums.sha256 复核。CHANGELOG.md 从最近已合并版本标签之后的 Git 标题生成，没有标签时读取全部提交，按六类输出。正式准备前应先核对提交标题，封存后不要手改日志。
 - release-status.json 记录 pending、running、success、failed、skipped。每次更新使用同目录暂存与重命名。发布锁 releases/.publish-lock 保存主机、PID 和令牌。异常中断后先执行 pnpm release:status 和 pnpm release:resume --dry-run。确认后运行 pnpm release:resume，只接管本机已退出进程的锁。旧版遗留 .release-in-progress.json 时停止，须先人工核对历史归档与远程状态。
 
-准备成功后执行 release:npm，再执行 release:tag。全流程命令与分段方式二选一。版本提交仅包含产品清单和更新日志，格式为 chore(release): vX.Y.Z。不推送 Git，不自动提交市场。提交、上传、打标签均需相应授权。交互终端在缺少批准值时逐个要求核对并输入 SHA-512。非交互环境需先使用分段准备，审核摘要后提供批准值。禁止把 npm 凭证、验证码写入归档或日志。
+准备成功后，目标包含 MCP/DSH 时执行 release:npm；全量发版再执行 release:tag。部分发版不创建全量版本标签，后续使用对应单项发布或人工上传流程。全流程命令与分段方式二选一。版本提交仅包含产品清单和更新日志，格式为 chore(release): vX.Y.Z。不推送 Git，不自动提交市场。提交、上传、打标签均需相应授权。交互终端在缺少批准值时逐个要求核对并输入 SHA-512。非交互环境需先使用分段准备，审核摘要后提供批准值。禁止把 npm 凭证、验证码写入归档或日志。
 
 ## 正式 npm 发布
 
@@ -95,12 +95,12 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
    默认读取官方 npm latest 实际版本；`--mcp-version X.Y.Z` 可指定已发布精确版本。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再以隔离缓存 npx 启动并验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest。正式 ZIP 独立保存于 `releases/workbuddy/connector/2.0.1/revisions/rN/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
 
-3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 semver 预发布格式 `{version}-patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。
+3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。只发 Expert 时使用 `pnpm release:prepare --targets=expert` 或 `pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert`，不要重打 MCP、DSH 或 Connector。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 semver 预发布格式 `{version}-patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。WorkBuddy 平台要求上传版本严格大于当前最新版本，`-patchN` 仅作为仓库内补丁归档，正式上传需递增基础版本。
 4. 本地 ZIP 打包成功不代表审核通过或市场已发布。审核状态须人工更新到 release manifest。
 
 ## 发布核验及状态
 
-`pnpm release:verify` 校验本地四个归档和清单 SHA-512/integrity。加 `--remote` 会只读查询两个 npm 精确版本及 integrity。`pnpm release:status` 展示版本、Git commit、归档路径、本地验证、npm、镜像与 WorkBuddy 审核状态；缺少记录时显示 unknown，不猜测结果。
+`pnpm release:verify` 校验本次目标归档和清单 SHA-512/integrity。加 `--remote` 会只读查询目标 npm 包的精确版本及 integrity。`pnpm release:status` 展示版本、Git commit、目标归档路径、本地验证、npm、镜像与 WorkBuddy 审核状态；缺少记录时显示 unknown，不猜测结果。
 
 每个归档成功发布后，脚本更新其独立状态，另一产品失败不重复发布已成功产品。首次发布后核对：npm 官方版本、远程 integrity、隔离下载/启动、MCP initialize/tools/list/tool call、DSH 独立 tgz 加载、npmmirror 完整清单和下载 tgz 哈希。DSH Node.js 加载与真实 DSH 宿主安装应分别记录。
 
@@ -126,7 +126,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - 已确认正式发布授权、目标 registry 与 npm 登录账号。
 - 根版本和所有 apps/packages 通过 `pnpm version:check`。
 - 只发生一次统一版本递增；恢复流程没有再次 bump。
-- `pnpm verify` 通过，四个归档均有 SHA-512 和验证记录。
+- 完整工程 `pnpm verify` 或本次目标对应的验证通过；目标归档均有 SHA-512 和验证记录。
 - MCP/DSH 包无 workspace 依赖、凭证和本机绝对路径。
 - 正式 Connector 构建时解析 npm latest，ZIP 锁定实际精确版本，Expert 依赖 Connector source。
 - 归档 Git commit、文件哈希和 release manifest 一致。

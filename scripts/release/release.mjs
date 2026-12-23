@@ -18,6 +18,14 @@ import {
 import { seal, validate } from './archive.mjs'
 import { synchronize, guard, commit, tag } from './git.mjs'
 import { publish, verifyRemote } from './registry.mjs'
+import {
+  ARTIFACT_TARGETS,
+  PACK_SCRIPTS,
+  VERIFY_SCRIPTS,
+  commandTargets,
+  isFullTargets,
+  parseTargets,
+} from './targets.mjs'
 
 const goals = {
   prepare: 'manifest',
@@ -38,26 +46,72 @@ export async function release(command, args) {
   const offline = args.includes('--offline')
   const resume = command === 'resume' || args.includes('--resume')
   assert(!offline || command === 'check', '离线模式仅适用于 release:check')
-  const rest = args.filter(
-    (a) => !['--dry-run', '--resume', '--offline', '--'].includes(a),
-  )
-  if (rest[0] === '--version') {
-    rest.shift()
-    assert.equal(rest.length, 1)
+  const rest = []
+  let requestedTargets
+  const raw = args.filter((arg) => arg !== '--')
+  for (let index = 0; index < raw.length; index++) {
+    const arg = raw[index]
+    if (['--dry-run', '--resume', '--offline'].includes(arg)) continue
+    if (arg === '--version' || arg === '--targets') {
+      const value = raw[++index]
+      assert(value && !value.startsWith('--'), arg + ' 缺少参数')
+      if (arg === '--version') rest.push(value)
+      else {
+        assert(!requestedTargets, '--targets 只能指定一次')
+        requestedTargets = parseTargets(value)
+      }
+      continue
+    }
+    if (arg.startsWith('--version=')) {
+      rest.push(arg.slice('--version='.length))
+      continue
+    }
+    if (arg.startsWith('--targets=')) {
+      assert(!requestedTargets, '--targets 只能指定一次')
+      requestedTargets = parseTargets(arg.slice('--targets='.length))
+      continue
+    }
+    rest.push(arg)
   }
   assert(rest.length <= 1, '只允许一个目标版本')
-  const change = rest[0]?.replace(/^--version=/, '') ?? 'patch'
+  const change = rest[0] ?? 'patch'
+  if (requestedTargets)
+    assert(
+      ['prepare', 'build'].includes(command),
+      command === 'resume'
+        ? '恢复任务沿用原目标，不接受 --targets'
+        : '当前命令不接受 --targets',
+    )
   const current = readProject().pkg.version
   const prior = pending()
-  const targets =
-    prior?.targets ??
-    (!prior && ['mcp', 'dsh', 'npm'].includes(command)
-      ? command === 'npm'
-        ? ['mcp', 'dsh']
-        : [command]
-      : undefined)
-  if (prior?.targets && !['resume', 'check', 'build'].includes(command))
-    assert.equal(command, prior.command, '独立任务只能恢复原目标')
+  if (
+    !prior &&
+    !(command === 'prepare' && resume) &&
+    ['prepare', 'build'].includes(command) &&
+    !requestedTargets
+  )
+    throw Error(
+      '请使用 --targets 指定本次发版模块（如 --targets=expert；全量发版使用 --targets=all）',
+    )
+  if (prior && requestedTargets)
+    assert.equal(
+      requestedTargets.join(','),
+      (prior.targets ?? ARTIFACT_TARGETS).join(','),
+      '恢复任务不能更换发版模块',
+    )
+  const impliedTargets = commandTargets(command)
+  const targets = prior
+    ? prior.targets
+    : (impliedTargets ?? requestedTargets)
+  if (prior?.targets && !['resume', 'check', 'build'].includes(command)) {
+    assert(!['all', 'tag'].includes(command), '部分发版任务不支持 ' + command)
+    if (prior.command && prior.command !== 'prepare' && prior.command !== command)
+      throw Error('独立任务只能恢复原目标')
+    const required = commandTargets(command)
+    if (required)
+      for (const key of required)
+        assert(prior.targets.includes(key), '本次发布任务不包含 ' + key)
+  }
   const target =
     prior?.targetVersion ??
     (command === 'build' ? current : nextVersion(current, change))
@@ -68,10 +122,19 @@ export async function release(command, args) {
       '恢复不能更换版本',
     )
   const goal = command === 'resume' ? prior?.goal : goals[command]
+  const full = !targets || isFullTargets(targets)
+  const selectedTargets = full ? undefined : targets
   // 续发沿用历史任务原始产物集合，避免改变已封存归档。
   const artifacts = prior
-    ? (prior.artifactTargets ?? prior.targets)
-    : deliveryTargets(targets)
+    ? ((prior.artifactTargets ?? prior.targets) ?? [...ARTIFACT_TARGETS])
+    : (deliveryTargets(targets) ?? [...ARTIFACT_TARGETS])
+  const selectedArtifacts = full ? undefined : artifacts
+  const packCommands = selectedTargets
+    ? artifacts.map((key) => PACK_SCRIPTS[key])
+    : ['pack:all']
+  const verifyCommands = selectedTargets
+    ? artifacts.map((key) => VERIFY_SCRIPTS[key])
+    : ['verify:artifacts']
   if (dry) {
     console.log(
       JSON.stringify(
@@ -83,13 +146,15 @@ export async function release(command, args) {
           channel: 'next → 精确验证 → latest',
           targetVersion: target,
           resumeAvailable: !!prior,
+          packCommands,
+          verifyCommands,
           artifacts:
             prior && done(prior.steps.manifest)
               ? read(join('releases', target, 'manifest.json')).artifacts
               : undefined,
           wouldRun:
             command === 'build' && !prior
-              ? ['pack:all']
+              ? packCommands
               : command === 'check'
                 ? ['preflight', 'verify:source', 'build']
                 : stages
@@ -118,11 +183,13 @@ export async function release(command, args) {
       !existsSync(join('releases', target, 'manifest.json')),
       '本版本已封存',
     )
-    return locked(false, () => run('pnpm', 'pack:all'))
+    return locked(false, () => {
+      for (const script of packCommands) run('pnpm', script)
+    })
   }
   if (command === 'check') {
     assert(!prior, '存在未完成任务，请使用 release:resume')
-    await preflight(target, offline)
+    await preflight(target, offline, selectedTargets)
     run('pnpm', 'verify:source')
     run('pnpm', 'build')
     console.log(offline ? '离线检查通过，未连接 npm' : '发布前检查通过')
@@ -158,14 +225,14 @@ export async function release(command, args) {
     const task =
       state ?? newState(target, current, git('rev-parse', 'HEAD'), goal)
     if (!state) {
-      if (!artifacts || artifacts.includes('connector'))
+      if (!selectedTargets || selectedTargets.includes('connector'))
         task.connectorChannel = target
-      if (targets) {
+      if (selectedTargets) {
         task.command = command
-        task.targets = targets
-        task.artifactTargets = artifacts
+        task.targets = selectedTargets
+        task.artifactTargets = selectedArtifacts
         for (const k of ['mcp', 'dsh'])
-          if (!targets.includes(k))
+          if (!selectedTargets.includes(k))
             task.steps[k] = task.steps[k + 'Verify'] = 'skipped'
         task.steps.tag = task.steps.handoff = 'skipped'
       }
@@ -177,7 +244,7 @@ export async function release(command, args) {
       assert(done(task.steps.dshVerify), '必须先完成两个 npm 包验收')
     if (command === 'dsh')
       assert(done(task.steps.mcpVerify), '必须先完成 MCP 验收')
-    if (!targets && ['mcp', 'npm', 'dsh'].includes(command))
+    if (!selectedTargets && ['mcp', 'npm', 'dsh'].includes(command))
       assert(done(task.steps.manifest), '发布阶段不得构建，请先恢复准备步骤')
     if (done(task.steps.version)) guard(task)
     if (done(task.steps.manifest)) {
@@ -187,7 +254,7 @@ export async function release(command, args) {
       validate(dir, task)
     }
     for (const key of ['mcp', 'dsh'])
-      if ((!targets || targets.includes(key)) && done(task.steps[key]))
+      if ((!selectedTargets || selectedTargets.includes(key)) && done(task.steps[key]))
         await verifyRemote(key, dir, task)
     if (command === 'build' && done(task.steps.manifest)) {
       console.log('已封存，复用已验收产物')
@@ -205,25 +272,16 @@ export async function release(command, args) {
         version: () => synchronize(task),
         test: checked(() => run('pnpm', 'verify:source')),
         build: checked(() => {
-          if (!targets) return run('pnpm', 'pack:all')
-          for (const k of artifacts)
-            run(
-              'pnpm',
-              'pack:' + (k === 'connector' ? 'workbuddy:connector:local' : k),
-            )
+          for (const script of packCommands) run('pnpm', script)
         }),
         verify: checked(() => {
-          if (!targets) return run('pnpm', 'verify:artifacts')
-          for (const k of artifacts)
-            run(
-              'pnpm',
-              'verify:' + (k === 'connector' ? 'workbuddy:connector' : k),
-            )
+          if (!selectedTargets) return run('pnpm', 'verify:artifacts')
+          for (const script of verifyCommands) run('pnpm', script)
           run(
             process.execPath,
             'scripts/release/manifest.mjs',
             '--verified',
-            '--targets=' + artifacts.join(','),
+            '--targets=' + selectedArtifacts.join(','),
           )
         }),
         manifest: checked(() => {

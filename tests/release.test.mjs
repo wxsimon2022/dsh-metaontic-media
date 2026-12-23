@@ -1,10 +1,16 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test, expect } from 'vitest'
 import { nextVersion } from '../scripts/version/version-utils.mjs'
 import { writeOnce } from '../scripts/release/paths.mjs'
+import {
+  PACK_SCRIPTS,
+  VERIFY_SCRIPTS,
+  isFullTargets,
+  parseTargets,
+} from '../scripts/release/targets.mjs'
 
 test.each([
   ['1.0.8', '1.0.9'],
@@ -15,23 +21,108 @@ test.each([
   expect(nextVersion(current)).toBe(expected)
 })
 
+test('发版目标只接受明确模块，并保持规范顺序', () => {
+  expect(parseTargets('expert')).toEqual(['expert'])
+  expect(parseTargets('expert,mcp')).toEqual(['mcp', 'expert'])
+  expect(parseTargets('all')).toEqual(['mcp', 'dsh', 'connector', 'expert'])
+  expect(isFullTargets(parseTargets('all'))).toBe(true)
+  expect(isFullTargets(parseTargets('expert'))).toBe(false)
+  expect(PACK_SCRIPTS.expert).toBe('pack:workbuddy:expert')
+  expect(VERIFY_SCRIPTS.expert).toBe('verify:workbuddy:expert')
+})
+
+test.each(['', 'unknown', 'expert,expert', 'expert,', 'all,mcp'])(
+  '拒绝非法发版目标 %j',
+  (value) => expect(() => parseTargets(value)).toThrow(),
+)
+
 test('release prepare dry-run 只预览，不改版本或创建归档', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'release-dry-run-'))
   try {
     writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.6"}\n')
     const output = execFileSync(
       process.execPath,
-      [resolve('scripts/release/prepare.mjs'), '--dry-run'],
+      [resolve('scripts/release/prepare.mjs'), '--dry-run', '--targets=all'],
       { cwd, encoding: 'utf8' },
     )
     expect(JSON.parse(output)).toMatchObject({
       action: 'prepare-only',
       currentVersion: '1.0.6',
       targetVersion: '1.0.7',
+      targets: ['mcp', 'dsh', 'connector', 'expert'],
+      artifactTargets: ['mcp', 'dsh', 'connector', 'expert'],
+      packCommands: ['pack:all'],
+      verifyCommands: ['verify:artifacts'],
       npmPublish: false,
       mirrorSync: false,
     })
     expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toContain('1.0.6')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('release prepare 未指定目标模块时拒绝全量打包', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'release-target-required-'))
+  try {
+    writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.6"}\n')
+    const result = spawnSync(
+      process.execPath,
+      [resolve('scripts/release/prepare.mjs'), '--dry-run'],
+      { cwd, encoding: 'utf8' },
+    )
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('--targets')
+    expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toContain('1.0.6')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('release prepare --targets=expert 只预览 Expert 的构建与验证', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'release-expert-target-'))
+  try {
+    writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.6"}\n')
+    const output = execFileSync(
+      process.execPath,
+      [resolve('scripts/release/prepare.mjs'), '--dry-run', '--targets=expert'],
+      { cwd, encoding: 'utf8' },
+    )
+    expect(JSON.parse(output)).toMatchObject({
+      action: 'prepare-only',
+      targetVersion: '1.0.7',
+      targets: ['expert'],
+      artifactTargets: ['expert'],
+      packCommands: ['pack:workbuddy:expert'],
+      verifyCommands: ['verify:workbuddy:expert'],
+    })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('release build --targets=expert 只执行 Expert 打包命令', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'release-build-target-'))
+  try {
+    writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.6"}\n')
+    const output = execFileSync(
+      process.execPath,
+      [
+        resolve('scripts/release/release.mjs'),
+        'build',
+        '--dry-run',
+        '--targets=expert',
+      ],
+      { cwd, encoding: 'utf8' },
+    )
+    expect(JSON.parse(output)).toMatchObject({
+      action: 'build',
+      targetVersion: '1.0.6',
+      targets: ['expert'],
+      artifactTargets: ['expert'],
+      packCommands: ['pack:workbuddy:expert'],
+      wouldRun: ['pack:workbuddy:expert'],
+    })
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
@@ -60,6 +151,7 @@ test('只有四个正式产品，WorkBuddy 技能不再有独立发布脚本', (
   expect(root.private).toBe(true)
   expect(root.scripts).toMatchObject({
     'pack:all': expect.any(String),
+    'pack:workbuddy:expert': expect.stringContaining('build:workbuddy:expert'),
     'release:prepare': expect.any(String),
     'release:npm': expect.any(String),
     'release:verify': expect.any(String),

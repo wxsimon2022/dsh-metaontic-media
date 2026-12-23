@@ -16,17 +16,17 @@
 | `pnpm version:next`  | 只读预览下一版本                       |
 | `pnpm version:check` | 校验根和全部模块，异常时以非零状态退出 |
 | `pnpm version:sync`  | 用根版本修复合法但不同步的模块，不递增 |
-| `pnpm version:bump`  | 兼容入口，等同正式 release:prepare     |
+| `pnpm version:bump`  | 兼容入口，仅递增统一版本，不做发布准备 |
 
-完整发版使用 `pnpm release:prepare`，仅在明确准备正式版本时执行。该命令一次升级版本并完成工程验证、构建、四个归档和 manifest。`pnpm release:prepare --dry-run` 只预览，不改版本；`--resume` 使用待恢复记录中的原目标版本，不重复升级。
+正式发版使用 `pnpm release:prepare --targets=...`，仅在明确准备正式版本时执行。该命令一次升级版本，并只构建、打包、验证本次目标模块；`--targets=all` 才处理四个归档。`pnpm release:prepare --targets=expert --dry-run` 只预览，不改版本；未指定 `--targets` 时拒绝执行；`--resume` 使用待恢复记录中的原目标版本和模块，不重复升级。
 
-默认 patch。minor 清零 Z 并递增 Y，major 递增 X 并清零 Y、Z。指定版本必须合法且严格高于当前值。用 pnpm version:next minor 或 pnpm release:prepare --version 2.0.0 --dry-run 预览。详见[发版与恢复](release.md)。
+默认 patch。minor 清零 Z 并递增 Y，major 递增 X 并清零 Y、Z。指定版本必须合法且严格高于当前值。用 pnpm version:next minor 或 pnpm release:prepare --targets=all --version 2.0.0 --dry-run 预览。详见[发版与恢复](release.md)。
 
 ## 何时递增版本
 
 **不发版不递增。** 开发、测试、清理、构建、打包和验证均沿用当前版本。仅要求打包时，不执行 `pnpm version:bump`。
 
-用户明确要求正式发版后，先核对本次发版是否已递增。若尚未递增，在构建发布包前执行一次 `pnpm version:bump`，再执行 `pnpm version:check`，按新版本重新构建、打包和验证。同次发版的 DSH 与 Expert 共用该版本，重打包和重试均不重复递增。
+用户明确要求正式发版后，先核对本次发版是否已递增。若尚未递增，在构建发布包前执行一次 `pnpm version:bump`，再执行 `pnpm version:check`，按新版本只重新构建、打包和验证本次目标模块。同次发版的模块共用该版本，重打包和重试均不重复递增。
 
 禁止使用 `npm version patch`，禁止在构建、打包或发布脚本中隐式升级。版本递增不自动提交、打标签或发布。
 
@@ -39,7 +39,7 @@
 - 补丁版本标签为 semver 预发布格式 `{version}-patchN`（例如 `1.0.9-patch1`），用于补丁包的 `plugin.json`、Skill frontmatter、ZIP 文件名和 `patch-manifest.json`，不作为 npm 或根版本。
 - 每个补丁目录包含对应产物、`patch-manifest.json` 和 `checksums.sha256`；基础版本的 `release-manifest.json`、`manifest.json` 与历史归档保持不变。
 - WorkBuddy Expert 补丁使用 `pnpm patch:workbuddy:expert` 生成下一个 `patchN`，使用 `pnpm verify:workbuddy:expert:patch` 校验全部补丁包。命令只做本地打包和验证，不发布 npm，也不提交市场审核。
-- 补丁版本标签是仓库内的补丁交付规范；WorkBuddy 市场是否接受该标签仍须在提交时以真实结果确认。
+- WorkBuddy 平台要求上传版本严格大于当前最新版本，`{version}-patchN` 属于低于基础版本的预发布标签，不能作为 WorkBuddy 正式上传版本；正式更新仍需递增基础版本（例如 `1.0.10`）。`-patchN` 仅保留为仓库内补丁归档规范。
 
 ## 写入安全
 

@@ -81,7 +81,8 @@ export function seal(dir, state) {
     nodeVersion: process.version,
     pnpmVersion: output('pnpm', '-v'),
   }
-  mkdirSync(join(dir, 'npm'), { recursive: true })
+  if (Object.keys(manifest.artifacts).some((key) => names[key]))
+    mkdirSync(join(dir, 'npm'), { recursive: true })
   for (const [k, r] of Object.entries(manifest.artifacts)) {
     if (k === 'connector' && r.buildStatus === 'pending') continue
     assert.equal(r.verifyStatus, 'passed')
