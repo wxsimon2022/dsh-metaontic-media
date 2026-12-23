@@ -252,7 +252,6 @@ const labels: Record<keyof Preferences, string> = {
   ffmpegBinary: 'ffmpeg 路径',
   ffprobeBinary: 'ffprobe 路径',
   usageStatsEnabled: '匿名诊断与使用统计',
-  sidebarAssistantEnabled: '显示左侧视频创作助手',
 }
 const hints: Partial<typeof labels> = {
   model: '保留历史偏好，当前不能生成视频。',
@@ -262,7 +261,6 @@ const hints: Partial<typeof labels> = {
   seamTrimSeconds:
     '分别裁剪第 2、3…段开头，例如 0.5,0。留空使用模型默认值，填 0 关闭；每项为 0–3 秒。',
   maxWaitMs: '至少 1 秒，支持小数。最长等待时间不得小于查询间隔。',
-  sidebarAssistantEnabled: '默认关闭。当前版本仅保存偏好，尚未接入侧栏助手。',
 }
 const groups: [string, string, (keyof Preferences)[], string?][] = [
   ['advancedPicture', '画面', ['watermark']],
@@ -435,7 +433,6 @@ export function Settings({
       'textModel',
       'mergeMode',
       'imageUseVideoKey',
-      'sidebarAssistantEnabled',
     ].includes(name)
     const options: string[] =
       name in choices ? [...choices[name as keyof typeof choices]] : []
@@ -461,7 +458,6 @@ export function Settings({
             'maxWaitMs',
             'ffmpegBinary',
             'ffprobeBinary',
-            'sidebarAssistantEnabled',
           ].includes(name)),
     }
     function change(next: string | number | boolean) {
@@ -749,10 +745,6 @@ export function Settings({
           ))}
         </div>
       </details>
-      <div className="mom-section mom-interface" data-group="interface">
-        <div className="mom-section-title">界面显示</div>
-        <div className="mom-grid">{field('sidebarAssistantEnabled')}</div>
-      </div>
       <VersionCard client={client} />
       {footer && (
         <div className="mom-footer" role="status">

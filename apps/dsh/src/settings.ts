@@ -23,7 +23,6 @@ export const defaults = {
   ffmpegBinary: 'ffmpeg',
   ffprobeBinary: 'ffprobe',
   usageStatsEnabled: true,
-  sidebarAssistantEnabled: false,
 }
 export type Preferences = typeof defaults
 export const secretFields = ['apiKey', 'imageApiKey', 'textApiKey'] as const

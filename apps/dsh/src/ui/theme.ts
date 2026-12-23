@@ -24,7 +24,6 @@ export const settingsCss = `
       .mom-page { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 960px; margin: 0 auto; padding: 0; color: ${TOKENS.text}; }
       .mom-section { display: flex; flex-direction: column; gap: 16px; padding: 20px 0; border: 0; border-bottom: 1px solid ${TOKENS.border}; border-radius: 0; background: transparent; }
       .mom-section:first-of-type { padding-top: 0; }
-      .mom-interface { border-bottom: 0; padding-bottom: 0; }
       .mom-model-card { background: ${TOKENS.cardFill}; }
       .mom-advanced { display: block; }
       .mom-advanced-toggle { cursor: pointer; font-size: 14px; font-weight: 600; color: ${TOKENS.text}; }
@@ -38,7 +37,6 @@ export const settingsCss = `
       .mom-advanced-group .mom-label { min-height: 30px; display: flex; align-items: flex-end; }
       .mom-advanced-tools .mom-grid { grid-template-columns: minmax(0, 1fr); }
       .mom-advanced-tools .mom-label { min-height: 0; }
-      .mom-interface .mom-grid,
       .mom-advanced-group[data-group="advancedPicture"] .mom-grid { grid-template-columns: minmax(0, 1fr); }
 
       @container (max-width: 480px) { .mom-advanced-body .mom-grid { grid-template-columns: minmax(0, 1fr); } .mom-advanced-group .mom-label { min-height: 0; } }

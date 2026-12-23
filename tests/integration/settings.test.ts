@@ -84,6 +84,7 @@ test('DSH 设置包使用宿主插槽，默认共用密钥、分开填写，保�
       window.document.querySelectorAll('.mom-advanced-group'),
     ).toHaveLength(6)
     expect(window.document.querySelectorAll('.mom-model-card')).toHaveLength(3)
+    expect(field('sidebarAssistantEnabled')).toBeNull()
     expect(button('check-connection').disabled).toBe(true)
     await act(async () => button('toggle-metaonticApiKey').click())
     expect(input.type).toBe('text')
