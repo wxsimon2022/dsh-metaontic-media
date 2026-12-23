@@ -10,6 +10,7 @@ test('付费图片工具判定覆盖生成、改图和两阶段任务', () => {
   expect(paidImageOperation('image_edit', { mode: 'edit' })).toBe('edit')
   expect(paidImageOperation('image_edit', { mode: 'resize' })).toBeUndefined()
   expect(paidImageOperation('image_edit', { mode: 'compress' })).toBeUndefined()
+  expect(paidImageOperation('image_edit', { maxBytes: 100000 })).toBeUndefined()
   expect(paidImageOperation('image_task_submit', { stage: 'preview' })).toBe(
     'preview',
   )

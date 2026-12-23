@@ -12,10 +12,13 @@ export function paidImageOperation(
     return undefined
   const args = input as Record<string, unknown>
   if (name === 'image_generate') return 'generate'
-  if (name === 'image_edit')
-    return args.mode === 'resize' || args.mode === 'compress'
-      ? undefined
-      : 'edit'
+  if (name === 'image_edit') {
+    const mode =
+      args.mode === undefined && args.maxBytes !== undefined
+        ? 'compress'
+        : args.mode
+    return mode === 'resize' || mode === 'compress' ? undefined : 'edit'
+  }
   if (name === 'image_task_submit')
     return args.stage === 'final' ? 'final' : 'preview'
   return undefined

@@ -73,6 +73,8 @@ export function imageApproval(
 
 export function createToolApprovalListener(): ToolApprovalListener {
   return async (exec, next) => {
+    // 先让宿主既有策略完成判断，避免覆盖拒绝、取消或自动审批结果。
+    // 无 Agent 的编程调用无法路由到用户确认，保持原决策。
     const decision = await next()
     if (decision.kind !== 'allow' || !exec.agent) return decision
     const approval = imageApproval(exec.name, exec.arguments)
