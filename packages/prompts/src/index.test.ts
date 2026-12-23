@@ -98,3 +98,95 @@ test('客户端提示词只依赖真实模型工具，不固化具体模型列�
     expect(prompt).not.toMatch(/Seedream|doubao-seedream-/i)
   }
 })
+
+const designScenarios = [
+  {
+    intent: '帮我做民勤羊肉宣传海报（没给比例与风格）',
+    rules: [
+      '必须主动确认缺少的比例和风格',
+      '解释适用场景并标记一个推荐方向',
+      '不得直接采用场景默认值发起生图',
+      '海报仅在文字影响设计时确认必要标题',
+    ],
+  },
+  {
+    intent: '用户已明确 16:9 和写实风格，或委托设计师决定',
+    rules: [
+      '不重复询问',
+      '给出推荐并纳入待确认方案',
+      '已提供完整需求也应展示简明方案',
+      '只有用户已经确认过同一方案及预览授权时才直接执行',
+    ],
+  },
+  {
+    intent: '仅选 3:4 和商业摄影，尚未授权生成',
+    rules: [
+      '比例和风格的选择回复不是自动授权生成',
+      '禁止在方案确认前调用付费生图、付费改图或渠道提交工具',
+      '只有用户明确确认设计方案并授权本次预览后',
+      '实际工具输入显式使用已确认的 aspectRatio',
+    ],
+  },
+  {
+    intent: '确认预览方案、实际查看预览及高清是三个不同阶段',
+    rules: [
+      '设计方案确认不代替实际预览确认',
+      '任何首次生图授权不代替高清授权',
+      '再单独确认是否付费生成 2K 高清',
+    ],
+  },
+  {
+    intent: '给文章配封面和正文，或者生成一组图片',
+    rules: [
+      '统一视觉风格、不同用途的比例及数量',
+      '一次性确认批量预览方案及费用',
+      '不逐张重复问比例和风格',
+    ],
+  },
+  {
+    intent: '只改原图衣服颜色、压缩、查看历史或恢复任务',
+    rules: [
+      '锁定指定底图和已确认的比例、风格及未变更部分',
+      '只重新确认变化或有歧义的方向',
+      '继续查询已有任务或重交付已有图片',
+      '不进入新建图片设计确认流程',
+      '不创建新的计费任务',
+    ],
+  },
+  {
+    intent: '只要提示词、创意方案或文章',
+    rules: [
+      '纯文字写作、仅方案或提示词',
+      '不调用付费工具',
+      '不因设计流程索取生图授权',
+    ],
+  },
+]
+
+test.each(designScenarios)('双端专业视觉设计规则：$intent', ({ rules }) => {
+  for (const prompt of [
+    copywriterPrompt,
+    imageCreationPrompt,
+    articleIllustrationPrompt,
+  ]) {
+    for (const rule of rules) expect(prompt).toContain(rule)
+    expect(prompt.split('## 专业视觉设计工作流')).toHaveLength(2)
+    expect(prompt).not.toContain('未指定比例时让工具取场景默认值')
+    expect(prompt).not.toContain(
+      '创作方向明确且费用已获授权就执行，不逐项询问比例',
+    )
+  }
+  expect(articleWritingPrompt).not.toContain('## 专业视觉设计工作流')
+})
+
+test('文章一次确认整体配图方案，保留不同槽位的已确认比例', () => {
+  expect(articleIllustrationPrompt).toContain(
+    '一次性确认整体配图方案及预览数量和可能费用',
+  )
+  expect(articleIllustrationPrompt).toContain(
+    '未确认整体方案及预览授权前不提交任何付费任务',
+  )
+  expect(articleIllustrationPrompt).toContain(
+    '显式传每个插槽已确认的 aspectRatio',
+  )
+})

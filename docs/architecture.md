@@ -84,7 +84,7 @@ DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行�
 
 packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排版规则。DSH 通过独立 Cordis 子入口注册原生预设，WorkBuddy Expert 由一个 Agent 和三个内部 Skill 组成。Skill 不是独立发布单元。两端均由宿主模型生成文本，不进入媒体 Runtime，不读取凭证，也不注册工具。
 
-配图规划和提示词由同一宿主模型生成。仅用户要求实际出图时使用宿主已暴露且获授权的生图能力，使用公共工具 image_generate。随后由公共 article_compose 根据运行期 assetId 解析文章标记，复制图片到文章独立目录并保存 Markdown 和离线 HTML。WorkBuddy MCP Adapter 将图片内容作为 MCP image block 返回；Markdown 相对路径和对话附件由不同通道处理。没有实际工具时交付方案和提示词并注明未生成。
+配图规划和提示词由同一宿主模型生成。实际图片创作在宿主提示词层进行专业设计咨询：确认缺少的比例与风格、展示并确认设计方案和预览授权，整篇配图一次统一确认，随后才通过工具提交；纯文字、免费本地处理和原任务恢复不触发该流程。MCP initialize instructions 提供对应调用方指引，底层工具契约与默认参数保持兼容。仅用户要求实际出图时使用宿主已暴露且获授权的生图能力，使用公共工具 image_generate。随后由公共 article_compose 根据运行期 assetId 解析文章标记，复制图片到文章独立目录并保存 Markdown 和离线 HTML。WorkBuddy MCP Adapter 将图片内容作为 MCP image block 返回；Markdown 相对路径和对话附件由不同通道处理。没有实际工具时交付方案和提示词并注明未生成。
 
 ## 公共图片生成
 
