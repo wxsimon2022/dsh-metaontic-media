@@ -1,5 +1,33 @@
 # 更新日志
 
+## v1.0.14
+
+### Added 新增
+
+- feat(experts): add MetaOntic image designer to DSH and WorkBuddy (393a25e)
+
+### Changed 调整
+
+- Merge pull request #18 from wxsimon2022/feat/image-designer-expert (59dc3df)
+- init (daf432f)
+- Merge pull request #17 from wxsimon2022/refactor/multi-expert-connector (aa77df4)
+- refactor: 支持多专家和多连接器独立构建及发版 (4239475)
+- Merge pull request #16 from wxsimon2022/perf/release-pipeline (3c16d56)
+- perf(release): streamline target builds, verification and CI (41857eb)
+- init (17e0086)
+- init (f79f1b4)
+- init (86f64bf)
+
+### Fixed 修复
+
+- fix(release): isolate combined target dry-run tests (8a792fa)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.13
 
 ### Added 新增
