@@ -24,7 +24,13 @@ test.each([
 test('发版目标只接受明确模块，并保持规范顺序', () => {
   expect(parseTargets('expert')).toEqual(['expert'])
   expect(parseTargets('expert,mcp')).toEqual(['mcp', 'expert'])
-  expect(parseTargets('all')).toEqual(['mcp', 'dsh', 'connector', 'expert'])
+  expect(parseTargets('all')).toEqual([
+    'mcp',
+    'dsh',
+    'connector',
+    'expert',
+    'expert:image-designer',
+  ])
   expect(isFullTargets(parseTargets('all'))).toBe(true)
   expect(isFullTargets(parseTargets('expert'))).toBe(false)
   expect(PACK_SCRIPTS.expert).toBe('pack:workbuddy:expert')
@@ -49,8 +55,14 @@ test('release prepare dry-run 只预览，不改版本或创建归档', () => {
       action: 'prepare-only',
       currentVersion: '1.0.6',
       targetVersion: '1.0.7',
-      targets: ['mcp', 'dsh', 'connector', 'expert'],
-      artifactTargets: ['mcp', 'dsh', 'connector', 'expert'],
+      targets: ['mcp', 'dsh', 'connector', 'expert', 'expert:image-designer'],
+      artifactTargets: [
+        'mcp',
+        'dsh',
+        'connector',
+        'expert',
+        'expert:image-designer',
+      ],
       packCommands: ['pack:all'],
       verifyCommands: ['verify:artifacts'],
       npmPublish: false,
@@ -146,7 +158,7 @@ test('发布归档相同字节可幂等复用，已发布文件拒绝覆盖', ()
   }
 })
 
-test('只有四个正式产品，WorkBuddy 技能不再有独立发布脚本', () => {
+test('保持四类正式产物，WorkBuddy 技能不再有独立发布脚本', () => {
   const root = JSON.parse(readFileSync('package.json', 'utf8'))
   expect(root.private).toBe(true)
   expect(root.scripts).toMatchObject({
@@ -190,6 +202,11 @@ test('组合目标 dry-run 只安排一次目标流水线，预检不隐式执�
         { encoding: 'utf8' },
       ),
     )
+  expect(prepare('prepare', '--targets=expert:image-designer')).toMatchObject({
+    targets: ['expert:image-designer'],
+    packCommands: ['pack:targets --targets=expert:image-designer'],
+    verifyCommands: ['verify:targets --targets=expert:image-designer'],
+  })
   expect(prepare('prepare', '--targets=mcp,expert')).toMatchObject({
     targets: ['mcp', 'expert'],
     packCommands: ['pack:targets --targets=mcp,expert'],

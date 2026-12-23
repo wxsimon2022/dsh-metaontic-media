@@ -17,9 +17,53 @@
       "article_compose"
     ],
     "skills": [
-      { "name": "article-writing", "prompt": "articleWritingPrompt" },
-      { "name": "image-creation", "prompt": "imageCreationPrompt" },
-      { "name": "article-illustration", "prompt": "articleIllustrationPrompt" }
+      {
+        "name": "article-writing",
+        "prompt": "articleWritingPrompt"
+      },
+      {
+        "name": "image-creation",
+        "prompt": "imageCreationPrompt"
+      },
+      {
+        "name": "article-illustration",
+        "prompt": "articleIllustrationPrompt"
+      }
+    ]
+  },
+  {
+    "id": "image-designer",
+    "packageId": "metaontic-image-designer",
+    "brand": "imageDesignerBrand",
+    "prompt": "imageDesignerPrompt",
+    "categoryId": "06-ContentCreative",
+    "connectors": ["metaontic-ai"],
+    "capabilities": ["image"],
+    "requiredTools": [
+      "media_health_check",
+      "media_connection_test",
+      "media_model_list",
+      "media_preferences_get",
+      "media_preferences_set",
+      "image_task_submit",
+      "image_task_get",
+      "image_generate",
+      "image_edit",
+      "image_inspect",
+      "asset_history",
+      "asset_get",
+      "asset_restore",
+      "media_history_list",
+      "media_history_search",
+      "media_history_get",
+      "media_history_favorite",
+      "media_deliver"
+    ],
+    "skills": [
+      {
+        "name": "image-design",
+        "prompt": "imageDesignerPrompt"
+      }
     ]
   }
 ]

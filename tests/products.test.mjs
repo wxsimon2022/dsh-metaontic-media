@@ -24,7 +24,7 @@ test('默认产品 ID 支持显式选择且拒绝别名重复、未知 ID', () =
   expect(() => parseTargets('expert:../invalid')).toThrow()
 })
 
-test('两个 Expert 和 Connector 独立构建、归档和验收；新增产品不覆盖默认产品', () => {
+test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品不覆盖默认产品', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'product-registry-'))
   const path = (file) => join(cwd, file)
   const put = (file, content) => {
@@ -109,7 +109,7 @@ test('两个 Expert 和 Connector 独立构建、归档和验收；新增产品�
       skills: [skill],
     }
     json(expertsFile, [...experts, fixture])
-    expect(readProducts(cwd).experts.size).toBe(2)
+    expect(readProducts(cwd).experts.size).toBe(experts.length + 1)
     json(expertsFile, [
       ...experts,
       { ...fixture, requiredTools: ['nonexistent_tool'] },
@@ -126,7 +126,9 @@ test('两个 Expert 和 Connector 独立构建、归档和验收；新增产品�
         '-e',
         "import { parseTargets } from './scripts/release/targets.mjs'; console.log(parseTargets('all').join(','))",
       ),
-    ).toContain('connector:fixture-connector,expert,expert:fixture-expert')
+    ).toContain(
+      'connector:fixture-connector,expert,expert:image-designer,expert:fixture-expert',
+    )
     // 在隔离副本构建新注册表的公共提示词及 DSH 通用预设，不读旧 dist。
     run(
       '--input-type=module',

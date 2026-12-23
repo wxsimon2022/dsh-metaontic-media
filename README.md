@@ -4,6 +4,13 @@
 
 [MetaOntic AI 官网](https://ai.bileego.com/) · [申请 API Key](https://ai.bileego.com/sign-up?aff=SuxW)
 
+## 创作专家
+
+- **MetaOntic自媒体助手**：内容策划、文章写作、图片创作及图文排版。
+- **MetaOntic图片设计师**：专注海报、商品图、插画、品牌视觉和参考改图，提供专业设计方案及分阶段预览确认。
+
+两个专家共用 MetaOntic AI 媒体能力。
+
 ## 创作能力
 
 - **文章与文案**：公众号文章、小红书笔记、品牌介绍、产品推广、标题优化、改写润色
@@ -26,7 +33,7 @@
 ## 使用平台
 
 - [DeepSeek Harness](apps/dsh/README.md)：原生创作助手。
-- [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家与 MetaOntic AI Connector。
+- [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家、图片设计师与 MetaOntic AI Connector。
 - [通用 MCP](apps/mcp/README.md)：为兼容 MCP 的智能助手提供媒体能力。
 - [独立 HTTP MCP（Python）](apps/mcp-http/README.md)：基于 Streamable HTTP 的独立服务，提供 `system_ping`、`media_connection_test` 和 `media_model_list`。
 

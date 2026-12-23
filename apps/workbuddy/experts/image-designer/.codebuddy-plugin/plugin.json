@@ -1,0 +1,63 @@
+{
+  "name": "metaontic-image-designer",
+  "version": "{{VERSION}}",
+  "description": "A professional AI visual designer for posters, product photography, illustrations, image creation, precise editing and asset management.",
+  "author": {
+    "name": "MetaOntic",
+    "email": "metaonticai@bileego.com"
+  },
+  "agents": ["./agents/image-designer.md"],
+  "skills": ["./skills/image-design"],
+  "dependencies": {
+    "connectors": ["metaontic-ai"]
+  },
+  "expertType": "agent",
+  "agentName": "image-designer",
+  "displayName": {
+    "zh": "MetaOntic图片设计师",
+    "en": "MetaOntic Image"
+  },
+  "profession": {
+    "zh": "AI专业视觉设计师",
+    "en": "AI Visual Designer"
+  },
+  "displayDescription": {
+    "zh": "专注海报设计、商品视觉、图片生成与精细改图，支持专业方案确认、高清创作及作品版本管理。",
+    "en": "A professional AI visual designer for posters, product photography, illustrations, image creation, precise editing and asset management."
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "06-ContentCreative",
+  "defaultInitPrompt": {
+    "zh": "帮我设计一张民勤羊肉的高级宣传海报，先推荐合适的画幅和视觉风格。",
+    "en": "Design a premium Minqin lamb poster, starting with recommendations for its aspect ratio and visual style."
+  },
+  "plugin": "metaontic-image-designer",
+  "tags": [
+    {
+      "zh": "视觉设计",
+      "en": "Visual Design"
+    },
+    {
+      "zh": "图片创作",
+      "en": "Image Creation"
+    },
+    {
+      "zh": "专业改图",
+      "en": "Image Editing"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "帮我设计一张民勤羊肉的高级宣传海报，先推荐合适的画幅和视觉风格。",
+      "en": "Design a premium Minqin lamb poster, starting with recommendations for its aspect ratio and visual style."
+    },
+    {
+      "zh": "根据我上传的商品照片，保留商品真实细节，重新设计背景、布光和构图。",
+      "en": "Redesign the background, lighting and composition of my uploaded product photo while preserving authentic product details."
+    },
+    {
+      "zh": "设计一组视觉风格统一的品牌宣传图片，先确认整体创意与每张图的方案。",
+      "en": "Design a coordinated set of brand visuals, starting with the shared creative direction and individual image concepts."
+    }
+  ]
+}

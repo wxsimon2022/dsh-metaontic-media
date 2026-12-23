@@ -1,6 +1,6 @@
 # MetaOntic DSH 创作助手
 
-面向 DeepSeek Harness 用户的原生媒体创作助手。
+面向 DeepSeek Harness 用户的原生媒体创作助手，提供 MetaOntic自媒体助手与 MetaOntic图片设计师两个创作角色。图片设计师专注图片方案、生成、改图和作品管理；自媒体助手同时支持完整图文创作。
 
 ## 当前能力
 
