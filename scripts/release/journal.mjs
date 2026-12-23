@@ -124,9 +124,13 @@ export async function executeSteps(state, handlers, persist) {
     }
     if (step === state.goal) break
   }
+  const nonNpmPrepare =
+    state.goal === 'manifest' &&
+    state.targets?.every((key) => key === 'connector' || key === 'expert')
   if (
     state.goal === 'handoff' ||
-    (state.targets && state.goal.endsWith('Verify'))
+    (state.targets && state.goal.endsWith('Verify')) ||
+    nonNpmPrepare
   ) {
     state.complete = true
     persist(state)

@@ -203,6 +203,13 @@ esac`,
         expect(JSON.parse(read(dir + 'release-status.json')).targets).toEqual([
           'expert',
         ])
+        expect(JSON.parse(read(dir + 'release-status.json')).complete).toBe(
+          true,
+        )
+        expect(
+          JSON.parse(cli('prepare', '--dry-run', '--targets=expert')),
+        ).toMatchObject({ resumeAvailable: false, targetVersion: '1.1.0' })
+        call(process.execPath, 'scripts/release/verify.mjs')
         return
       }
       if (target !== 'full') {

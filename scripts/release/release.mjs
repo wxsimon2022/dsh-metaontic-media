@@ -145,7 +145,11 @@ export async function release(command, args) {
           currentVersion: current,
           targets,
           artifactTargets: artifacts,
-          channel: 'next → 精确验证 → latest',
+          channel:
+            selectedTargets &&
+            !selectedTargets.some((key) => key === 'mcp' || key === 'dsh')
+              ? 'local'
+              : 'next → 精确验证 → latest',
           targetVersion: target,
           resumeAvailable: !!prior,
           packCommands,
