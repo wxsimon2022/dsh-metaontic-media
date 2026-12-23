@@ -42,23 +42,23 @@ source .env
 set +a
 ```
 
-| 变量                        | 默认值                     | 说明                                                                 |
-| --------------------------- | -------------------------- | -------------------------------------------------------------------- |
-| `MCP_SERVER_NAME`           | `MetaOntic Media MCP HTTP` | 服务名称，1-128 个字符                                               |
-| `MCP_HOST`                  | `127.0.0.1`                | 监听地址，不能包含协议或路径                                         |
-| `MCP_PORT`                  | `8000`                     | 监听端口，1-65535                                                    |
-| `MCP_PATH`                  | `/mcp`                     | Streamable HTTP MCP 路径                                             |
-| `MCP_MODEL_BASE_URL`        | `https://ai.bileego.com/v1` | 模型服务基础地址，仅由服务端配置；生产必须使用 HTTPS                 |
-| `MCP_AUTH_MODE`             | `bearer`                   | `bearer` 或 `none`；`none` 仅允许本地开发环境                        |
-| `MCP_AUTH_TOKEN`            | 无                         | MCP 访问 Bearer Token，至少 16 个字符，不能包含空白或控制字符        |
-| `MCP_ENV`                   | `production`               | 环境标识，影响 `MCP_AUTH_MODE=none` 和本地 HTTP 模型地址的安全约束   |
-| `MCP_LOG_LEVEL`             | `INFO`                     | `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`                    |
-| `MCP_LOG_FILE`              | 无                         | 可选日志文件路径，10 MiB 轮转并保留 5 个历史文件                     |
-| `MCP_ALLOWED_HOSTS`         | 无                         | 逗号分隔的允许 Host，用于远程部署时的 DNS rebinding 防护             |
-| `MCP_ALLOWED_ORIGINS`       | 无                         | 逗号分隔的允许 Origin                                                |
-| `MCP_MAX_REQUEST_BODY_SIZE` | `4194304`                  | 最大请求体字节数，默认 4 MiB                                         |
-| `MCP_JSON_RESPONSE`         | `true`                     | Streamable HTTP 是否返回 JSON 响应                                   |
-| `MCP_STATELESS_HTTP`        | `true`                     | 是否启用无状态 HTTP 模式                                             |
+| 变量                        | 默认值                      | 说明                                                               |
+| --------------------------- | --------------------------- | ------------------------------------------------------------------ |
+| `MCP_SERVER_NAME`           | `MetaOntic Media MCP HTTP`  | 服务名称，1-128 个字符                                             |
+| `MCP_HOST`                  | `127.0.0.1`                 | 监听地址，不能包含协议或路径                                       |
+| `MCP_PORT`                  | `8000`                      | 监听端口，1-65535                                                  |
+| `MCP_PATH`                  | `/mcp`                      | Streamable HTTP MCP 路径                                           |
+| `MCP_MODEL_BASE_URL`        | `https://ai.bileego.com/v1` | 模型服务基础地址，仅由服务端配置；生产必须使用 HTTPS               |
+| `MCP_AUTH_MODE`             | `bearer`                    | `bearer` 或 `none`；`none` 仅允许本地开发环境                      |
+| `MCP_AUTH_TOKEN`            | 无                          | MCP 访问 Bearer Token，至少 16 个字符，不能包含空白或控制字符      |
+| `MCP_ENV`                   | `production`                | 环境标识，影响 `MCP_AUTH_MODE=none` 和本地 HTTP 模型地址的安全约束 |
+| `MCP_LOG_LEVEL`             | `INFO`                      | `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`                  |
+| `MCP_LOG_FILE`              | 无                          | 可选日志文件路径，10 MiB 轮转并保留 5 个历史文件                   |
+| `MCP_ALLOWED_HOSTS`         | 无                          | 逗号分隔的允许 Host，用于远程部署时的 DNS rebinding 防护           |
+| `MCP_ALLOWED_ORIGINS`       | 无                          | 逗号分隔的允许 Origin                                              |
+| `MCP_MAX_REQUEST_BODY_SIZE` | `4194304`                   | 最大请求体字节数，默认 4 MiB                                       |
+| `MCP_JSON_RESPONSE`         | `true`                      | Streamable HTTP 是否返回 JSON 响应                                 |
+| `MCP_STATELESS_HTTP`        | `true`                      | 是否启用无状态 HTTP 模式                                           |
 
 `MCP_MODEL_BASE_URL` 只能由服务端配置，MCP 工具参数不接受 `baseUrl`、`apiKey` 或 `userId`。默认地址为 `https://ai.bileego.com/v1`；`http` 仅允许 `MCP_ENV` 为 `local`、`development` 或 `test` 且目标为本机地址时使用，用于本地测试。
 
@@ -88,11 +88,11 @@ uv run --locked metaontic-mcp-http --version
 
 ## HTTP 端点
 
-| 端点           | 鉴权              | 说明                                                                 |
-| -------------- | ----------------- | -------------------------------------------------------------------- |
-| `GET /healthz` | 不需要            | 返回 `{"status":"ok"}`                                               |
+| 端点           | 鉴权              | 说明                                                                   |
+| -------------- | ----------------- | ---------------------------------------------------------------------- |
+| `GET /healthz` | 不需要            | 返回 `{"status":"ok"}`                                                 |
 | `GET /readyz`  | 不需要            | 返回服务名称、版本、传输方式、路径、模型基础地址、鉴权模式、环境和时间 |
-| `/mcp`         | 需要 Bearer Token | Streamable HTTP MCP 端点                                             |
+| `/mcp`         | 需要 Bearer Token | Streamable HTTP MCP 端点                                               |
 
 除 `/healthz` 和 `/readyz` 外，所有 HTTP 路由都要求 MCP 访问请求头：
 
@@ -127,11 +127,11 @@ X-MetaOntic-API-Key: <用户自己的模型服务 API Key>
 
 ## MCP 工具
 
-| 工具                    | 说明                                                                 | 外部模型请求                                          |
-| ----------------------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
-| `system_ping`           | 检查 HTTP MCP 服务是否可达，返回服务名称、版本、传输方式和 UTC 时间   | 不发起                                                |
-| `media_connection_test` | 检查模型服务连通性及 API Key 是否可访问 `GET /models`                 | 只读 `GET /models`，不生成图片                        |
-| `media_model_list`      | 查询本地模型目录、分类、能力、默认模型；可选查询账户可见模型          | 默认离线；`checkAvailability=true` 时只读 `GET /models` |
+| 工具                    | 说明                                                                | 外部模型请求                                            |
+| ----------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| `system_ping`           | 检查 HTTP MCP 服务是否可达，返回服务名称、版本、传输方式和 UTC 时间 | 不发起                                                  |
+| `media_connection_test` | 检查模型服务连通性及 API Key 是否可访问 `GET /models`               | 只读 `GET /models`，不生成图片                          |
+| `media_model_list`      | 查询本地模型目录、分类、能力、默认模型；可选查询账户可见模型        | 默认离线；`checkAvailability=true` 时只读 `GET /models` |
 
 `media_connection_test` 和 `media_model_list` 的工具名称、参数 Schema、结果字段和错误码尽量对齐现有 TypeScript MCP 契约。模型可见只表示 `GET /models` 返回了该模型，不代表账户拥有实际调用权限；结果中的 `invocationVerified` 始终为 `false`，本阶段不通过真实生成请求验证权限。
 

@@ -98,19 +98,19 @@ RequestContextMiddleware
 
 错误分类与连接状态：
 
-| 上游情况             | SDK 异常                   | 连接结果 code          |
-| -------------------- | -------------------------- | ---------------------- |
-| 400 请求参数错误     | `InvalidArgumentError`     | `INVALID_RESPONSE`     |
-| 401 API Key 无效     | `AuthenticationError`      | `INVALID_API_KEY`      |
-| 403 权限不足         | `PermissionDeniedError`    | `PERMISSION_DENIED`    |
-| 429 请求限流         | `RateLimitError`           | `RATE_LIMITED`         |
-| 408/504 超时         | `RequestTimeoutError`      | `TIMEOUT`              |
-| 5xx 上游异常         | `UpstreamServiceError`     | `SERVICE_UNAVAILABLE`  |
-| 3xx 重定向           | `RedirectError`            | `INVALID_RESPONSE`     |
-| 其他非 200           | `UnexpectedStatusError`    | `INVALID_RESPONSE`     |
-| 网络连接失败         | `NetworkError`             | `NETWORK_ERROR`        |
-| 响应不是合法 JSON    | `InvalidResponseError`     | `INVALID_RESPONSE`     |
-| 客户端已关闭         | `ClientClosedError`        | `SERVICE_UNAVAILABLE`  |
+| 上游情况          | SDK 异常                | 连接结果 code         |
+| ----------------- | ----------------------- | --------------------- |
+| 400 请求参数错误  | `InvalidArgumentError`  | `INVALID_RESPONSE`    |
+| 401 API Key 无效  | `AuthenticationError`   | `INVALID_API_KEY`     |
+| 403 权限不足      | `PermissionDeniedError` | `PERMISSION_DENIED`   |
+| 429 请求限流      | `RateLimitError`        | `RATE_LIMITED`        |
+| 408/504 超时      | `RequestTimeoutError`   | `TIMEOUT`             |
+| 5xx 上游异常      | `UpstreamServiceError`  | `SERVICE_UNAVAILABLE` |
+| 3xx 重定向        | `RedirectError`         | `INVALID_RESPONSE`    |
+| 其他非 200        | `UnexpectedStatusError` | `INVALID_RESPONSE`    |
+| 网络连接失败      | `NetworkError`          | `NETWORK_ERROR`       |
+| 响应不是合法 JSON | `InvalidResponseError`  | `INVALID_RESPONSE`    |
+| 客户端已关闭      | `ClientClosedError`     | `SERVICE_UNAVAILABLE` |
 
 `parse_visible_models` 只接受包含 `data` 数组且不含 `error` 字段的对象，过滤非法模型 ID、包含 API Key 的 ID 和 `sk-` 前缀，并保持首次出现顺序。日志只记录方法、路径、尝试次数、状态码和耗时，不记录请求头、响应体或 API Key。
 

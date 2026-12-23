@@ -6,16 +6,16 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 完整工程验证使用 Node.js 22 和 pnpm 10.20.0。Mock、单元测试与本地 MCP stdio/npx 子进程结果不代表 DSH 或 WorkBuddy 真实客户端已安装验证。
 
-| 能力               | 公共实现                                   | DSH              | WorkBuddy                                               | 自动化验证                                  | 真实宿主              |
-| ------------------ | ------------------------------------------ | ---------------- | ------------------------------------------------------- | ------------------------------------------- | --------------------- |
-| 文章写作与改写     | 公共提示词                                 | 原生 Agent       | Expert 内部 article-writing Skill                       | 提示词及归档检查                            | 待实测                |
-| 图片创作与配图     | 公共提示词、ImageService、article composer | Agent/工具适配   | Expert 内部 image-creation、article-illustration Skills | 单测和归档检查                              | 待实测                |
-| 图片生成           | 公共 SDK/Core/Tool                         | DSH Tool Adapter | MCP Connector                                           | Mock HTTP、文件保存及协议集成               | 付费模型未实测        |
-| 连接器             | 不适用                                     | 不适用           | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                     | WorkBuddy 待实测      |
-| 专家               | 公共创作提示词                             | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性              | WorkBuddy 待实测      |
-| MCP                | 公共 ToolRegistry 与业务模块               | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call          | 其他 MCP 客户端待实测 |
-| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用         | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                |
-| 版本归档           | 根 package.json 唯一来源                   | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity                  | 不适用                |
+| 能力               | 公共实现                                     | DSH              | WorkBuddy                                               | 自动化验证                                                 | 真实宿主              |
+| ------------------ | -------------------------------------------- | ---------------- | ------------------------------------------------------- | ---------------------------------------------------------- | --------------------- |
+| 文章写作与改写     | 公共提示词                                   | 原生 Agent       | Expert 内部 article-writing Skill                       | 提示词及归档检查                                           | 待实测                |
+| 图片创作与配图     | 公共提示词、ImageService、article composer   | Agent/工具适配   | Expert 内部 image-creation、article-illustration Skills | 单测和归档检查                                             | 待实测                |
+| 图片生成           | 公共 SDK/Core/Tool                           | DSH Tool Adapter | MCP Connector                                           | Mock HTTP、文件保存及协议集成                              | 付费模型未实测        |
+| 连接器             | 不适用                                       | 不适用           | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                                    | WorkBuddy 待实测      |
+| 专家               | 公共创作提示词                               | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性                             | WorkBuddy 待实测      |
+| MCP                | 公共 ToolRegistry 与业务模块                 | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call                         | 其他 MCP 客户端待实测 |
+| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用           | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                |
+| 版本归档           | 根 package.json 唯一来源                     | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity                                 | 不适用                |
 
 四个正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
 

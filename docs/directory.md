@@ -115,32 +115,32 @@ dsh-metaontic-media/
 
 下表中的约束由子目录继承。各模块 src 放本模块实现或协议，tests 放本模块单测，禁止混放跨模块流程和真实凭证。
 
-| 目录                                                         | 允许内容                                                                    | 禁止内容                                                                 |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| apps、dsh、workbuddy                                         | 独立宿主实现                                                                | 公共业务或其他平台实现                                                   |
+| 目录                                                         | 允许内容                                                                                                    | 禁止内容                                                                           |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| apps、dsh、workbuddy                                         | 独立宿主实现                                                                                                | 公共业务或其他平台实现                                                             |
 | apps/mcp-http                                                | 独立 Python Streamable HTTP MCP 服务、uv 依赖、请求级模型凭证、模型 SDK、健康检查、探活、连接测试与模型列表 | 代理现有 TypeScript MCP、图片/文章/视频生成、WorkBuddy/DSH 集成或进入 npm 发布流程 |
-| 两端 src/bootstrap、adapters、config                         | 分别管理启动与生命周期、能力映射、配置与凭证读取                            | 业务编排、持久化明文密钥                                                 |
-| 两端 src/tools、assets                                       | 宿主工具注册、静态资源                                                      | 公共工具执行、用户素材                                                   |
-| dsh/src/agents、ui、locale                                   | Agent 注册、界面、本地化文本                                                | 公共创作规则                                                             |
-| workbuddy/connector、experts                                 | Connector 元数据与 Expert Agent、内部 Skill                                 | MCP 业务实现、独立 Skill 发布                                            |
-| packages                                                     | 跨平台公共模块                                                              | 宿主 API                                                                 |
-| core/src/runtime                                             | 实例生命周期、环境检查和资源释放                                            | 直接依赖 tools、sdk、prompts 或宿主 API                                  |
-| core/src/article、image、video                               | 文章、图片业务与未来视频编排                                                | HTTP、UI、环境变量、平台配置或宿主分支                                   |
-| core/src/asset、task                                         | 素材管理、任务状态与流程                                                    | 宿主文件操作和网络请求                                                   |
-| sdk/src/client、errors                                       | HTTP、鉴权、超时、重试和 API 错误转换                                       | 保存凭证、用户交互、提示词和创作流程                                     |
-| sdk/src/image、video、model                                  | 各媒体与模型接口的上游类型和请求响应转换                                    | 业务规则                                                                 |
-| tools/src/article、image、video、asset                       | 各领域工具名、描述、输入 Schema、输出、校验和调用 core 的入口               | DSH 或 MCP SDK、直接请求上游                                             |
-| tools/src/registry                                           | 公共工具注册表                                                              | 宿主注册                                                                 |
-| prompts/common、copywriter、image、video                     | 公共角色、规范及分领域 Markdown 提示词与示例                                | 平台特有调用说明、密钥、业务逻辑                                         |
-| prompts/src                                                  | 保留既有提示词入口与资源                                                    | 新增平台逻辑或重复资源                                                   |
-| contracts/src/platform、config、storage、logger、tool、media | 分别定义平台能力、配置、存储、日志、工具与媒体协议                          | 业务实现和单模块私有类型                                                 |
-| shared/src/constants、errors、utils                          | 通用常量、基础异常、脱敏等通用函数                                          | 媒体业务或无法归类的代码                                                 |
-| dist/mcp、dist/dsh、dist/workbuddy                           | MCP、DSH、Connector、Expert 独立运行产物                                    | 手写业务代码、安装包、另一端文件                                         |
-| releases/{version}                                           | 四个正式归档及 release-manifest.json                                        | 源码、测试数据、用户凭证                                                 |
-| scripts/version                                              | 统一版本预览、校验、同步和显式升级                                          | 平台独立升级、提交、打标签或发布                                         |
-| scripts/build、scripts/release                               | 分别存放各平台构建与资源处理脚本、发布打包脚本，遵循[构建规范](build.md)    | 运行时业务和发布密钥                                                     |
-| tests/integration、fixtures                                  | 跨模块验证、公共脱敏数据                                                    | 真实用户数据、模块单测                                                   |
-| docs、docs/platforms                                         | 架构与规范、各宿主接入说明                                                  | 实现代码和未经验证的支持声明                                             |
+| 两端 src/bootstrap、adapters、config                         | 分别管理启动与生命周期、能力映射、配置与凭证读取                                                            | 业务编排、持久化明文密钥                                                           |
+| 两端 src/tools、assets                                       | 宿主工具注册、静态资源                                                                                      | 公共工具执行、用户素材                                                             |
+| dsh/src/agents、ui、locale                                   | Agent 注册、界面、本地化文本                                                                                | 公共创作规则                                                                       |
+| workbuddy/connector、experts                                 | Connector 元数据与 Expert Agent、内部 Skill                                                                 | MCP 业务实现、独立 Skill 发布                                                      |
+| packages                                                     | 跨平台公共模块                                                                                              | 宿主 API                                                                           |
+| core/src/runtime                                             | 实例生命周期、环境检查和资源释放                                                                            | 直接依赖 tools、sdk、prompts 或宿主 API                                            |
+| core/src/article、image、video                               | 文章、图片业务与未来视频编排                                                                                | HTTP、UI、环境变量、平台配置或宿主分支                                             |
+| core/src/asset、task                                         | 素材管理、任务状态与流程                                                                                    | 宿主文件操作和网络请求                                                             |
+| sdk/src/client、errors                                       | HTTP、鉴权、超时、重试和 API 错误转换                                                                       | 保存凭证、用户交互、提示词和创作流程                                               |
+| sdk/src/image、video、model                                  | 各媒体与模型接口的上游类型和请求响应转换                                                                    | 业务规则                                                                           |
+| tools/src/article、image、video、asset                       | 各领域工具名、描述、输入 Schema、输出、校验和调用 core 的入口                                               | DSH 或 MCP SDK、直接请求上游                                                       |
+| tools/src/registry                                           | 公共工具注册表                                                                                              | 宿主注册                                                                           |
+| prompts/common、copywriter、image、video                     | 公共角色、规范及分领域 Markdown 提示词与示例                                                                | 平台特有调用说明、密钥、业务逻辑                                                   |
+| prompts/src                                                  | 保留既有提示词入口与资源                                                                                    | 新增平台逻辑或重复资源                                                             |
+| contracts/src/platform、config、storage、logger、tool、media | 分别定义平台能力、配置、存储、日志、工具与媒体协议                                                          | 业务实现和单模块私有类型                                                           |
+| shared/src/constants、errors、utils                          | 通用常量、基础异常、脱敏等通用函数                                                                          | 媒体业务或无法归类的代码                                                           |
+| dist/mcp、dist/dsh、dist/workbuddy                           | MCP、DSH、Connector、Expert 独立运行产物                                                                    | 手写业务代码、安装包、另一端文件                                                   |
+| releases/{version}                                           | 四个正式归档及 release-manifest.json                                                                        | 源码、测试数据、用户凭证                                                           |
+| scripts/version                                              | 统一版本预览、校验、同步和显式升级                                                                          | 平台独立升级、提交、打标签或发布                                                   |
+| scripts/build、scripts/release                               | 分别存放各平台构建与资源处理脚本、发布打包脚本，遵循[构建规范](build.md)                                    | 运行时业务和发布密钥                                                               |
+| tests/integration、fixtures                                  | 跨模块验证、公共脱敏数据                                                                                    | 真实用户数据、模块单测                                                             |
+| docs、docs/platforms                                         | 架构与规范、各宿主接入说明                                                                                  | 实现代码和未经验证的支持声明                                                       |
 
 ## 新功能放在哪里
 
