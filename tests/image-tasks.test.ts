@@ -19,9 +19,7 @@ type ContentBlock = {
   attachment?: unknown
 }
 
-const fixture = readFileSync(
-  'apps/workbuddy/experts/copywriter/assets/expert.png',
-)
+const fixture = readFileSync('tests/fixtures/sample-image.png')
 const base = 'https://ai.bileego.com/v1/tasks/'
 const content = 'https://ai.bileego.com/image'
 afterEach(() => vi.unstubAllGlobals())

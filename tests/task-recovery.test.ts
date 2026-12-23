@@ -31,8 +31,7 @@ async function temp() {
   dirs.push(root)
   return root
 }
-const png = async () =>
-  readFile('apps/workbuddy/experts/copywriter/assets/expert.png')
+const png = async () => readFile('tests/fixtures/sample-image.png')
 const submit = 'image_task_submit',
   get = 'image_task_get'
 type State = {

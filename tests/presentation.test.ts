@@ -212,9 +212,7 @@ test('整篇文章按正文顺序返回真实图片，失败插槽不会导致�
 
 test('真实 PNG 在 MCP 与 WorkBuddy 适配器中保留有效图片内容块，DSH 附件不回归', async () => {
   const { readFileSync } = await import('node:fs')
-  const png = readFileSync(
-    'apps/workbuddy/experts/copywriter/assets/expert.png',
-  )
+  const png = readFileSync('tests/fixtures/sample-image.png')
   const store = memoryStorage()
   const real = {
     ...image('real'),

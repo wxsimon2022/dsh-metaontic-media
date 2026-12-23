@@ -268,3 +268,54 @@ test.each(['中'.repeat(14) + 'a', '中'.repeat(15)])(
 test.each(['', '   '])('拒绝空名称 %j', (value) => {
   expect(() => validateExpertNameLength(value)).toThrow('专家名称不能为空')
 })
+
+test('专家介绍、标签、对话入口与新版白底头像使用统一品牌配置', async () => {
+  expect(
+    Array.from(copywriterBrand.description.zh).length,
+  ).toBeGreaterThanOrEqual(40)
+  expect(Array.from(copywriterBrand.description.zh).length).toBeLessThanOrEqual(
+    50,
+  )
+  expect(copywriterBrand.description.zh).toContain('视觉设计')
+  expect(copywriterBrand.tags.map(({ zh }) => zh)).toEqual([
+    '自媒体创作',
+    '专业视觉设计',
+    '智能图文',
+  ])
+  expect(copywriterBrand.quickPrompts.map(({ zh }) => zh)).toEqual([
+    expect.stringContaining('完成整篇图文排版'),
+    expect.stringContaining('专业视觉设计师'),
+    expect.stringContaining('保留商品主体与真实细节'),
+  ])
+  expect(plugin.defaultInitPrompt).toEqual(copywriterBrand.quickPrompts[0])
+  expect(agent).toContain('今天，你想创作什么？')
+  expect(agent).toContain('查看图片模型')
+  const { createRequire } = await import('node:module')
+  const require = createRequire(
+    new URL('../packages/core/package.json', import.meta.url),
+  )
+  const { decode } = require('fast-png')
+  const decoded = decode(files[avatarFile])
+  expect([decoded.width, decoded.height]).toEqual([512, 512])
+  expect(decoded.channels).toBe(3)
+  expect(files[avatarFile].length).toBeLessThanOrEqual(500000)
+  for (const [x, y] of [
+    [0, 0],
+    [511, 0],
+    [0, 511],
+    [511, 511],
+    [256, 0],
+    [0, 256],
+    [511, 256],
+    [256, 511],
+  ]) {
+    const start = (y * decoded.width + x) * decoded.channels
+    expect([...decoded.data.subarray(start, start + 3)]).toEqual([
+      255, 255, 255,
+    ])
+  }
+  // 品牌素材和业务测试样本应独立维护。
+  expect(
+    files[avatarFile].equals(readFileSync('tests/fixtures/sample-image.png')),
+  ).toBe(false)
+})

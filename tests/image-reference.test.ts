@@ -8,7 +8,7 @@ import { memoryStorage } from '../apps/dsh/src/adapters/storage-adapter'
 const { lookup, get } = vi.hoisted(() => ({ lookup: vi.fn(), get: vi.fn() }))
 vi.mock('node:dns/promises', () => ({ lookup }))
 vi.mock('node:https', () => ({ get }))
-const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
+const png = readFileSync('tests/fixtures/sample-image.png')
 const client = createImageClient(async () => {
   throw Error('禁止请求模型')
 })

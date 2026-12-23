@@ -20,7 +20,7 @@ const correctionArgs = { ...args, aspectRatio: '3:4' }
 const key = process.env.METAONTIC_API_KEY
 assert(root && key && process.env.HOME === root)
 const env = { HOME: root, USERPROFILE: root, METAONTIC_API_KEY: key }
-const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
+const png = readFileSync('tests/fixtures/sample-image.png')
 function check(result) {
   assert.equal(result.success, true, JSON.stringify(result))
   const image = result.data.images[0]

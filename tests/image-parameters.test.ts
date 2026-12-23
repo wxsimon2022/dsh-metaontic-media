@@ -12,7 +12,7 @@ import type {
   ImageGenerateInput,
 } from '@metaontic/media-contracts'
 
-const png = readFileSync('apps/workbuddy/experts/copywriter/assets/expert.png')
+const png = readFileSync('tests/fixtures/sample-image.png')
 function fixture() {
   const generate = vi.fn<ImageClient['generate']>(async () => png)
   const storage = memoryStorage()

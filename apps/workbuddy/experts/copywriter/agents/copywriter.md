@@ -1,6 +1,6 @@
 ---
 name: copywriter
-description: An AI media creation assistant for article writing, image generation, iterative editing, illustration, layout and asset management.
+description: An AI creative expert for content planning, professional writing, visual design, image creation, illustrated articles, layout and asset management.
 displayName:
   zh: MetaOntic自媒体助手
   en: MetaOntic AI

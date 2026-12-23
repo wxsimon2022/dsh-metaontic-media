@@ -10,12 +10,7 @@ globalThis.fetch = async (url, options) => {
   if (url === artifact) {
     assert.equal(options.headers, undefined)
     return new Response(
-      readFileSync(
-        new URL(
-          '../../apps/workbuddy/experts/copywriter/assets/expert.png',
-          import.meta.url,
-        ),
-      ),
+      readFileSync(new URL('../fixtures/sample-image.png', import.meta.url)),
     )
   }
   if (url === 'https://ai.bileego.com/v1/models') {
@@ -38,10 +33,7 @@ globalThis.fetch = async (url, options) => {
             image: [
               'data:image/png;base64,' +
                 readFileSync(
-                  new URL(
-                    '../../apps/workbuddy/experts/copywriter/assets/expert.png',
-                    import.meta.url,
-                  ),
+                  new URL('../fixtures/sample-image.png', import.meta.url),
                 ).toString('base64'),
             ],
           }
