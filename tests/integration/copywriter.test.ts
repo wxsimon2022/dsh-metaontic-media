@@ -301,3 +301,26 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     expect(content).not.toMatch(/npx|image-generate\.mjs|fetch\(/i)
   }
 })
+
+test('实装归档保留专业设计方案确认及预览授权，不静默默认画幅风格', () => {
+  const policy = readFileSync(
+    'packages/prompts/image/parameters.md',
+    'utf8',
+  ).trim()
+  // DSH 的实际注册前缀已由前面的隔离宿主测试核对等于 body。
+  for (const name of ['image-creation', 'article-illustration']) {
+    const skill = run('unzip', '-p', zip, 'skills/' + name + '/SKILL.md')
+    expect(skill).toContain(policy)
+    expect(skill).toContain('禁止在方案确认前调用付费生图')
+    expect(skill).toContain('一次性确认批量预览方案及费用')
+  }
+  const agent = run('unzip', '-p', zip, 'agents/copywriter.md')
+  expect(agent).toContain('缺少画幅比例或视觉风格时必须主动确认')
+  expect(agent).toContain('方案确认及预览授权前禁止发起付费生图或改图')
+  expect(agent).toContain('整体方案未确认前不生图')
+  expect(body).toContain(policy)
+  expect(body).not.toContain('未指定比例时让工具取场景默认值')
+  expect(
+    run('unzip', '-p', zip, 'skills/article-writing/SKILL.md'),
+  ).not.toContain('## 专业视觉设计工作流')
+})

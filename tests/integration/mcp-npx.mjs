@@ -56,6 +56,20 @@ async function run(apiKey, configured) {
       /仅要求提示词、创意建议、文章写作或配图规划时不要调用生图工具/,
     )
     assert.match(instructions ?? '', /METAONTIC_API_KEY/)
+    if (!remote) {
+      // 当前候选包的 initialize instructions；历史远程版本仍按既有协议验收。
+      assert.match(instructions ?? '', /必须主动确认缺少的比例和风格/)
+      assert.match(
+        instructions ?? '',
+        /方案确认及预览授权前禁止发起付费生图或改图/,
+      )
+      assert.match(instructions ?? '', /一次性确认统一风格、各图比例、数量/)
+      assert.doesNotMatch(
+        instructions ?? '',
+        /默认 aspectRatio 和 resolution 取 auto/,
+      )
+    }
+
     const tools = await client.listTools()
     compareContracts(published, tools.tools)
     assert.deepEqual(
