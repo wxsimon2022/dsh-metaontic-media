@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { load, JSON_SCHEMA } from 'js-yaml'
 import { metadata } from './manifest.mjs'
 
@@ -142,4 +143,12 @@ export async function buildExpert(output = expertDist, { version } = {}) {
   for (const [path, content] of generated)
     writeFileSync(join(output, path), content)
   copyFileSync(join(source, 'assets/expert.png'), join(output, avatarFile))
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  assert.equal(process.argv.length, 2, 'Expert 构建不接受额外参数')
+  await buildExpert()
 }

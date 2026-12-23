@@ -116,6 +116,7 @@ execFileSync('tar', [
 const dsh = await import(pathToFileURL(join(root, 'package/index.js')).href)
 const tools = new Map()
 const cleanup = []
+const listeners = new Map()
 await dsh.apply({
   attachments: {
     async saveImage({ data, mediaType, name }) {
@@ -136,17 +137,57 @@ await dsh.apply({
   },
   credentials: { resolve: async () => ({ value: key }) },
   effect: (fn) => cleanup.push(fn()),
+  on(event, listener) {
+    assert.equal(event, 'tools/pre-execute')
+    assert(!listeners.has(event))
+    listeners.set(event, listener)
+    return () => listeners.delete(event)
+  },
   webServer: { register: () => () => {} },
   tools: { register: (tool) => tools.set(tool.name, tool) },
 })
-const corrected = await tools.get(name).execute(correctionArgs)
+const approval = listeners.get('tools/pre-execute')
+assert.equal(typeof approval, 'function')
+const allow = async () => ({ kind: 'allow' })
+const withAgent = (toolName, input) => ({
+  name: toolName,
+  arguments: input,
+  agent: {},
+})
+for (const [toolName, input] of [
+  [name, args],
+  ['image_edit', { ...args, images: [] }],
+  ['image_task_submit', { stage: 'preview' }],
+  ['image_task_submit', { stage: 'final' }],
+]) {
+  const decision = await approval(withAgent(toolName, input), allow)
+  assert.equal(decision.kind, 'ask')
+  assert(decision.displayReason.zh)
+}
+assert.deepEqual(
+  await approval(withAgent(name, args), async () => ({
+    kind: 'deny',
+    reason: 'policy',
+  })),
+  { kind: 'deny', reason: 'policy' },
+)
+assert.deepEqual(
+  await approval(withAgent('image_edit', { mode: 'compress' }), allow),
+  { kind: 'allow' },
+)
+// 模拟宿主已接受弹窗；保留原有打包后的图像协议与附件断言。
+async function executeApproved(input) {
+  assert.equal((await approval(withAgent(name, input), allow)).kind, 'ask')
+  return tools.get(name).execute(input)
+}
+const corrected = await executeApproved(correctionArgs)
 assert.equal(
   tools.get(name).output.render(correctionArgs, corrected)[1].attachment
     .attachmentId,
   'preview',
 )
 checkCorrected(corrected)
-const generated = await tools.get(name).execute(args)
+const generated = await executeApproved(args)
 assert.equal(
   tools.get(name).output.render(args, generated)[1].attachment.attachmentId,
   'preview',

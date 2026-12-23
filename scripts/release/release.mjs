@@ -44,6 +44,11 @@ export async function release(command, args) {
   )
   const dry = args.includes('--dry-run')
   const offline = args.includes('--offline')
+  const preflightOnly = args.includes('--preflight-only')
+  assert(
+    !preflightOnly || command === 'check',
+    '--preflight-only 仅适用于 release:check',
+  )
   const resume = command === 'resume' || args.includes('--resume')
   assert(!offline || command === 'check', '离线模式仅适用于 release:check')
   const rest = []
@@ -51,7 +56,10 @@ export async function release(command, args) {
   const raw = args.filter((arg) => arg !== '--')
   for (let index = 0; index < raw.length; index++) {
     const arg = raw[index]
-    if (['--dry-run', '--resume', '--offline'].includes(arg)) continue
+    if (
+      ['--dry-run', '--resume', '--offline', '--preflight-only'].includes(arg)
+    )
+      continue
     if (arg === '--version' || arg === '--targets') {
       const value = raw[++index]
       assert(value && !value.startsWith('--'), arg + ' 缺少参数')
@@ -77,7 +85,8 @@ export async function release(command, args) {
   const change = rest[0] ?? 'patch'
   if (requestedTargets)
     assert(
-      ['prepare', 'build'].includes(command),
+      ['prepare', 'build'].includes(command) ||
+        (command === 'check' && preflightOnly),
       command === 'resume'
         ? '恢复任务沿用原目标，不接受 --targets'
         : '当前命令不接受 --targets',
@@ -131,12 +140,21 @@ export async function release(command, args) {
     ? (prior.artifactTargets ?? prior.targets ?? [...ARTIFACT_TARGETS])
     : (deliveryTargets(targets) ?? [...ARTIFACT_TARGETS])
   const selectedArtifacts = full ? undefined : artifacts
-  const packCommands = selectedTargets
-    ? artifacts.map((key) => PACK_SCRIPTS[key])
-    : ['pack:all']
-  const verifyCommands = selectedTargets
-    ? artifacts.map((key) => VERIFY_SCRIPTS[key])
-    : ['verify:artifacts']
+  const grouped = Boolean(selectedTargets && artifacts.length > 1)
+  const targetArg = '--targets=' + artifacts.join(',')
+  // 多目标通过同一流水线构建公共包一次；单目标保留现有独立命令。
+  const packInvocation = grouped
+    ? ['pack:targets', targetArg]
+    : selectedTargets
+      ? [PACK_SCRIPTS[artifacts[0]]]
+      : ['pack:all']
+  const verifyInvocation = grouped
+    ? ['verify:targets', targetArg]
+    : selectedTargets
+      ? [VERIFY_SCRIPTS[artifacts[0]]]
+      : ['verify:artifacts']
+  const packCommands = [packInvocation.join(' ')]
+  const verifyCommands = [verifyInvocation.join(' ')]
   if (dry) {
     console.log(
       JSON.stringify(
@@ -162,7 +180,9 @@ export async function release(command, args) {
             command === 'build' && !prior
               ? packCommands
               : command === 'check'
-                ? ['preflight', 'verify:source', 'build']
+                ? preflightOnly
+                  ? ['preflight']
+                  : ['preflight', 'verify:source', 'build']
                 : stages
                     .slice(0, stages.indexOf(goal) + 1)
                     .filter(
@@ -190,15 +210,23 @@ export async function release(command, args) {
       '本版本已封存',
     )
     return locked(false, () => {
-      for (const script of packCommands) run('pnpm', script)
+      run('pnpm', ...packInvocation)
     })
   }
   if (command === 'check') {
     assert(!prior, '存在未完成任务，请使用 release:resume')
     await preflight(target, offline, selectedTargets)
-    run('pnpm', 'verify:source')
-    run('pnpm', 'build')
-    console.log(offline ? '离线检查通过，未连接 npm' : '发布前检查通过')
+    if (!preflightOnly) {
+      run('pnpm', 'verify:source')
+      run('pnpm', 'build')
+    }
+    console.log(
+      preflightOnly
+        ? '仅预检通过，尚未完成源码测试和构建'
+        : offline
+          ? '离线检查通过，未连接 npm'
+          : '发布前检查通过',
+    )
     return
   }
   if (!prior && resume && existsSync('releases/.publish-lock')) {
@@ -283,11 +311,11 @@ export async function release(command, args) {
         version: () => synchronize(task),
         test: checked(() => run('pnpm', 'verify:source')),
         build: checked(() => {
-          for (const script of packCommands) run('pnpm', script)
+          run('pnpm', ...packInvocation)
         }),
         verify: checked(() => {
-          if (!selectedTargets) return run('pnpm', 'verify:artifacts')
-          for (const script of verifyCommands) run('pnpm', script)
+          run('pnpm', ...verifyInvocation)
+          if (!selectedTargets || grouped) return
           run(
             process.execPath,
             'scripts/release/manifest.mjs',
