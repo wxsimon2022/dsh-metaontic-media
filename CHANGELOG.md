@@ -1,5 +1,34 @@
 # 更新日志
 
+## v1.0.13
+
+### Added 新增
+
+- feat(expert): refresh creator branding, conversation prompts and white avatar (0bd4c3d)
+- feat(creation): require professional visual design consultation before image generation (0c81b05)
+
+### Changed 调整
+
+- Merge pull request #15 from wxsimon2022/feat/expert-brand-refresh (9302177)
+- init (251b957)
+- Merge remote-tracking branch 'origin/master' (1ac3667)
+- init (11d40e5)
+- Merge pull request #14 from wxsimon2022/feat/professional-visual-design (de9ac92)
+- chore(release): v1.0.12 (0751c6b)
+- Merge remote-tracking branch 'origin/master' (d478ef9)
+- Merge pull request #13 from wxsimon2022/fix/image-task-recovery (9f8595c)
+- test(image): allow packed cross-process recovery test startup budget (9590053)
+
+### Fixed 修复
+
+- fix(image): recover asynchronous image tasks without duplicate submissions (d11f2b1)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.12
 
 ### Added 新增
