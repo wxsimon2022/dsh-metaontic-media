@@ -204,6 +204,14 @@ assert.equal(
   ).length,
   compressed.data.images[0].bytes,
 )
+const nativeDelivery = await tools.get('media_deliver').execute({
+  kind: 'image',
+  assetId: generated.data.images[0].assetId,
+  versionId: generated.data.images[0].versionId,
+})
+assert.equal(nativeDelivery.success, true)
+assert.equal(nativeDelivery.data.delivery.mode, 'native')
+assert(nativeDelivery.data.attachment.attachmentId)
 const dshArticleTool = tools.get('article_compose')
 const dshArticle = await dshArticleTool.execute({
   markdown:
@@ -469,6 +477,34 @@ try {
   assert(Buffer.from(embedded[1], 'base64').equals(png))
   assert(!standalone.includes('src="images/'))
   assert(!JSON.stringify(articleResult).includes('data:image'))
+  const imageDelivery = await call(client, 'media_deliver', {
+    kind: 'image',
+    ...base,
+  })
+  assert.equal(imageDelivery.delivery.mode, 'default_storage')
+  assert.deepEqual(
+    readFileSync(
+      join(root, '.metaontic-media', imageDelivery.delivery.relativeFile),
+    ),
+    png,
+  )
+  assert.deepEqual(
+    (await call(client, 'media_deliver', { kind: 'image', ...base })).delivery,
+    imageDelivery.delivery,
+  )
+  const articleDelivery = await call(client, 'media_deliver', {
+    kind: 'article',
+    assetId: articleResult.assetId,
+    versionId: articleResult.versionId,
+  })
+  assert.equal(articleDelivery.delivery.mode, 'default_storage')
+  assert.equal(
+    readFileSync(
+      join(root, '.metaontic-media', articleDelivery.delivery.relativeFile),
+      'utf8',
+    ),
+    standalone,
+  )
   const peers = [1, 2].map((i) => new Client({ name: 'peer' + i, version }))
   try {
     await Promise.all(

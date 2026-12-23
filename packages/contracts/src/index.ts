@@ -22,7 +22,22 @@ export interface Logger {
   warn(message: string): void
   error(message: string): void
 }
+export type DeliveryFile =
+  | {
+      mode: 'default_storage' | 'workspace'
+      relativeFile: string
+      filename: string
+      size: number
+    }
+  | { mode: 'native' | 'unavailable' }
+
 export interface StorageProvider {
+  // 只接收业务已验证的文件字节；交付根由可信宿主配置，而非工具参数决定。
+  stageDelivery?(
+    versionId: string,
+    filename: string,
+    data: Uint8Array,
+  ): Promise<DeliveryFile>
   readPreview?(path: string, limit: number): Promise<Uint8Array | undefined>
   manifests?: import('./media/asset-version.js').ManifestStorage
   importImage?(path: string): Promise<Uint8Array>

@@ -166,6 +166,9 @@ test('WorkBuddy 图片交付使用 present_files 和当前工作区文件，不�
   for (const text of [agent, skill('image-creation')]) {
     for (const term of [
       'present_files',
+      'media_deliver',
+      'delivery.mode=default_storage',
+      'delivery.mode=workspace',
       'MCP 返回的 image 内容块只进入模型上下文',
       '不等于用户界面',
       'outputs/',
@@ -199,6 +202,7 @@ test('WorkBuddy 图文交付使用 present_files 交付工作区 HTML 或图片'
   const text = skill('article-illustration')
   for (const term of [
     'present_files',
+    'media_deliver',
     'article-preview.html',
     'standaloneHtmlPath',
     'outputs/',

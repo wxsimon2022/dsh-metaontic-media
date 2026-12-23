@@ -1218,6 +1218,35 @@
         "required": ["assetId", "favorite"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "media_deliver",
+      "description": "免费准备已保存的指定图片或图文文章版本的真实交付文件，不调用模型、不修改版本、不接受磁盘路径。返回 delivery 状态；仍需宿主实际展示文件，不能把准备完成当作用户已看到。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "要交付的作品类型。",
+            "type": "string",
+            "enum": ["image", "article"]
+          },
+          "assetId": {
+            "description": "已保存作品的 assetId。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "versionId": {
+            "description": "本次交付的明确版本 ID，不猜测当前版本。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": ["kind", "assetId", "versionId"],
+        "additionalProperties": false
+      }
     }
   ],
   "requiredResults": {
@@ -1242,7 +1271,8 @@
     "media_history_get": "assetId versionId type title favorite",
     "media_history_favorite": "assetId versionId type title favorite",
     "image_task_submit": "taskId stage status",
-    "image_task_get": "taskId stage status"
+    "image_task_get": "taskId stage status",
+    "media_deliver": "assetId versionId kind delivery"
   },
   "errorCodes": [
     "MODEL_UNKNOWN",

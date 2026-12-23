@@ -12,10 +12,10 @@ import { validateArticleMarkers } from './article-validator.js'
 
 // 原图合计不超过预算时内嵌原始字节，否则生成独立阅读预览，保留原图。
 const standaloneBudget = 32 * 1024 * 1024
-async function standaloneArticle(
+export async function standaloneArticle(
   markdown: string,
   images: ArticleComposeResult['images'],
-  storage: StorageProvider,
+  storage: Pick<StorageProvider, 'read'>,
 ) {
   const total = images.reduce((sum, image) => sum + (image.fileSize ?? 0), 0)
   const limit =
@@ -118,19 +118,7 @@ export async function composeArticle(
         height: actual.height,
       })
     }
-    const markdown = draft.replace(
-      /^<!--\s*media:([a-z0-9][a-z0-9-]{0,63})\s*-->$/gm,
-      (_token, slot: string) => {
-        const image = saved.find((item) => item.slot === slot)
-        if (!image) {
-          if (failedSlots.includes(slot)) return ''
-          throw new MediaError('INVALID_ARGUMENT')
-        }
-        const alt = image.alt.replace(/[\\\[\]\n\r]/g, ' ')
-        return `![${alt}](images/${image.relativePath})`
-      },
-    )
-    const finalMarkdown = markdown.replace(/\n{3,}/g, '\n\n').trim() + '\n'
+    const finalMarkdown = articleMarkdown(draft, saved, failedSlots)
     const articlePath = `articles/${articleId}/article.md`
     const htmlPath = `articles/${articleId}/article.html`
     await storage.write(articlePath, new TextEncoder().encode(finalMarkdown))
@@ -183,4 +171,24 @@ export async function composeArticle(
       throw new MediaError('IMAGE_SAVE_FAILED')
     throw error
   }
+}
+
+export function articleMarkdown(
+  draft: string,
+  saved: ArticleComposeResult['images'],
+  failedSlots: string[],
+) {
+  const markdown = draft.replace(
+    /^<!--\s*media:([a-z0-9][a-z0-9-]{0,63})\s*-->$/gm,
+    (_token, slot: string) => {
+      const image = saved.find((item) => item.slot === slot)
+      if (!image) {
+        if (failedSlots.includes(slot)) return ''
+        throw new MediaError('INVALID_ARGUMENT')
+      }
+      const alt = image.alt.replace(/[\\\[\]\n\r]/g, ' ')
+      return `![${alt}](images/${image.relativePath})`
+    },
+  )
+  return markdown.replace(/\n{3,}/g, '\n\n').trim() + '\n'
 }
