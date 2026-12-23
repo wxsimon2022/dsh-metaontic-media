@@ -179,6 +179,18 @@ test('图像规则涵盖要素、跨图连续性、无工具回退和可用地�
   expect(body).not.toContain('不调用工具或外部服务')
 })
 
+test('公共图片与图文规则要求真实交付，不能把图片块或路径当成展示', () => {
+  for (const term of [
+    'MCP 返回的 image 内容块只供模型读取',
+    '不等于用户界面已经显示',
+    '不得只返回文件名、相对路径、尺寸、内容描述或 JSON',
+    '不得在用户无法查看时继续要求确认构图',
+    '重复查询已完成任务时，应重新交付已有预览图片',
+    '通过当前宿主真实支持的图片/文件交付方式',
+  ])
+    expect(body).toContain(term)
+})
+
 test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Skill CLI', () => {
   const expert = zip
   const entries = run('unzip', '-Z1', expert).trim().split('\n')
@@ -244,6 +256,29 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
   }
   expect(agent).toContain('命名空间前缀')
   expect(agent).toContain('不安装 npm 包')
+  expect(agent).toContain('present_files')
+  expect(agent).toContain('MCP 返回的 image 内容块只进入模型上下文')
+  expect(agent).toContain('当前会话工作区')
+  expect(agent).toContain('outputs/')
+  const imageSkill = run(
+    'unzip',
+    '-p',
+    expert,
+    'skills/image-creation/SKILL.md',
+  )
+  expect(imageSkill).toContain('present_files')
+  expect(imageSkill).toContain('MCP 返回的 image 内容块只进入模型上下文')
+  expect(imageSkill).toContain('当前会话工作区')
+  expect(imageSkill).toContain('outputs/')
+  const illustrationSkill = run(
+    'unzip',
+    '-p',
+    expert,
+    'skills/article-illustration/SKILL.md',
+  )
+  expect(illustrationSkill).toContain('present_files')
+  expect(illustrationSkill).toContain('article-preview.html')
+  expect(illustrationSkill).toContain('standaloneHtmlPath')
   for (const skill of [
     'article-writing',
     'image-creation',

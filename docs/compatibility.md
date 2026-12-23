@@ -6,16 +6,16 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 完整工程验证使用 Node.js 22 和 pnpm 10.20.0。Mock、单元测试与本地 MCP stdio/npx 子进程结果不代表 DSH 或 WorkBuddy 真实客户端已安装验证。
 
-| 能力               | 公共实现                                     | DSH              | WorkBuddy                                               | 自动化验证                                                 | 真实宿主              |
-| ------------------ | -------------------------------------------- | ---------------- | ------------------------------------------------------- | ---------------------------------------------------------- | --------------------- |
-| 文章写作与改写     | 公共提示词                                   | 原生 Agent       | Expert 内部 article-writing Skill                       | 提示词及归档检查                                           | 待实测                |
-| 图片创作与配图     | 公共提示词、ImageService、article composer   | Agent/工具适配   | Expert 内部 image-creation、article-illustration Skills | 单测和归档检查                                             | 待实测                |
-| 图片生成           | 公共 SDK/Core/Tool                           | DSH Tool Adapter | MCP Connector                                           | Mock HTTP、文件保存及协议集成                              | 付费模型未实测        |
-| 连接器             | 不适用                                       | 不适用           | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                                    | WorkBuddy 待实测      |
-| 专家               | 公共创作提示词                               | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性                             | WorkBuddy 待实测      |
-| MCP                | 公共 ToolRegistry 与业务模块                 | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call                         | 其他 MCP 客户端待实测 |
-| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用           | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                |
-| 版本归档           | 根 package.json 唯一来源                     | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity                                 | 不适用                |
+| 能力               | 公共实现                                     | DSH              | WorkBuddy                                               | 自动化验证                                                 | 真实宿主                           |
+| ------------------ | -------------------------------------------- | ---------------- | ------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- |
+| 文章写作与改写     | 公共提示词                                   | 原生 Agent       | Expert 内部 article-writing Skill                       | 提示词及归档检查                                           | 待实测                             |
+| 图片创作与配图     | 公共提示词、ImageService、article composer   | Agent/工具适配   | Expert 内部 image-creation、article-illustration Skills | 单测、协议与归档检查                                       | 真实会话已复现未展示；修复后待实测 |
+| 图片生成           | 公共 SDK/Core/Tool                           | DSH Tool Adapter | MCP Connector                                           | Mock HTTP、文件保存、协议与打包集成                        | 真实会话已复现；UI 修复后待实测    |
+| 连接器             | 不适用                                       | 不适用           | `metaontic-ai`，npx 精确版本                            | ZIP、配置和本地 tgz npx                                    | WorkBuddy 待实测                   |
+| 专家               | 公共创作提示词                               | DSH Agent        | `metaontic-creator`，依赖 `metaontic-ai`                | Expert ZIP 和内部 Skill 完整性                             | WorkBuddy 待实测                   |
+| MCP                | 公共 ToolRegistry 与业务模块                 | 不适用           | Connector 启动                                          | initialize、tools/list、tools/call                         | 其他 MCP 客户端待实测              |
+| HTTP MCP（Python） | 独立 apps/mcp-http，探活、连接测试、模型列表 | 不适用           | 不适用                                                  | pytest、Ruff、Mock 模型服务、官方 MCP 客户端真实 HTTP 协议 | 待实测                             |
+| 版本归档           | 根 package.json 唯一来源                     | npm tgz          | Connector/Expert ZIP                                    | manifest SHA-512/integrity                                 | 不适用                             |
 
 四个正式产物位于 `releases/{version}/`。Skill 仅作为 Expert 内部资源维护，不生成独立 ZIP，也不发布到 SkillHub。
 
@@ -82,3 +82,16 @@ DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增�
 复用 article_compose、article_get、article_restore、article_image_replace；不新增工具或修改现有输入契约。两端共享 slot 到真实图片附件的映射，图文结果第一个文本块仍为原 JSON，其后按正文阅读顺序返回文本和已成功预览的图片；失败、超限或宿主不支持的预览不挪动其他图片位置。仍限制传输预览数量和字节数。新增可选 standaloneHtmlPath、standaloneHtmlQuality 字段，原 Markdown 和相对引用 HTML 保留。独立 article-preview.html 内嵌已保存的真实图片，原图合计 32 MiB 以内使用原始字节，超出时尝试轻量化且明确提示；无法生成独立文件时保留原目录和警告。Base64 只写入本地 HTML，不进入结构化工具结果。文章读取与恢复返回已绑定的图片及存在的独立文件，旧版本无此文件时保持兼容。
 
 整篇图文任务先确定封面及正文插槽和获准预览数量，全部任务取件到终态才组装预览；确认整篇后再单独确认 2K 费用。高清升级使用成功的已确认预览任务和逐槽替换，保持文章版本历史，未升级或失败保留预览。归档验证真实图片字节、独立 HTML、插槽顺序、双端内容块与失败回退；宿主自然语言确认、WorkBuddy 聊天内联渲染及本地文件交付仍须真实客户端验证。
+
+## WorkBuddy 图片预览交付修复
+
+真实 WorkBuddy 1.0.9 会话已复现：`image_task_get` 的 MCP 响应包含真实 `type: "image"` 内容块，Base64 解码为有效 PNG，但 WorkBuddy 会将其转换为模型上下文中的 `image_blob_ref`，不会自动显示在用户对话界面。旧 Expert 与公共提示词把“收到 image 块或取得相对路径”当成已展示，允许仅返回 `images/<uuid>.png`，导致模型在用户看不到图片时继续询问构图确认。本机已安装 Connector 锁定 `metaontic-media-mcp@1.0.9`，实际 npx 缓存包和 `releases/1.0.9/mcp` tgz 均包含图片内容块逻辑，因此问题不在 MCP 图片返回能力。
+
+修复策略：
+
+- 公共图片/图文提示词与 MCP instructions 明确 MCP image 内容块只供模型读取，不等于用户界面已显示；必须先通过宿主真实支持的图片/文件交付方式交付实际图片，无法展示时明确说明限制并停止要求确认构图。
+- WorkBuddy Expert 与 image-creation、article-illustration Skills 使用宿主官方 `present_files` 交付当前会话工作区内的文件；默认本地 Connector 存储根为 `~/.metaontic-media`，仅用 `Bash` 将 Connector 已生成的真实图片或 `article-preview.html` 复制到当前工作区 `outputs/` 后再交付。复制只用于展示，不生成图片、不调用模型 API、不绕过 Connector。
+- 重复查询已完成任务重新交付已有预览，不重新提交或计费；2K 高清仍需用户单独授权；最终回复默认不展示 taskId、UUID 文件名和内部存储目录。
+- 回归测试覆盖 MCP image 内容块、Base64 PNG 有效性、MIME、异步任务完成后交付、重复查询不重复计费、WorkBuddy adapter 不丢图片、Expert 打包内容与 Connector 精确版本。
+
+验证边界：协议、适配器、归档与 Mock 测试通过不代表真实 WorkBuddy 用户界面展示成功。修复后的真实 WorkBuddy 桌面端展示仍需安装本次打包的 Expert ZIP 并实测；在完成真实宿主验证前，该项保持“修复后待实测”。

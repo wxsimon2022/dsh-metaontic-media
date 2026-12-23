@@ -560,12 +560,34 @@ try {
   assert.equal(done.structuredContent.data.status, 'succeeded')
   assert.equal(done.structuredContent.data.outputSize, '768x768')
   assert.equal(done.content.filter((x) => x.type === 'image').length, 1)
+  assert.deepEqual(JSON.parse(done.content[0].text), done.structuredContent)
+  const imageBlock = done.content.find((x) => x.type === 'image')
+  assert(imageBlock)
+  assert.equal(imageBlock.mimeType, 'image/png')
+  const imageBytes = Buffer.from(imageBlock.data, 'base64')
+  assert.equal(imageBytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+  assert.equal(imageBytes.readUInt32BE(16), 768)
+  assert.equal(imageBytes.readUInt32BE(20), 768)
   const preview = done.structuredContent.data.images[0]
+  assert(
+    imageBytes.equals(
+      readFileSync(join(root, '.metaontic-media', preview.localPath)),
+    ),
+  )
+  assert(!JSON.stringify(done.structuredContent).includes('data:image'))
+  const repeated = await client.callTool({
+    name: 'image_task_get',
+    arguments: { taskId: task.taskId },
+  })
+  assert.equal(repeated.isError, false)
   assert.equal(
-    (await call(client, 'image_task_get', { taskId: task.taskId })).images[0]
-      .versionId,
+    repeated.structuredContent.data.images[0].versionId,
     preview.versionId,
   )
+  const repeatedBlock = repeated.content.find((x) => x.type === 'image')
+  assert(repeatedBlock)
+  assert(Buffer.from(repeatedBlock.data, 'base64').equals(imageBytes))
+  assert(!JSON.stringify(repeated.structuredContent).includes('data:image'))
   assert(!JSON.stringify(done.structuredContent).includes('test-task-10'))
 } finally {
   await client.close()
