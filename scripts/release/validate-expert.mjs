@@ -14,6 +14,9 @@ function localized(value) {
   assert.match(value.zh, /[一-鿿]/)
   assert.match(value.en, /[A-Za-z]/)
 }
+
+const expertVersionPattern =
+  /^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)(?:patch[1-9]\d*)?$/
 export function validateExpertNameLength(value) {
   assert.equal(typeof value, 'string', '专家名称必须为字符串')
   assert(value.trim().length > 0, '专家名称不能为空')
@@ -45,7 +48,7 @@ function readSkill(read, spec) {
   const meta = load(match[1], { schema: JSON_SCHEMA })
   assert.equal(meta.name, spec.name)
   assert.equal(meta.author, 'MetaOntic')
-  assert.match(meta.version, /^\d+\.\d+\.\d+$/)
+  assert.match(meta.version, expertVersionPattern)
   for (const key of ['display_name', 'description_zh'])
     assert.match(meta[key], /[一-鿿]/)
   for (const key of ['display_name_en', 'description_en'])
@@ -71,7 +74,7 @@ export function validateExpert(
   assert.equal(plugin.name, 'metaontic-creator')
   assert.equal(plugin.plugin, plugin.name)
   assert.equal(plugin.version, version)
-  assert.match(plugin.version, /^\d+\.\d+\.\d+$/)
+  assert.match(plugin.version, expertVersionPattern)
   assert.equal(plugin.expertType, 'agent')
   assert.equal(plugin.agentName, 'copywriter')
   assert.deepEqual(plugin.agents, ['./' + agentFile])

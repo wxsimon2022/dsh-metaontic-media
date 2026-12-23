@@ -95,11 +95,11 @@ function renderSkill(template, prompt, version) {
   return rendered
 }
 
-export async function buildExpert(output = expertDist) {
+export async function buildExpert(output = expertDist, { version } = {}) {
   const prompts = await import('../../packages/prompts/dist/index.js')
   const brand = prompts.copywriterBrand
   const plugin = JSON.parse(readFileSync(join(source, pluginFile), 'utf8'))
-  plugin.version = metadata('workbuddy').version
+  plugin.version = version ?? metadata('workbuddy').version
   plugin.description = brand.pluginDescription
   plugin.displayName = brand.displayName
   plugin.profession = brand.profession

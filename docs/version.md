@@ -30,6 +30,17 @@
 
 禁止使用 `npm version patch`，禁止在构建、打包或发布脚本中隐式升级。版本递增不自动提交、打标签或发布。
 
+## 补丁包（不递增基础版本）
+
+不递增基础版本号时，在当前版本目录下发布补丁包：
+
+- 根 `package.json` 和所有模块继续使用基础版本 `X.Y.Z`，不执行版本递增，不改 npm 版本、基础归档或历史发布清单。
+- 补丁目录为 `releases/{version}/patchN/`，从 `patch1` 开始单调递增；已存在的 `patchN` 永不覆盖或复用。
+- 补丁版本标签为 `{version}patchN`（例如 `1.0.9patch1`），用于补丁包的 `plugin.json`、Skill frontmatter、ZIP 文件名和 `patch-manifest.json`，不作为 npm 或根版本。
+- 每个补丁目录包含对应产物、`patch-manifest.json` 和 `checksums.sha256`；基础版本的 `release-manifest.json`、`manifest.json` 与历史归档保持不变。
+- WorkBuddy Expert 补丁使用 `pnpm patch:workbuddy:expert` 生成下一个 `patchN`，使用 `pnpm verify:workbuddy:expert:patch` 校验全部补丁包。命令只做本地打包和验证，不发布 npm，也不提交市场审核。
+- 补丁版本标签是仓库内的补丁交付规范；WorkBuddy 市场是否接受该标签仍须在提交时以真实结果确认。
+
 ## 写入安全
 
 scripts/version/version-utils.mjs 统一处理计算、校验和写入。发现非法版本、缺失字段、文件异常时先排查原始清单，不用同步覆盖损坏数据。写入前为每个变化目标在同目录暂存内容及备份，复核原始内容，再逐个原子替换。捕获替换错误后逆序回滚，回滚失败保留备份并提示路径。多文件替换无法保证断电或进程被强制终止时整体原子性，此时先检查备份并执行只读校验。

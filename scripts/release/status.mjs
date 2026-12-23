@@ -1,8 +1,9 @@
 import { connectorRevisionsDir, revisionReport } from './revisions.mjs'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
 import { readReleaseManifest } from './manifest.mjs'
+import { patchManifestPath, patchNumbers } from './patches.mjs'
 
 let commit = 'unknown'
 try {
@@ -106,3 +107,27 @@ if (existsSync(connectorRoot))
     const revisions = revisionReport(connectorRevisionsDir(version), version)
     if (revisions.length) console.table(revisions)
   }
+
+const patches = patchNumbers(projectVersion)
+if (patches.length) {
+  console.log('补丁包：')
+  for (const number of patches) {
+    const patch = 'patch' + number
+    const file = patchManifestPath(projectVersion, patch)
+    if (!existsSync(file)) {
+      console.log(
+        `releases/${projectVersion}/${patch}`,
+        '缺少 patch-manifest.json',
+      )
+      continue
+    }
+    const record = JSON.parse(readFileSync(file, 'utf8'))
+    const artifact = record.artifacts?.expert
+    console.log(
+      `releases/${projectVersion}/${patch}`,
+      record.version,
+      artifact?.artifactName ?? 'unknown',
+      artifact?.sha256 ?? 'unknown',
+    )
+  }
+}

@@ -53,6 +53,8 @@
     "build:workbuddy:expert": "pnpm version:check && pnpm build:packages && pnpm --filter @metaontic/media-workbuddy run build expert",
     "pack:workbuddy:expert": "pnpm version:check && pnpm build:packages && node scripts/release/expert.mjs pack",
     "verify:workbuddy:expert": "pnpm version:check && pnpm build:packages && node scripts/release/expert.mjs verify",
+    "patch:workbuddy:expert": "pnpm version:check && pnpm build:packages && node scripts/release/patch.mjs pack",
+    "verify:workbuddy:expert:patch": "pnpm version:check && pnpm build:packages && node scripts/release/patch.mjs verify",
     "release:prepare": "node scripts/release/prepare.mjs",
     "release:mcp:rollback": "node scripts/release/channels.mjs mcp",
     "release:rollback": "node scripts/release/channels.mjs",

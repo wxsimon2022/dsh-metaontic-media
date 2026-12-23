@@ -137,6 +137,30 @@ test('Expert 归档清单只包含 Agent、三个 Skill 与静态资源', () => 
     ),
   ).toBe(false)
 })
+test('Expert 支持不递增基础版本的 patchN 版本标签，并拒绝非法补丁号', () => {
+  const patch = version + 'patch1'
+  const patchFiles = { ...files }
+  patchFiles[pluginFile] = Buffer.from(
+    JSON.stringify({ ...plugin, version: patch }),
+  )
+  for (const spec of skillSpecs) {
+    const file = `skills/${spec.name}/SKILL.md`
+    patchFiles[file] = Buffer.from(
+      patchFiles[file]
+        .toString()
+        .replace(`version: '${version}'`, `version: '${patch}'`),
+    )
+  }
+  const validatePatch = (target) =>
+    validateExpert(
+      (path) => patchFiles[path] ?? Buffer.from('测试资源'),
+      prompts,
+      target,
+    )
+  expect(() => validatePatch(patch)).not.toThrow()
+  expect(() => validatePatch(version + 'patch0')).toThrow()
+  expect(() => validatePatch(version + 'patch01')).toThrow()
+})
 test('WorkBuddy 图片交付使用 present_files 和当前工作区文件，不把 image 块当成已显示', () => {
   for (const text of [agent, skill('image-creation')]) {
     for (const term of [
