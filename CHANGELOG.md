@@ -1,5 +1,43 @@
 # 更新日志
 
+## v1.0.11
+
+### Added 新增
+
+### Changed 调整
+
+- Merge pull request #12 from wxsimon2022/fix/workbuddy-local-media-delivery (d92f1d2)
+- init (35ef83f)
+- init (6440712)
+- init (ed6da2d)
+- init (01b529e)
+- init (a9d1901)
+- init (f07f566)
+- init (fac33c5)
+- Merge pull request #11 from wxsimon2022/fix/workbuddy-image-preview (3e72c4c)
+- init (a7bfe82)
+- init (3868c30)
+- init (b18445a)
+- init (8b74148)
+- init (a3c3251)
+- init (713d266)
+- init (3936f7a)
+- init (15fa66a)
+- init (4834386)
+- init (71aab6f)
+- init (61893c1)
+
+### Fixed 修复
+
+- fix: deliver pinned media versions through local MCP (fd5f4c2)
+- fix: deliver WorkBuddy image previews via workspace files (fb108bb)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.9
 
 ### Added 新增
