@@ -18,9 +18,11 @@ import {
   productId,
 } from './products.mjs'
 import { metadata } from './manifest.mjs'
+import { renderConnectorConfig } from './connector-config.mjs'
 
 export const expertDist = expertOutput()
 export const pluginFile = '.codebuddy-plugin/plugin.json'
+export const inlineMcpFile = '.mcp.json'
 
 export const avatarFile = 'avatars/expert.png'
 export function expertLayout(id = defaultExpertId) {
@@ -33,6 +35,7 @@ export function expertLayout(id = defaultExpertId) {
   const skillPaths = skillSpecs.map((skill) => './skills/' + skill.name)
   const expertFiles = [
     pluginFile,
+    ...(definition.workbuddyMcpVersion ? [inlineMcpFile] : []),
     agentFile,
     'README.md',
     avatarFile,
@@ -75,6 +78,47 @@ export function readConnectorIdentity(id = expertDefinition().connectors[0]) {
     'MCP Server 标识与 Connector source 不一致',
   )
   return { source: meta.source, mcpServer: meta.source }
+}
+
+// 专家仅内置启动配置，复用 Connector 的精确版本启动协议和安全凭证表单。
+export function expertDependencies(definition, connector) {
+  return definition.workbuddyMcpVersion
+    ? { mcpServers: './' + inlineMcpFile }
+    : { connectors: [connector.source] }
+}
+
+export function inlineExpertMcpConfig(definition) {
+  assert(definition.workbuddyMcpVersion, '缺少内置 MCP 精确版本')
+  const id = definition.connectors[0]
+  const source = connectorSource(id)
+  const config = JSON.parse(
+    renderConnectorConfig(
+      readFileSync(join(source, 'mcp.json'), 'utf8'),
+      definition.workbuddyMcpVersion,
+      id,
+    ),
+  )
+  const meta = JSON.parse(
+    readFileSync(join(source, 'connector-meta.json'), 'utf8'),
+  )
+  const tokenSchema = JSON.parse(
+    readFileSync(join(source, 'token-schema.json'), 'utf8'),
+  )
+  assert.equal(meta.auth_mode, 'token')
+  assert.equal(tokenSchema.fields.length, 1)
+  assert.equal(tokenSchema.fields[0].key, 'METAONTIC_API_KEY')
+  assert.equal(tokenSchema.fields[0].type, 'password')
+  assert.equal(tokenSchema.fields[0].required, true)
+  assert(!Object.hasOwn(tokenSchema.fields[0], 'default'))
+  assert(!Object.hasOwn(tokenSchema.fields[0], 'defaultValue'))
+  assert(!Object.hasOwn(tokenSchema.fields[0], 'value'))
+  config.mcpServers[id]['x-workbuddy'] = {
+    displayName: { zh: meta.name_zh, en: meta.name_en },
+    description: { zh: meta.description_zh, en: meta.description_en },
+    icon: './' + avatarFile,
+    auth: { type: 'token', tokenSchema },
+  }
+  return config
 }
 
 function renderSkill(template, prompt, version) {
@@ -121,7 +165,10 @@ export async function buildExpert(
   assert.deepEqual(plugin.agents, ['./' + agentFile])
   assert.equal(plugin.agentName, id)
   const connector = readConnectorIdentity(definition.connectors[0])
-  assert.deepEqual(plugin.dependencies, { connectors: [connector.source] })
+  assert.deepEqual(
+    plugin.dependencies,
+    expertDependencies(definition, connector),
+  )
   const agent = renderAgent(
     readFileSync(join(source, agentFile), 'utf8'),
     brand,
@@ -140,6 +187,11 @@ export async function buildExpert(
     [agentFile, agent],
     ['README.md', readFileSync(join(source, 'README.md'), 'utf8')],
   ])
+  if (definition.workbuddyMcpVersion)
+    generated.set(
+      inlineMcpFile,
+      JSON.stringify(inlineExpertMcpConfig(definition), null, 2) + '\n',
+    )
   for (const skill of skillSpecs) {
     const prompt = prompts[skill.prompt]
     assert(typeof prompt === 'string' && prompt.length, '公共技能规则缺失')

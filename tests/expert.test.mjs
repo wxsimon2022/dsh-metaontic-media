@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import * as allPrompts from '@metaontic/media-prompts'
 import {
   articleIllustrationPrompt,
   articleWritingPrompt,
@@ -10,6 +11,9 @@ import {
 } from '@metaontic/media-prompts'
 import {
   agentFile,
+  inlineExpertMcpConfig,
+  expertLayout,
+  inlineMcpFile,
   avatarFile,
   expertFiles,
   pluginFile,
@@ -322,4 +326,82 @@ test('专家介绍、标签、对话入口与新版白底头像使用统一品�
   expect(
     files[avatarFile].equals(readFileSync('tests/fixtures/sample-image.png')),
   ).toBe(false)
+})
+
+test('图片设计师的内置 MCP 资源、独立 npm 版本与安全凭证严格校验', () => {
+  const id = 'image-designer'
+  const { definition, agentFile, skillSpecs, expertFiles } = expertLayout(id)
+  const dir = 'apps/workbuddy/experts/' + id + '/'
+  const read = (file) => readFileSync(dir + file)
+  const config = inlineExpertMcpConfig(definition)
+  const futureExpertVersion = '9.9.99'
+  const plugin = {
+    ...JSON.parse(read(pluginFile)),
+    version: futureExpertVersion,
+  }
+  const resources = {
+    [pluginFile]: Buffer.from(JSON.stringify(plugin)),
+    [agentFile]: Buffer.from(
+      renderAgent(read(agentFile).toString(), allPrompts.imageDesignerBrand),
+    ),
+    [avatarFile]: read('assets/expert.png'),
+    'README.md': read('README.md'),
+    [inlineMcpFile]: Buffer.from(JSON.stringify(config)),
+  }
+  for (const spec of skillSpecs)
+    resources['skills/' + spec.name + '/SKILL.md'] = Buffer.from(
+      read(spec.template)
+        .toString()
+        .replace('{{VERSION}}', futureExpertVersion)
+        .replace('{{PROMPT}}', () => allPrompts[spec.prompt]),
+    )
+  const validate = (changed = {}) => {
+    const data = { ...resources, ...changed }
+    validateExpert(
+      (file) => data[file],
+      allPrompts,
+      futureExpertVersion,
+      undefined,
+      id,
+    )
+  }
+  expect(expertFiles).toContain(inlineMcpFile)
+  expect(config.mcpServers['metaontic-ai'].args).toEqual([
+    '-y',
+    'metaontic-media-mcp@' + definition.workbuddyMcpVersion,
+  ])
+  expect(config.mcpServers['metaontic-ai'].args.join(' ')).not.toContain(
+    futureExpertVersion,
+  )
+  expect(() => validate()).not.toThrow()
+  expect(() => validate({ [inlineMcpFile]: undefined })).toThrow()
+  for (const args of [
+    ['-y', 'metaontic-media-mcp@latest'],
+    ['-y', 'metaontic-media-mcp@9.9.99'],
+  ]) {
+    const changed = structuredClone(config)
+    changed.mcpServers['metaontic-ai'].args = args
+    expect(() =>
+      validate({ [inlineMcpFile]: Buffer.from(JSON.stringify(changed)) }),
+    ).toThrow()
+  }
+  const changed = structuredClone(config)
+  changed.mcpServers['metaontic-ai'].env.METAONTIC_API_KEY =
+    'unsafe-secret-value'
+  expect(() =>
+    validate({ [inlineMcpFile]: Buffer.from(JSON.stringify(changed)) }),
+  ).toThrow()
+  expect(() =>
+    validate({
+      [pluginFile]: Buffer.from(
+        JSON.stringify({
+          ...plugin,
+          dependencies: {
+            ...plugin.dependencies,
+            connectors: ['metaontic-ai'],
+          },
+        }),
+      ),
+    }),
+  ).toThrow()
 })
