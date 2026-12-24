@@ -18,6 +18,23 @@ const tgz = `releases/${version}/dsh/dsh-metaontic-media-${version}.tgz`
 const run = (command: string, ...args: string[]) =>
   execFileSync(command, args, { encoding: 'utf8' })
 const unpack = (name: string) => run('tar', '-xOzf', tgz, 'package/' + name)
+const specificationRules = [
+  '## 生图规格确认（图片设计师专用',
+  '**用途与受众**',
+  '**画幅比例与尺寸**',
+  '**视觉风格**',
+  '**图片数量**',
+  '**图片模型**',
+  '**画面文案与素材**',
+  '**交付规格**',
+  '集中询问并等待回复',
+  '推荐，可修改',
+  '每次工具调用 count=1',
+  '本次选择不改变长期偏好',
+  '仅选择规格并不等于付费授权',
+  '选择高清目标只是意向',
+  '再独立确认 2K 高清',
+]
 
 test('新专家只声明图片能力，并完整继承公共图片流程', () => {
   const { definition, brand, prompt } = getExpertProfile('image-designer')
@@ -32,6 +49,8 @@ test('新专家只声明图片能力，并完整继承公共图片流程', () =>
   expect(brand).toEqual(imageDesignerBrand)
   expect(prompt).toContain(imageCreationPrompt)
   expect(prompt).not.toContain(copywriterPrompt)
+  for (const rule of specificationRules) expect(prompt).toContain(rule)
+  expect(copywriterPrompt).not.toContain(specificationRules[0])
   for (const rule of [
     '缺少的比例和风格',
     '方案已确认且用户授权预览',
@@ -79,7 +98,10 @@ test('DSH 归档独立注册图片设计预设且保留旧专家', () => {
     `,
     Buffer.from(source).toString('base64'),
   )
-  expect(JSON.parse(result)).toEqual({
+  const registered = JSON.parse(result)
+  const prefix = registered.rows[0].plugins[0].config.prefix
+  for (const rule of specificationRules) expect(prefix).toContain(rule)
+  expect(registered).toEqual({
     inject: ['agentPresets'],
     removed: true,
     rows: [
@@ -173,6 +195,8 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
   expect(agent).toContain(imageDesignerBrand.roleIdentity)
   for (const rule of [
     '各展示 2–4 个候选及推荐',
+    '集中确认本次创作规格',
+    '缺少关键规格先等待用户选择',
     '内置 .mcp.json',
     '不重复启动同名服务',
     '明确委托执行和受控沙箱',
@@ -187,6 +211,8 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
   expect(agent).not.toMatch(/[?&](?:aff|affiliate)=/i)
   const skill = run('unzip', '-p', zip, 'skills/image-design/SKILL.md')
   expect(skill).toContain(imageDesignerPrompt)
+  for (const rule of specificationRules) expect(skill).toContain(rule)
+  expect(skill).toContain('规格选择不等于付费授权')
   expect(skill).toContain('name: image-design')
   expect(skill).toContain('present_files')
   expect(skill).toContain('media_deliver')
