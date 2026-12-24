@@ -2,23 +2,25 @@
   "name": "MetaOntic AI",
   "name_zh": "MetaOntic AI",
   "name_en": "MetaOntic AI",
-  "description": "MetaOntic AI 是面向 AI 创作场景的模型能力连接器，提供图片生成、图片编辑、智能配图、图文排版、作品版本管理及模型选择等能力，助力智能助手完成高效的媒体内容创作。",
-  "description_zh": "MetaOntic AI 是面向 AI 创作场景的模型能力连接器，提供图片生成、图片编辑、智能配图、图文排版、作品版本管理及模型选择等能力，助力智能助手完成高效的媒体内容创作。",
-  "description_en": "MetaOntic AI provides image generation, image editing, article illustration, illustrated content layout, asset version management and model selection for AI assistants.",
+  "description": "面向 AI 创作的媒体连接器，支持图片生成与编辑、智能配图和图文排版、作品版本及图片模型管理，以及文生视频、首帧图生视频和 MP4 交付。",
+  "description_zh": "面向 AI 创作的媒体连接器，支持图片生成与编辑、智能配图和图文排版、作品版本及图片模型管理，以及文生视频、首帧图生视频和 MP4 交付。",
+  "description_en": "Image creation/editing, article layout, assets/models, text-to-video, first-frame image-to-video.",
   "source": "metaontic-ai",
   "type": "mcp",
   "auth_mode": "token",
   "minWorkbuddyVersion": "5.0.0",
   "examples_zh": [
-    "帮我生成一张具有电影质感的自然风景图片。",
-    "保留上一张图片的人物，修改背景和服装。",
-    "根据文章内容生成封面和正文配图，完成图文排版。",
-    "查找之前收藏的作品，从指定版本继续创作。"
+    "帮我设计一张具有电影质感的风景图片，先推荐画幅和视觉风格。",
+    "查找我收藏的商品图片，选定版本后保留主体并重新设计背景和布光。",
+    "根据文章内容规划封面和正文配图，完成图文排版。",
+    "策划一段 10 秒、9:16、720P 的产品宣传视频，确认脚本和参数后再生成。",
+    "以我指定的商品图片为首帧，制作 5 秒、16:9 的商品展示视频，确认后生成并交付 MP4。"
   ],
   "examples_en": [
-    "Generate a cinematic natural landscape image.",
-    "Keep the subject of the previous image and edit its background and clothing.",
-    "Create a cover and article illustrations, then assemble the illustrated article.",
-    "Find a favorite creation and continue from a selected version."
+    "Design a cinematic landscape image, starting with recommended aspect ratios and visual styles.",
+    "Find my favorite product images, select a version, then keep the subject and redesign the background and lighting.",
+    "Plan a cover and illustrations for an article, then assemble the illustrated layout.",
+    "Plan a 10-second vertical (9:16), 720p product promo and generate it after I confirm the script and settings.",
+    "Use my selected product image as the first frame of a 5-second, 16:9 product video. Generate and deliver the MP4 after confirmation."
   ]
 }

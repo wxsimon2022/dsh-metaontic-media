@@ -1,6 +1,6 @@
 {
   "title": "连接 MetaOntic AI",
-  "description": "填写 MetaOntic AI API Key，使用图片生成及视觉创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。",
+  "description": "填写 MetaOntic AI API Key，使用图片、图文及短视频创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。",
   "docUrl": "https://ai.bileego.com/sign-up?aff=SuxW",
   "docLabel": "MetaOntic AI 官网及获取 API Key",
   "fields": [
@@ -10,7 +10,7 @@
       "type": "password",
       "required": true,
       "placeholder": "请输入 MetaOntic AI API Key",
-      "description": "只填写密钥本身，无需 Bearer 前缀。保存后请运行 media_connection_test 验证密钥，再生成图片。"
+      "description": "只填写密钥本身，无需 Bearer 前缀。保存后请运行 media_connection_test 验证密钥，再使用图片或视频生成能力。"
     }
   ]
 }
