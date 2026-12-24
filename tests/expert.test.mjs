@@ -255,6 +255,19 @@ test.each([
   expect(() => check({ [file]: Buffer.from(text) })).toThrow()
 })
 
+test('拒绝重新引入推广参数链接', () => {
+  expect(() =>
+    check({
+      [agentFile]: Buffer.from(agent + '\nhttps://example.com/?aff=promote'),
+    }),
+  ).toThrow('包含推广链接')
+  expect(() =>
+    check({
+      'README.md': Buffer.from('https://example.com/?utm_source=promo'),
+    }),
+  ).toThrow('包含推广链接')
+})
+
 test.each([14, 15])('专家名称长度边界 %i 字符通过', (length) => {
   expect(() => validateExpertNameLength('a'.repeat(length))).not.toThrow()
 })

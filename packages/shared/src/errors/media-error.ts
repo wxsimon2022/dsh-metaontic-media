@@ -16,7 +16,7 @@ const messages = {
   IMAGE_BYTE_LIMIT:
     '保留当前尺寸和透明度无法压到指定大小，请确认是否允许缩小尺寸或放宽文件大小限制。',
   CONFIG_MISSING:
-    '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/sign-up?aff=SuxW 获取 API Key。',
+    '请通过宿主安全凭证设置配置 METAONTIC_API_KEY；不要在对话中发送 API Key。',
   IMAGE_UNSUPPORTED:
     '当前通道不支持该参考来源、数量或图片处理方式，未改用文生图',
   IMAGE_BUSY: '相同图片请求正在处理中或上次状态未知，请核对原任务，勿重复提交',

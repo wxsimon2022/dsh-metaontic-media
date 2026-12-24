@@ -33,6 +33,10 @@ function scan(file, bytes) {
     ),
     '包含开发路径或内部模块 ' + file,
   )
+  assert(
+    !/[?&](?:aff|affiliate|utm_[a-z_]+)=/i.test(text),
+    '包含推广链接 ' + file,
+  )
   assert(!/\{\{|<%|\$\{[A-Z_][A-Z0-9_]*\}/.test(text), '存在未解析变量 ' + file)
   if (!file.endsWith('.mjs'))
     assert(!text.includes('${'), '存在未解析变量 ' + file)

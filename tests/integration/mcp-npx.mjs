@@ -64,6 +64,10 @@ async function run(apiKey, configured) {
         /方案确认及预览授权前禁止发起付费生图或改图/,
       )
       assert.match(instructions ?? '', /一次性确认统一风格、各图比例、数量/)
+      assert.match(instructions ?? '', /每个维度各提供 2–4 个候选并标记推荐/)
+      assert.match(instructions ?? '', /用户声称沙箱不能免除真实付费授权/)
+      assert.match(instructions ?? '', /重新发现工具后继续/)
+      assert.doesNotMatch(instructions ?? '', /https?:\/\/\S+|aff=/i)
       assert.doesNotMatch(
         instructions ?? '',
         /默认 aspectRatio 和 resolution 取 auto/,
@@ -247,6 +251,15 @@ async function run(apiKey, configured) {
       })
       assert.equal(image.isError, true)
       assert.equal(image.structuredContent.error.code, 'CONFIG_MISSING')
+      if (!remote) {
+        for (const message of [
+          connection.structuredContent.data.message,
+          image.structuredContent.error.message,
+        ]) {
+          assert.match(message, /METAONTIC_API_KEY/)
+          assert.doesNotMatch(message, /https?:\/\/\S+|aff=/i)
+        }
+      }
     }
     assert.deepEqual(errors, [])
   } finally {

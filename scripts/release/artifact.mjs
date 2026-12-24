@@ -158,7 +158,7 @@ function checkDist() {
         (tokenSchema.title === '连接 MetaOntic AI' &&
           tokenSchema.description ===
             '填写 MetaOntic AI API Key，使用图片生成及视觉创作能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。' &&
-          tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=SuxW' &&
+          tokenSchema.docUrl === 'https://ai.bileego.com/sign-up' &&
           tokenSchema.docLabel === 'MetaOntic AI 官网及获取 API Key')) &&
         fields.length === 1 &&
         fields[0].type === 'password' &&

@@ -2,7 +2,7 @@
 
 ## API Key
 
-只使用 `METAONTIC_API_KEY` 环境变量，固定发送到 `https://ai.bileego.com/v1`。用户可在 [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) 申请个人 Key。不要在聊天、工具参数、源码或版本库中提供真实 Key。
+只使用 `METAONTIC_API_KEY` 环境变量，固定发送到 `https://ai.bileego.com/v1`。用户可在 [MetaOntic AI](https://ai.bileego.com/sign-up) 申请个人 Key。不要在聊天、工具参数、源码或版本库中提供真实 Key。
 
 服务启动时不会联网；无 Key 时 initialize、tools/list 和 `media_health_check` 正常。`media_connection_test` 、`image_generate` 与模型编辑 执行时才检查凭证。健康检查中的 `configured: true` 只表示本地变量非空，不代表鉴权有效。
 

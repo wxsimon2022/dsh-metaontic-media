@@ -2,7 +2,7 @@
 
 让文章、图片和图文作品的创作更简单。面向个人博主、自媒体创作者、品牌及内容运营人员，通过自然语言完成从创意到交付的工作。
 
-[MetaOntic AI 官网](https://ai.bileego.com/) · [申请 API Key](https://ai.bileego.com/sign-up?aff=SuxW)
+[MetaOntic AI 官网](https://ai.bileego.com/) · [申请 API Key](https://ai.bileego.com/sign-up)
 
 ## 创作专家
 
