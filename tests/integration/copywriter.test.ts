@@ -400,3 +400,23 @@ test('老专家连接器 skipped 时按授权走宿主备用路径并组装图�
     expect(skill).toContain('使用宿主备用图片时')
   }
 })
+
+test('实际自媒体专家 ZIP 与独立 Connector 候选验证 MCP 配置、契约和无凭证状态', () => {
+  const result = execFileSync(
+    process.execPath,
+    ['scripts/release/expert-preflight.mjs', '--id=copywriter', '--local'],
+    { encoding: 'utf8', timeout: 90000 },
+  )
+  expect(JSON.parse(result)).toMatchObject({
+    expertId: 'copywriter',
+    mode: 'local-candidate',
+    dependencyKind: 'market',
+    status: 'passed',
+    connectorVersion: version,
+    declaredMcpVersion: version,
+    testedMcpVersion: version,
+    publishedDependencyVerified: false,
+    hostStatus: 'not-tested',
+    reviewReady: false,
+  })
+}, 95000)

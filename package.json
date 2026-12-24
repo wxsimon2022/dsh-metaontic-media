@@ -85,7 +85,8 @@
     "pack:expert": "node scripts/build/product-cli.mjs pack expert",
     "pack:connector": "node scripts/build/product-cli.mjs pack connector",
     "verify:expert": "node scripts/build/product-cli.mjs verify expert",
-    "verify:connector": "node scripts/build/product-cli.mjs verify connector"
+    "verify:connector": "node scripts/build/product-cli.mjs verify connector",
+    "verify:expert:preflight": "node scripts/release/expert-preflight.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",

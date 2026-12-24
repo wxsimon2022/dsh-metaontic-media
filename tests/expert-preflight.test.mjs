@@ -1,0 +1,153 @@
+import { test, expect } from 'vitest'
+import {
+  parsePreflightArgs,
+  readPinnedVersion,
+  assertTokenSchema,
+  assertHealth,
+  assertMissingKey,
+  assertToolContract,
+} from '../scripts/release/expert-preflight.mjs'
+import {
+  resolvePublishedMcp,
+  downloadPublishedMcp,
+} from '../scripts/release/connector-registry.mjs'
+
+test('默认正式模式，内置专家禁止传入独立 ZIP，离线模式禁止混入正式 ZIP', () => {
+  expect(parsePreflightArgs(['--id=copywriter'])).toMatchObject({
+    id: 'copywriter',
+    local: false,
+  })
+  expect(parsePreflightArgs(['--id=image-designer', '--local'])).toMatchObject({
+    id: 'image-designer',
+    local: true,
+  })
+  expect(
+    parsePreflightArgs(['--id=copywriter', '--connector-zip=official.zip'])
+      .connectorZip,
+  ).toMatch(/official\.zip$/)
+  for (const flags of [
+    ['--id=image-designer', '--connector-zip=official.zip'],
+    ['--local', '--connector-zip=official.zip'],
+    ['--connector-zip=a', '--connector-zip=b'],
+    ['--id=unknown'],
+    ['--connector-zip='],
+    ['--latest'],
+  ])
+    expect(() => parsePreflightArgs(flags)).toThrow()
+})
+
+test.each(['latest', 'next', '^1.0.13', '~1.0.13', '1.0.x', '1.0.13 --other'])(
+  '拒绝浮动或非法版本 %s',
+  (pin) => {
+    expect(() =>
+      readPinnedVersion({ args: ['-y', 'metaontic-media-mcp@' + pin] }),
+    ).toThrow('MCP_PIN_INVALID')
+  },
+)
+test('独立连接器可锁定与当前项目不同的精确 MCP 版本', () => {
+  expect(readPinnedVersion({ args: ['-y', 'metaontic-media-mcp@1.2.3'] })).toBe(
+    '1.2.3',
+  )
+})
+test('安全 Token 只允许必填且无预置密钥的密码字段', () => {
+  const field = { key: 'METAONTIC_API_KEY', type: 'password', required: true }
+  expect(() => assertTokenSchema({ fields: [field] })).not.toThrow()
+  for (const extra of [
+    { default: '' },
+    { defaultValue: 'secret' },
+    { value: 'secret' },
+    { type: 'text' },
+    { required: false },
+  ]) {
+    expect(() =>
+      assertTokenSchema({ fields: [{ ...field, ...extra }] }),
+    ).toThrow()
+  }
+})
+
+test('工具发现接受额外工具和说明变化，但拒绝缺失、重复、参数及约束变化', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      prompt: { type: 'string', description: 'a' },
+      description: { type: 'boolean' },
+    },
+    required: ['prompt'],
+    additionalProperties: false,
+  }
+  const expected = { tools: [{ name: 'submit', schema }] }
+  const tool = { name: 'submit', inputSchema: structuredClone(schema) }
+  tool.inputSchema.properties.prompt.description = 'b'
+  expect(() =>
+    assertToolContract([tool, { name: 'extra' }], ['submit'], expected),
+  ).not.toThrow()
+  expect(() => assertToolContract([], ['submit'], expected)).toThrow(
+    'MCP_REQUIRED_TOOL_MISSING',
+  )
+  expect(() => assertToolContract([tool, tool], ['submit'], expected)).toThrow(
+    'MCP_TOOL_DUPLICATE',
+  )
+  tool.inputSchema.properties.description.type = 'string'
+  expect(() => assertToolContract([tool], ['submit'], expected)).toThrow(
+    'MCP_TOOL_SCHEMA_MISMATCH',
+  )
+  tool.inputSchema = { ...schema, required: [] }
+  expect(() => assertToolContract([tool], ['submit'], expected)).toThrow(
+    'MCP_TOOL_SCHEMA_MISMATCH',
+  )
+})
+test('健康探测严格区分无 Key 与测试 Key，不把配置存在当作账户授权', () => {
+  const response = {
+    isError: false,
+    structuredContent: {
+      success: true,
+      data: {
+        configured: false,
+        version: '1.2.3',
+        status: 'unconfigured',
+        storageAvailable: true,
+        platform: 'mcp',
+      },
+    },
+  }
+  expect(() => assertHealth(response, false, '1.2.3')).not.toThrow()
+  expect(() => assertHealth(response, true, '1.2.3')).toThrow(
+    'MCP_KEY_INJECTION_FAILED',
+  )
+  expect(() => assertHealth(response, false, '1.2.4')).toThrow(
+    'MCP_UNCONFIGURED_HEALTH_FAILED',
+  )
+  expect(() =>
+    assertMissingKey({
+      structuredContent: { data: { success: false, code: 'CONFIG_MISSING' } },
+    }),
+  ).not.toThrow()
+  expect(() =>
+    assertMissingKey({
+      structuredContent: { data: { success: false, code: 'INVALID_API_KEY' } },
+    }),
+  ).toThrow('MCP_MISSING_KEY_CONTRACT_FAILED')
+})
+test('精确 npm 版本不存在、已弃用及摘要不匹配分别报告', async () => {
+  await expect(
+    resolvePublishedMcp(
+      '1.2.3',
+      async () => new Response(null, { status: 404 }),
+    ),
+  ).rejects.toMatchObject({ code: 'MCP_VERSION_NOT_FOUND' })
+  await expect(
+    resolvePublishedMcp('1.2.3', async () =>
+      Response.json({
+        name: 'metaontic-media-mcp',
+        version: '1.2.3',
+        deprecated: true,
+      }),
+    ),
+  ).rejects.toMatchObject({ code: 'MCP_VERSION_DEPRECATED' })
+  await expect(
+    downloadPublishedMcp(
+      { tarball: 'https://registry.npmjs.org/test', integrity: 'sha512-wrong' },
+      async () => new Response('different'),
+    ),
+  ).rejects.toMatchObject({ code: 'MCP_INTEGRITY_MISMATCH' })
+})
