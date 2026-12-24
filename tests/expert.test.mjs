@@ -206,6 +206,27 @@ test('WorkBuddy 图片交付使用 present_files 和当前工作区文件，不�
       /提供真实文件名及相对路径|必须明确提供实际返回的文件名和相对 localPath|展示实际预览图片和文件入口/,
     )
 })
+test('专家确认流程优先使用宿主交互式选择并保留文字回退', () => {
+  expect(agent).toContain('## 交互式确认')
+  expect(agent).toContain('AskUserQuestion')
+  expect(agent).toContain('不替代宿主对计费或上传工具的审批')
+  expect(agent).toContain('回退为同一组文字选项')
+  for (const text of [
+    agent,
+    skill('image-creation'),
+    skill('article-illustration'),
+    skill('video-creation'),
+  ]) {
+    expect(text).toContain('交互式')
+    expect(text).toContain('工具不可用')
+  }
+  expect(skill('image-creation')).toContain('宿主实际提供结构化提问工具时')
+  expect(skill('image-creation')).toContain('工具不可用时再在回复中展示')
+  expect(skill('article-illustration')).toContain(
+    '优先通过一次交互式提问完成一次性确认整体配图方案',
+  )
+  expect(skill('video-creation')).toContain('优先集中到一次交互式提问')
+})
 test('WorkBuddy 图文交付使用 present_files 交付工作区 HTML 或图片', () => {
   const text = skill('article-illustration')
   for (const term of [
@@ -425,6 +446,8 @@ test('图片设计师专属规格确认覆盖创作参数、批量及授权边�
     expect(spec).toContain(field)
   for (const rule of [
     '关键规格缺失，必须先以用户可见的消息集中询问并等待回复',
+    '优先用一次交互式提问收集缺失规格',
+    '工具不可用、调用失败或被关闭时',
     '2–4 个可执行候选',
     '2–4 个针对内容的候选',
     '已给比例、宽高或要求沿用底图时不重复询问',
@@ -449,6 +472,7 @@ test('图片设计师专属规格确认覆盖创作参数、批量及授权边�
     '再独立确认 2K 高清',
   ])
     expect(spec).toContain(rule)
+  expect(spec).not.toContain('不假设宿主提供交互表单')
   expect(allPrompts.copywriterPrompt).not.toContain(
     '## 生图规格确认（图片设计师专用',
   )

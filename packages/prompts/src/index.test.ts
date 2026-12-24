@@ -6,6 +6,7 @@ import {
   articleIllustrationPrompt,
   articleWritingPrompt,
   imageDesignerPrompt,
+  videoCreationPrompt,
 } from './index.js'
 test('公共提示词', () => expect(commonPrompt).toContain('确认创作目标'))
 
@@ -320,4 +321,52 @@ test('按平台与实际意图交付，保持专家能力边界', () => {
     '有明确大小上限时必须实测满足才能称达标',
   )
   expect(imageDesignerPrompt).not.toMatch(/当前默认方向为 Seedream/i)
+})
+
+const interactiveChoiceRules = [
+  '交互式选择（宿主提供提问工具时优先）',
+  '`AskUserQuestion`',
+  '`ask_user_question`',
+  '不要只在聊天回复里列编号选项',
+  '一次调用集中询问',
+  '2–4 个互斥选项',
+  '工具不可用、调用失败或被关闭时，回退为同一组文字选项',
+  '不替代宿主对付费或上传工具的审批',
+]
+
+test('宿主提供交互式提问工具时优先选择并保留文字回退', () => {
+  for (const prompt of [
+    copywriterPrompt,
+    imageDesignerPrompt,
+    imageCreationPrompt,
+    articleIllustrationPrompt,
+  ]) {
+    for (const rule of interactiveChoiceRules) expect(prompt).toContain(rule)
+  }
+  for (const rule of [
+    '宿主实际提供结构化提问工具时优先用交互式选择',
+    '工具不可用时再文字列出',
+    '交互选择不替代宿主付费审批',
+  ])
+    expect(videoCreationPrompt).toContain(rule)
+  expect(articleWritingPrompt).not.toContain('`AskUserQuestion`')
+  expect(imageDesignerPrompt).not.toContain('不假设宿主提供交互表单')
+  expect(copywriterPrompt).not.toContain('你可以回复比例和风格选项')
+  expect(copywriterPrompt).not.toContain(
+    '在同一次回复提供与当前用途匹配的少量可选项',
+  )
+})
+
+test('文章配图整体确认优先交互式选择并保留独立高清确认', () => {
+  for (const prompt of [copywriterPrompt, articleIllustrationPrompt]) {
+    expect(prompt).toContain(
+      '优先通过一次交互式提问完成一次性确认整体配图方案及预览数量和可能费用',
+    )
+    expect(prompt).toContain(
+      '优先通过交互式选择询问文章整体排版、构图及对应配图是否满意',
+    )
+    expect(prompt).toContain(
+      '再单独询问是否生成全部或指定图片的 2K 高清及可能费用（优先交互式选择',
+    )
+  }
 })

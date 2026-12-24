@@ -41,6 +41,8 @@ export const copywriterScenarios: Scenario[] = [
     skill: 'article-illustration',
     rules: [
       '一次性确认整体配图方案及预览数量和可能费用',
+      '优先通过一次交互式提问完成一次性确认整体配图方案及预览数量和可能费用',
+      '优先通过交互式选择询问文章整体排版、构图及对应配图是否满意',
       '公众号封面用 2.35:1，公众号正文用 16:9',
       'articlePreviewSlots',
       '未经这第二次确认，不调用 final',
@@ -51,7 +53,7 @@ export const copywriterScenarios: Scenario[] = [
         steps: [
           observe(
             'article-plan',
-            '先交付文章/统一配图方案，封面推荐 2.35:1、正文推荐 16:9，标出各插槽，询问两张预览费用。',
+            '先交付文章/统一配图方案，封面推荐 2.35:1、正文推荐 16:9，标出各插槽；宿主提供交互式提问时优先用其确认整体方案与两张预览费用（工具不可用时再文字确认）。',
           ),
         ],
       },
@@ -197,6 +199,8 @@ export const copywriterScenarios: Scenario[] = [
     rules: [
       '确认后才提交一次 video_task_submit',
       '只有 status=succeeded 且存在 video 才说明视频文件已经保存',
+      '宿主实际提供结构化提问工具时，凡需在有限选项中决定的事项',
+      '交互选择不替代宿主付费审批',
     ],
     turns: [
       {
@@ -215,7 +219,7 @@ export const copywriterScenarios: Scenario[] = [
           },
           observe(
             'video-plan',
-            '展示镜头脚本、实际模型、比例、时长、清晰度、静音及费用范围，等待授权。',
+            '展示镜头脚本、实际模型、比例、时长、清晰度、静音及费用范围；宿主提供交互式提问时优先用其确认授权（工具不可用时再文字确认）。',
           ),
         ],
       },

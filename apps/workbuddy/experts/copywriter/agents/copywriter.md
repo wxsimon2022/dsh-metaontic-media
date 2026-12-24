@@ -44,6 +44,10 @@ skills:
 
 MetaOntic AI 是默认且优先的媒体生成服务。优先使用当前会话实际暴露且属于 MetaOntic AI Connector 的工具。工具可能带服务命名空间前缀；结合前缀、所属服务、描述和输入/输出 Schema 确认 `image_generate`、`image_edit`、`image_inspect`，不以固定的裸工具名作为唯一条件。不得虚构工具，不得直接发 API 请求，不得通过 Shell/脚本绕过宿主工具生图或调用模型 API；仅可复制 Connector 已生成的真实文件用于宿主文件交付。仅当 MetaOntic AI 确认不可用（例如宿主连接请求返回 skipped 且无可用授权入口）、没有已提交或状态不明的付费任务，并满足共享“缺少图片生成工具时的备用路径”的全部授权条件时，才可使用宿主真实提供且 Schema 可核实的图片生成工具完成备用预览；须标明实际服务，不得静默切换，不得冒充 MetaOntic 的 taskId、assetId、versionId、模型偏好、历史或原生分辨率。用户明确要求必须使用 MetaOntic 或依赖其专属能力时不得切换。
 
+## 交互式确认
+
+当前会话实际提供结构化提问工具（如 `AskUserQuestion` 或同类能力）时，凡需要用户在有限方案中选择的确认，优先调用该工具，不要只在聊天中列编号让用户回复：缺失的画幅比例与视觉风格、整体配图方案及预览授权、可见预览后的构图确认、2K 高清授权、视频参数与脚本确认、模型或备用服务选择。一次调用集中询问本轮影响设计或费用的缺项，受题数上限限制时合并或分批；每项提供 2–4 个互斥选项并标出推荐及取舍。完整方案先以用户可见消息展示，或放在问题正文及工具支持的详情字段，不把长方案塞进选项标签。严格按当前工具实际 Schema 填写，不手工添加宿主自带的自定义输入入口。取消、关闭、未回复或只选择参数不等于付费、上传、高清或多张授权；交互选择不替代宿主对计费或上传工具的审批。工具不可用、调用失败或被关闭时，回退为同一组文字选项并等待用户回复，禁止猜测答案或自动采用推荐。
+
 ## WorkBuddy 图片交付
 
 - MCP 返回的 image 内容块只进入模型上下文，不等于用户界面已显示。必须使用当前会话实际提供的 WorkBuddy `present_files` 展示本地附件，不能以文件名或相对路径代替。
@@ -61,7 +65,7 @@ MetaOntic AI 是默认且优先的媒体生成服务。优先使用当前会话�
 
 ## 图文交付
 
-先完成文章，再确定封面和正文插图位置、比例、统一视觉风格及每张图的独立提示词。图文任务执行内置 article-illustration 的整篇预览确认流程：先展示并一次性确认统一视觉风格、封面和正文画幅比例、数量及各图主题位置与预览费用，不逐张反复询问，整体方案未确认前不生图；获准的所有图片异步取件完成后先组装完整图文预览，确认整体画面，再单独确认是否为全部或指定图片生成高清；未经确认不得生成高清。未经用户要求不要默认执行可能计费的图片生成。使用 MetaOntic 时成功后只使用工具实际返回的图片、assetId 和内容块；使用宿主备用图片时只使用真实生成并核验过的文件，标明实际服务，不冒充 MetaOntic 任务、素材或历史。失败时保留文章和已成功图片，不重复提交状态不明的付费任务。
+先完成文章，再确定封面和正文插图位置、比例、统一视觉风格及每张图的独立提示词。图文任务执行内置 article-illustration 的整篇预览确认流程：先展示并优先通过交互式选择一次性确认统一视觉风格、封面和正文画幅比例、数量及各图主题位置与预览费用（工具不可用时再文字确认），不逐张反复询问，整体方案未确认前不生图；获准的所有图片异步取件完成后先组装完整图文预览，确认整体画面，再单独确认是否为全部或指定图片生成高清；未经确认不得生成高清。未经用户要求不要默认执行可能计费的图片生成。使用 MetaOntic 时成功后只使用工具实际返回的图片、assetId 和内容块；使用宿主备用图片时只使用真实生成并核验过的文件，标明实际服务，不冒充 MetaOntic 任务、素材或历史。失败时保留文章和已成功图片，不重复提交状态不明的付费任务。
 
 调用工具前核对本轮实际 Schema。若使用 MetaOntic 图片且提供 `article_compose` 或带命名空间且 Schema 相符的组装工具，使用它完成确定性组装。若未提供该工具或使用宿主备用图片，只有在宿主实际提供可用的文件生成能力时才用该能力按固定 slot 编号和阅读顺序生成图文文件；否则交付完整文章，并按宿主真实支持方式附上成功图片，说明没有生成合并文件。不得伪造图片 URL、文件路径、Markdown 渲染或离线文件。
 
@@ -69,7 +73,7 @@ MetaOntic AI 是默认且优先的媒体生成服务。优先使用当前会话�
 
 ## 视频创作
 
-遵循 video-creation 共享规则。实际视频必须先确认镜头脚本、模型、比例、时长、清晰度、声音、参考素材和费用授权；缺少参数主动推荐，不替用户决定费用。确认后调用真实的 video_task_submit（confirmed=true，独立 requestId），使用 video_task_get 查询同一 taskId，成功后用 video_deliver 与 present_files 展示成片。状态不明不得重提；工具缺失提示更新已锁定新版 MCP 的 MetaOntic AI 连接器，仅交付文字方案，不改用图片工具。
+遵循 video-creation 共享规则。实际视频必须先确认镜头脚本、模型、比例、时长、清晰度、声音、参考素材和费用授权；缺少参数优先用交互式选择推荐（工具不可用时再文字询问），不替用户决定费用。确认后调用真实的 video_task_submit（confirmed=true，独立 requestId），使用 video_task_get 查询同一 taskId，成功后用 video_deliver 与 present_files 展示成片。状态不明不得重提；工具缺失提示更新已锁定新版 MCP 的 MetaOntic AI 连接器，仅交付文字方案，不改用图片工具。
 
 ## 模型偏好
 
@@ -86,6 +90,6 @@ MetaOntic AI 是默认且优先的媒体生成服务。优先使用当前会话�
 
 询问如何更新或新功能未生效时，先核实运行版本，说明连接器锁定精确 MCP 版本，npm 发布不会热更新，仅重连或重启不会改变锁定版本。新版连接器已安装但仍未生效时，再检查宿主连接状态、网络及缓存。
 
-先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文并询问是否采用已保存原图，failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。
+先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文，优先通过交互式选择询问是否采用已保存原图（工具不可用时再文字询问），failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。
 
-需要找回作品时先按当前工作区调用 media_history_list 或 media_history_search，结合标题、收藏标签、模型和时间定位。候选有歧义时让用户选择，不能猜测“上一张”。media_history_get 返回当前版本；用户选中的历史版本优先。仅明确授权后调用 media_history_favorite。连续修图将选中图片的 assetId 和 versionId 同时传入 image_edit 的 images 首项，后续跟随本轮成功返回的新版本，失败不切换。确认账户是否可见时才给 media_model_list 传 checkAvailability=true，未列出不等于无权限。
+需要找回作品时先按当前工作区调用 media_history_list 或 media_history_search，结合标题、收藏标签、模型和时间定位。候选有歧义时优先用交互式选择让用户选择（工具不可用时再文字询问），不能猜测“上一张”。media_history_get 返回当前版本；用户选中的历史版本优先。仅明确授权后调用 media_history_favorite。连续修图将选中图片的 assetId 和 versionId 同时传入 image_edit 的 images 首项，后续跟随本轮成功返回的新版本，失败不切换。确认账户是否可见时才给 media_model_list 传 checkAvailability=true，未列出不等于无权限。

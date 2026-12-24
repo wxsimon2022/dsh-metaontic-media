@@ -19,3 +19,7 @@
 ## 付费图片工具审批
 
 插件在宿主 `tools/pre-execute` 事件中检查图片工具调用，在宿主放行后对可能计费的操作返回 `ask`，由 `ctx.approval` 经 `dsh-client-ui-approval` 显示确认弹窗。覆盖 `image_generate`、默认 `image_edit`，以及 `image_task_submit` 的 `preview` 和 `final` 两阶段；本地 `image_edit` 的 `resize`、`compress` 与只读、排版、历史、交付工具不弹窗。用户拒绝后工具不会执行；会话审批策略为 `never` 时宿主按策略拒绝付费调用。公共操作判定位于 `packages/tools`，宿主文案和事件接入位于 `apps/dsh/src/adapters/approval.ts`。本地单测已验证分类与监听，真实 DSH 客户端弹窗待实测。
+
+## 交互式选择
+
+DSH 默认预设提供宿主工具 `ask_user_question`。公共提示词在需要用户在有限方案中选择时优先调用该工具，集中询问缺失比例/风格、方案与预览授权、构图确认、2K 高清授权、视频参数和模型选择等事项，并按真实 Schema 填写问题与选项；工具不可用、失败或被关闭时回退为文字选项。交互选择不替代上述 `ctx.approval` 付费审批，提示词也不通过平台名称分支；实际 DSH 客户端是否展示选择卡仍需单独验收。

@@ -347,6 +347,28 @@ test('实装归档保留专业设计方案确认及预览授权，不静默默�
   ).not.toContain('## 专业视觉设计工作流')
 })
 
+test('实装归档优先使用宿主交互式选择并保留文字回退', () => {
+  for (const name of ['image-creation', 'article-illustration']) {
+    const skill = run('unzip', '-p', zip, 'skills/' + name + '/SKILL.md')
+    for (const rule of [
+      '交互式选择（宿主提供提问工具时优先）',
+      '`AskUserQuestion`',
+      '`ask_user_question`',
+      '工具不可用、调用失败或被关闭时，回退为同一组文字选项',
+      '不替代宿主对付费或上传工具的审批',
+    ])
+      expect(skill).toContain(rule)
+  }
+  const videoSkill = run('unzip', '-p', zip, 'skills/video-creation/SKILL.md')
+  expect(videoSkill).toContain('宿主实际提供结构化提问工具时')
+  expect(videoSkill).toContain('回退为文字选项并等待回复')
+  expect(videoSkill).toContain('交互选择不替代宿主付费审批')
+  const agent = run('unzip', '-p', zip, 'agents/copywriter.md')
+  expect(agent).toContain('## 交互式确认')
+  expect(agent).toContain('AskUserQuestion')
+  expect(agent).toContain('工具不可用、调用失败或被关闭时')
+})
+
 test('自媒体专家归档新增短视频技能、保留图文技能及视频授权和交付流程', () => {
   const skill = run('unzip', '-p', zip, 'skills/video-creation/SKILL.md')
   const rule = readFileSync('packages/prompts/video/creation.md', 'utf8').trim()

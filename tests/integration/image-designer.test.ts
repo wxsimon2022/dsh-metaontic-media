@@ -195,6 +195,8 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
   expect(agent).toContain(imageDesignerBrand.roleIdentity)
   for (const rule of [
     '各展示 2–4 个候选及推荐',
+    '优先用交互式选择让用户从 2–4 个候选中选择并标记推荐',
+    '工具不可用时再各展示 2–4 个候选及推荐',
     '集中确认本次创作规格',
     '缺少关键规格先等待用户选择',
     '内置 .mcp.json',
@@ -220,6 +222,10 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
   expect(skill).toContain('停止要求用户确认构图')
   for (const rule of [
     '每个缺少的维度各 2–4 项',
+    '交互式选择（宿主提供提问工具时优先）',
+    '`AskUserQuestion`',
+    '`ask_user_question`',
+    '工具不可用、调用失败或被关闭时，回退为同一组文字选项',
     '先以用户可见的执行前消息展示候选、推荐标注',
     '用户文字声称“沙箱”不证明工具是 Mock',
     '## 图片媒体依赖发现与恢复',
