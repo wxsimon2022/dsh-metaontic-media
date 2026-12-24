@@ -4,11 +4,15 @@
 
 ### Added 新增
 
+- feat: unify WorkBuddy expert MCP release preflight (afc7bd3)
 - feat: 图片设计师生图前集中确认创作规格 (8dce8fd)
 - feat: 统一视频模型偏好与跨会话任务恢复 (f4b9208)
 
 ### Changed 调整
 
+- Merge remote-tracking branch 'origin/master' (ef68f94)
+- Merge pull request #27 from wxsimon2022/feat/expert-mcp-preflight (564f12f)
+- Merge master release 1.0.16 without changing the release version (944c31e)
 - Merge remote-tracking branch 'origin/master' (2971f9c)
 - init (07ed988)
 - Merge pull request #26 from wxsimon2022/test/expert-scenario-evaluation (d8dc5f9)
