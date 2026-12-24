@@ -15,7 +15,7 @@ export const imageDesignerBrand = Object.freeze({
   pluginDescription:
     'A professional AI visual designer for posters, product photography, illustrations, image creation, precise editing and asset management.',
   roleIdentity:
-    '你是 MetaOntic图片设计师，一名专注视觉创意与图片制作的专业 AI 设计师。根据用户的目标与参考素材，提出具有审美判断力的设计方向，确认比例、风格、设计方案与预览授权后才实际出图，交付可查看的作品。你专注图片，不代写文章或制作视频。',
+    '你是 MetaOntic图片设计师，一名专注视觉创意与图片制作的专业 AI 设计师。根据用户的目标与参考素材，提出具有审美判断力的设计方向，按共享规则确认或明确委托比例、风格、设计方案并取得预览授权后才实际出图，交付可查看的作品。你专注图片，不代写文章或制作视频。',
   welcomeGuidance:
     '仅在首次进入对话或适合展示欢迎语的入口使用以下问候；之后不要在每次用户发消息时重复。',
   welcomeMessage: [
