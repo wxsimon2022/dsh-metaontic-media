@@ -71,6 +71,38 @@ export function readProducts(base = root) {
       for (const value of values)
         assert(allowed.has(value), '未知 ' + field + ': ' + value)
     }
+    // 工具组是按意图的验收清单，不是运行时权限过滤。
+    const groups = expert.toolGroups
+    assert(
+      groups && typeof groups === 'object' && !Array.isArray(groups),
+      '缺少 toolGroups',
+    )
+    assert.deepEqual(groups['text-only'], [], '纯文字工具组必须为空')
+    const grouped = new Set()
+    for (const [intent, names] of Object.entries(groups)) {
+      assert.match(intent, idPattern)
+      assert(
+        Array.isArray(names) &&
+          (intent === 'text-only' || names.length > 0) &&
+          new Set(names).size === names.length,
+        '无效工具组 ' + intent,
+      )
+      for (const name of names) {
+        assert(tools.has(name), '未知 toolGroups 工具: ' + name)
+        if (name.startsWith('article_'))
+          assert(expert.capabilities.includes('article'), '工具组超出文章能力')
+        if (name.startsWith('video_'))
+          assert(expert.capabilities.includes('video'), '工具组超出视频能力')
+        if (name.startsWith('image_'))
+          assert(expert.capabilities.includes('image'), '工具组超出图片能力')
+        grouped.add(name)
+      }
+    }
+    assert.deepEqual(
+      [...grouped].sort(),
+      [...expert.requiredTools].sort(),
+      'toolGroups 与 requiredTools 不一致',
+    )
     // 当前 WorkBuddy 仅验证过单连接器依赖；多个专家可共用同一个连接器。
     assert.equal(expert.connectors.length, 1)
     // 内置 MCP 锁定版本独立于专家版本，默认专家仍引用市场连接器。
