@@ -1,5 +1,43 @@
 # 更新日志
 
+## v1.0.15
+
+### Added 新增
+
+- feat: 完善 MetaOntic AI 连接器视频能力展示与验收 (5193a1d)
+- feat: integrate Seedance single-clip video tasks into media assistant (26ffd5c)
+- feat(experts): add MetaOntic image designer to DSH and WorkBuddy (393a25e)
+
+### Changed 调整
+
+- Merge branch 'master' of github.com:wxsimon2022/dsh-metaontic-media (01de3a7)
+- Merge pull request #21 from wxsimon2022/feat/connector-video-capabilities (c174eb5)
+- Merge remote-tracking branch 'origin/master' (c4e4cfa)
+- Merge pull request #20 from wxsimon2022/fix/image-designer-review-compliance (4380d9d)
+- Merge pull request #19 from wxsimon2022/feat/seedance-video-integration (b2dc499)
+- chore(release): v1.0.14 (3dfcf87)
+- Merge pull request #18 from wxsimon2022/feat/image-designer-expert (59dc3df)
+- init (daf432f)
+- Merge pull request #17 from wxsimon2022/refactor/multi-expert-connector (aa77df4)
+- refactor: 支持多专家和多连接器独立构建及发版 (4239475)
+- Merge pull request #16 from wxsimon2022/perf/release-pipeline (3c16d56)
+- perf(release): streamline target builds, verification and CI (41857eb)
+- init (17e0086)
+- init (f79f1b4)
+- init (86f64bf)
+
+### Fixed 修复
+
+- fix: limit invitation-link remediation to expert conversations (7230dc4)
+- fix: clarify image designer authorization and connector recovery for expert review (add0c73)
+- fix(release): isolate combined target dry-run tests (8a792fa)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.14
 
 ### Added 新增

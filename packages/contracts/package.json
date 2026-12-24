@@ -2,7 +2,7 @@
   "name": "@metaontic/media-contracts",
   "private": true,
   "type": "module",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
