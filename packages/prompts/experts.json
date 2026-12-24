@@ -6,7 +6,7 @@
     "prompt": "copywriterPrompt",
     "categoryId": "06-ContentCreative",
     "connectors": ["metaontic-ai"],
-    "capabilities": ["article", "image"],
+    "capabilities": ["article", "image", "video"],
     "requiredTools": [
       "media_health_check",
       "media_model_list",
@@ -14,7 +14,10 @@
       "image_task_get",
       "image_edit",
       "media_deliver",
-      "article_compose"
+      "article_compose",
+      "video_task_submit",
+      "video_task_get",
+      "video_deliver"
     ],
     "skills": [
       {
@@ -28,6 +31,10 @@
       {
         "name": "article-illustration",
         "prompt": "articleIllustrationPrompt"
+      },
+      {
+        "name": "video-creation",
+        "prompt": "videoCreationPrompt"
       }
     ]
   },

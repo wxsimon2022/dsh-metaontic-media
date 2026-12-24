@@ -4,6 +4,8 @@ import { createRequire } from 'node:module'
 import { readFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { randomUUID } from 'node:crypto'
+import { mockVideo } from '../fixtures/mock-video.mjs'
 const require = createRequire(
   new URL('../../apps/mcp/package.json', import.meta.url),
 )
@@ -21,6 +23,34 @@ const key = process.env.METAONTIC_API_KEY
 assert(root && key && process.env.HOME === root)
 const env = { HOME: root, USERPROFILE: root, METAONTIC_API_KEY: key }
 const png = readFileSync('tests/fixtures/sample-image.png')
+const videoArgs = () => ({
+  requestId: randomUUID(),
+  confirmed: true,
+  model: 'doubao-seedance-2-0-mini-260615',
+  prompt: '宣传短视频',
+  aspectRatio: '9:16',
+  resolution: '480p',
+  duration: 5,
+  generateAudio: false,
+})
+async function checkVideo(execute) {
+  const args = videoArgs()
+  const started = await execute('video_task_submit', args)
+  assert.equal(started.taskId, args.requestId)
+  assert.equal(started.status, 'running')
+  const task = { taskId: args.requestId }
+  const finished = await execute('video_task_get', task)
+  assert.equal(finished.status, 'succeeded')
+  assert.equal(finished.video.size, mockVideo.length)
+  const deliver = await execute('video_deliver', task)
+  assert.equal(deliver.delivery.mode, 'default_storage')
+  assert.deepEqual(
+    readFileSync(join(root, '.metaontic-media', deliver.delivery.relativeFile)),
+    mockVideo,
+  )
+  assert(!JSON.stringify(deliver).includes(root))
+  assert(!JSON.stringify(deliver).includes(key))
+}
 function check(result) {
   assert.equal(result.success, true, JSON.stringify(result))
   const image = result.data.images[0]
@@ -180,6 +210,15 @@ async function executeApproved(input) {
   assert.equal((await approval(withAgent(name, input), allow)).kind, 'ask')
   return tools.get(name).execute(input)
 }
+await checkVideo(async (name, args) => {
+  const tool = tools.get(name)
+  assert(tool)
+  if (name === 'video_task_submit')
+    assert.equal((await approval(withAgent(name, args), allow)).kind, 'ask')
+  const result = await tool.execute(args)
+  assert.equal(result.success, true, JSON.stringify(result))
+  return result.data
+})
 const corrected = await executeApproved(correctionArgs)
 assert.equal(
   tools.get(name).output.render(correctionArgs, corrected)[1].attachment
@@ -327,6 +366,20 @@ try {
     (item) => item.name === name,
   )
   assert.deepEqual(tool.inputSchema, tools.get(name).parameters)
+  for (const name of ['video_task_submit', 'video_task_get', 'video_deliver'])
+    assert.deepEqual(
+      (await client.listTools()).tools.find((t) => t.name === name).inputSchema,
+      tools.get(name).parameters,
+    )
+  await checkVideo(async (name, args) => {
+    const reply = await client.callTool({ name, arguments: args })
+    assert.equal(
+      reply.structuredContent.success,
+      true,
+      JSON.stringify(reply.structuredContent),
+    )
+    return reply.structuredContent.data
+  })
   const correction = await client.callTool({ name, arguments: correctionArgs })
   assert.equal(correction.isError, false)
   assert.deepEqual(

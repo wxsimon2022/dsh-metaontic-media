@@ -61,7 +61,18 @@ export const defaultModels = {
   video: mediaModels.model[0],
   text: mediaModels.textModel[0],
 } as const
-export const enabledOperations = { videoGeneration: false } as const
+// Seedance 2.0 旧插件中已适配的单段请求规格；不等同于当前账户实测。
+export const videoProfile = {
+  models: mediaModels.model,
+  ratios: ['16:9', '9:16', '4:3', '3:4', '1:1'],
+  resolutions: ['480p', '720p'],
+  minDuration: 4,
+  maxDuration: 15,
+  prompt: 12000,
+  referenceBytes: 12 * 1024 * 1024,
+  outputBytes: 48 * 1024 * 1024,
+} as const
+export const enabledOperations = { videoGeneration: true } as const
 export const imageLimits = {
   outputEdge: 4096,
   prompt: 12000,

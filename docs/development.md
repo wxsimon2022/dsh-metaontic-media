@@ -59,15 +59,15 @@ Python HTTP MCP 的 pytest 与 Ruff 结果和 TypeScript 的 `pnpm verify` 结�
 
 ## 扩展媒体领域
 
-- 当前只开发 P0 图文功能。后续视频按需增加 contracts 类型、Core 服务、SDK 客户端、公共工具和提示词。沿用公共鉴权和适配器，工具输入只暴露已验证的能力。按媒体类型分别配置输入输出类型、比例、分辨率、参考预算与异步支持。
+- 当前维护 P0 图文功能及 P1 最小单段视频能力。视频按需增加 contracts 类型、Core 服务、SDK 客户端、公共工具和提示词。沿用公共鉴权和适配器，工具输入只暴露已验证的能力。按媒体类型分别配置输入输出类型、比例、分辨率、参考预算与异步支持。
 - 视频计划由 VideoGenerateTool 根据有效输入选择文生或参考生成，VideoService 校验用途与组合，VideoClient 映射渠道协议，VideoQueryTool 读取任务。firstFrame、lastFrame、images、videos、audioReferences 复用 MediaReference，校验素材类型、权限和顺序。duration、generateAudio 仅属视频，hasAudio 表示视频真实声音轨道状态。480p、720p、1080p 是候选档位，需核实渠道时长范围、首尾帧、视频及音频参考和原生音频能力。
-- video_generate、video_query、video_cancel、video_download 均为预留名称。实现并验证后才注册，同步补充领域提示词、协议快照、双端注册和归档测试。禁止把未来字段加到图片 Schema。
+- 当前注册 video_task_submit、video_task_get、video_deliver；取消、续拍、拼接、多参考仍为后续范围。实现并验证后才注册，同步补充领域提示词、协议快照、双端注册和归档测试。禁止把未来字段加到图片 Schema。
 
 ## 工具与渠道变更验收
 
 - 在 contracts 定义数据，在 core 通过接口注入客户端，在 tools 定义唯一 Zod 输入和公开描述。加入 registry/public-tools 后用 describeTools 检查转换，比较 [十二项契约基线](mcp/tool-contract.json) 中的名称、说明、必填项、默认值、返回字段及错误码。严禁直接刷新快照掩盖不兼容。DSH 与 MCP 只处理传输和展示。
 - 模型以 shared/src/constants/models.ts 为准。区分适配器限制、渠道证据和账户实测。新增型号先核实接口，再补参数映射、拒绝不支持参数、Mock 报文和输出文件回读测试。基础地址由 shared 提供。连接测试和请求走同一个凭证选择器，不得在初始化时保存明文。
 - 设置迁移按 schemaVersion 逐字段校验，存储单元版本单独管理。新增字段须补缺省值、旧数据、非法值、未来版本保护测试。产品发布版本、设置版本、工具契约版本、图片版本和文章版本分别演进。
-- Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、三个内置技能和 latest 启动参数。发布仍由原 release 命令独立控制。
+- Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、四个内置技能和 latest 启动参数。发布仍由原 release 命令独立控制。
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。

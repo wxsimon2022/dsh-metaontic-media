@@ -63,7 +63,7 @@ pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
 每个 releases/{version}/ 目录按本次发版目标包含以下对应内容。
 
 - 目标包含 MCP/DSH 时，npm/ 保存验收通过的对应 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
-- 目标包含 WorkBuddy 模块时，workbuddy/connector/ 或 workbuddy/expert/ 保存对应 ZIP。其中 Connector 仅为本地候选，锁定当前本地 MCP 版本并保留密钥变量，不能直接提审。Expert 内有三个 Skill，依赖 metaontic-ai。
+- 目标包含 WorkBuddy 模块时，workbuddy/connector/ 或 workbuddy/expert/ 保存对应 ZIP。其中 Connector 仅为本地候选，锁定当前本地 MCP 版本并保留密钥变量，不能直接提审。默认 Expert 内有四个 Skill，依赖 metaontic-ai。新增视频工具须先发布 MCP 再按其已发布精确版本重新打包、审核 Connector；然后发布 DSH 和自媒体 Expert。图片设计师 Expert 无需更新。
 - manifest.json 记录产品及依赖版本、构建时间、Node、pnpm、Git、文件大小及摘要。准备时记录来源提交，提交成功时绑定正式提交。gitTag 是预期标签，是否已创建以 release-status.json 和 Git 为准。release-manifest.json 为旧工具保留。
 - checksums.sha256 可在版本目录用 shasum -a 256 -c checksums.sha256 复核。CHANGELOG.md 从最近已合并版本标签之后的 Git 标题生成，没有标签时读取全部提交，按六类输出。正式准备前应先核对提交标题，封存后不要手改日志。
 - release-status.json 记录 pending、running、success、failed、skipped。每次更新使用同目录暂存与重命名。发布锁 releases/.publish-lock 保存主机、PID 和令牌。异常中断后先执行 pnpm release:status 和 pnpm release:resume --dry-run。确认后运行 pnpm release:resume，只接管本机已退出进程的锁。旧版遗留 .release-in-progress.json 时停止，须先人工核对历史归档与远程状态。

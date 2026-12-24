@@ -5,7 +5,11 @@ import * as fs from 'node:fs/promises'
 import { credentialsFrom } from '@metaontic/media-shared'
 import { commonPrompt } from '@metaontic/media-prompts'
 import { toolAdapter } from '../adapters/tools.js'
-import { createImageClient, testConnection } from '@metaontic/media-sdk'
+import {
+  createImageClient,
+  createVideoClient,
+  testConnection,
+} from '@metaontic/media-sdk'
 import { createMediaApp } from '@metaontic/media-tools'
 import { version } from '../../../../package.json'
 import { configAdapter } from '../adapters/config-adapter.js'
@@ -25,6 +29,7 @@ export async function createWorkBuddyApp(options: WorkBuddyOptions = {}) {
   const app = await createMediaApp({
     preferences: options.preferences ?? filePreferences(homedir(), join, fs),
     credentials,
+    videoClient: createVideoClient(async () => ({ config, credentials })),
     imageClient: createImageClient(async () => ({ config, credentials })),
     client: { testConnection },
     platform: {

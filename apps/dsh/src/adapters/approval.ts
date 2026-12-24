@@ -77,7 +77,17 @@ export function createToolApprovalListener(): ToolApprovalListener {
     // 无 Agent 的编程调用无法路由到用户确认，保持原决策。
     const decision = await next()
     if (decision.kind !== 'allow' || !exec.agent) return decision
-    const approval = imageApproval(exec.name, exec.arguments)
+    const approval =
+      exec.name === 'video_task_submit'
+        ? {
+            reason:
+              'video_task_submit may incur model charges; user confirmation required',
+            displayReason: {
+              en: 'Submit the approved video task? This may incur model charges and upload the reference image.',
+              zh: '提交已确认的视频任务可能产生模型费用并上传参考图，是否允许？',
+            },
+          }
+        : imageApproval(exec.name, exec.arguments)
     if (!approval) return decision
     return { kind: 'ask', ...approval }
   }

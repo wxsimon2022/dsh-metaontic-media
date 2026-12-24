@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "tools": [
     {
       "name": "media_health_check",
@@ -1253,6 +1253,150 @@
         "required": ["kind", "assetId", "versionId"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "video_task_submit",
+      "description": "异步提交单段 Seedance 文生视频或首帧图生视频。明确确认脚本、模型、比例、时长、清晰度、声音和费用后才提交；有首帧时确认上传授权。返回本地 taskId；禁止自动重复计费。只写脚本或提示词时不使用。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "description": "本次授权的幂等 UUID；响应丢失只查询或复用相同 ID 和参数，不能自动换 ID。",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "confirmed": {
+            "description": "仅用户已确认视频方案、参考图上传和可能产生的费用时传 true。",
+            "type": "boolean",
+            "const": true
+          },
+          "model": {
+            "description": "本次 Seedance 2.0 模型；推荐 Mini，用户确认 Fast 后可选择 Fast。",
+            "type": "string",
+            "enum": [
+              "doubao-seedance-2-0-mini-260615",
+              "doubao-seedance-2-0-fast-260128"
+            ]
+          },
+          "prompt": {
+            "description": "已确认的镜头、动作、场景、视觉风格与时序；有声音时明确对白和环境声。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "aspectRatio": {
+            "type": "string",
+            "enum": ["16:9", "9:16", "4:3", "3:4", "1:1"]
+          },
+          "resolution": {
+            "type": "string",
+            "enum": ["480p", "720p"]
+          },
+          "duration": {
+            "description": "单段秒数。",
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 15
+          },
+          "generateAudio": {
+            "description": "是否请求视频原生声音，仅在明确确认时开启；不是独立音频创作。",
+            "type": "boolean"
+          },
+          "firstFrame": {
+            "description": "可选已授权首帧：指定图片素材和版本、允许导入的本地图片或公网 HTTPS 图片直链。不得猜测或擅自选择。",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "assetId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "versionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  }
+                },
+                "required": ["assetId", "versionId"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "localPath": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "required": ["localPath"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 4096,
+                    "pattern": "^https:\\/\\/"
+                  }
+                },
+                "required": ["url"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "confirmed",
+          "model",
+          "prompt",
+          "aspectRatio",
+          "resolution",
+          "duration",
+          "generateAudio"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "video_task_get",
+      "description": "免费查询同一视频任务一次；按 retryAfterMs 查询原 taskId。unknown、retryable=false 时停止自动查询并核对；不得再次提交。succeeded 且 video 存在才代表有效 MP4 已保存，不代表已展示。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": ["taskId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "video_deliver",
+      "description": "免费准备已成功保存的视频 MP4 文件，按 taskId 取回，不发起模型请求或重新生成。仅真实文件准备后由宿主展示；unavailable 表示当前宿主不能交付。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": ["taskId"],
+        "additionalProperties": false
+      }
     }
   ],
   "requiredResults": {
@@ -1278,7 +1422,10 @@
     "media_history_favorite": "assetId versionId type title favorite",
     "image_task_submit": "taskId stage status",
     "image_task_get": "taskId stage status",
-    "media_deliver": "assetId versionId kind delivery"
+    "media_deliver": "assetId versionId kind delivery",
+    "video_task_submit": "taskId status phase",
+    "video_task_get": "taskId status phase",
+    "video_deliver": "taskId video delivery"
   },
   "errorCodes": [
     "MODEL_UNKNOWN",
@@ -1300,6 +1447,12 @@
     "IMAGE_UNKNOWN",
     "IMAGE_INVALID",
     "IMAGE_SAVE_FAILED",
+    "VIDEO_UNSUPPORTED",
+    "VIDEO_AUTH",
+    "VIDEO_QUERY_FAILED",
+    "VIDEO_UNKNOWN",
+    "VIDEO_INVALID",
+    "VIDEO_SAVE_FAILED",
     "INVALID_CONFIG",
     "RUNTIME_NOT_READY",
     "RUNTIME_DISPOSED",

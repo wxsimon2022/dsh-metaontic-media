@@ -1,5 +1,6 @@
 import { constants } from 'node:fs'
 import {
+  localVideoDelivery,
   boundedReader,
   exclusiveFileWriter,
   checkedFileOpen,
@@ -70,6 +71,11 @@ export function storageAdapter(
     if (!(await createFile(path, data))) throw Error('image already exists')
   }
   return {
+    stageVideoDelivery: localVideoDelivery(
+      (path, data) => createFile(safePath(path), data),
+      boundedReader(checkedOpen, safePath),
+      root === resolve(join(homedir(), '.metaontic-media')),
+    ),
     writeOnce: (path, data) => createFile(safePath(path), data),
     readPreview: boundedReader(checkedOpen, safePath),
     manifests: manifestStorage(

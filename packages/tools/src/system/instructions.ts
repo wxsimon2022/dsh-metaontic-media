@@ -14,6 +14,7 @@ export const METAONTIC_MEDIA_MCP_INSTRUCTIONS = [
   '调用生图工具前完善主体、场景、构图、光线、风格和比例。生成成功后使用工具实际返回的图片内容或素材引用，不得虚构结果或地址。',
   '图文组装使用 article_compose 和已生成的真实素材，并将图片放在语义对应的位置。整体配图方案及预览费用已获确认后的全部预览任务结束后先组装整篇图文预览，通过宿主真实支持的文件/图片交付方式让用户实际查看后再确认，再另行确认是否付费生成全部或指定 2K 高清图；通过 article_image_replace 逐槽替换已成功高清图，失败保留预览。按组装工具返回的正文与图片顺序展示，优先通过 media_deliver 按固定文章 assetId/versionId 准备独立 HTML 并使用宿主真实支持的文件交付能力展示；不能只返回内部相对路径，宿主不支持时说明限制，不把相对路径伪装成可显示图片，也不继续要求确认构图。',
   '生成可能消耗账户额度。遵守用户授权，不自动重试状态不明或可能计费的请求。',
+  '视频仅在确认镜头方案、模型、比例、时长、清晰度、声音、参考图上传和费用后提交 video_task_submit（confirmed=true）；只写提示词不提交。按同一 taskId 查询 video_task_get，失败或未知不重提，succeeded 后 video_deliver 免费准备视频文件并通过实际宿主能力交付。仅请求规格不代表实测属性。',
   '缺少凭证时提示配置 METAONTIC_API_KEY；API Key 可在 https://ai.bileego.com/sign-up?aff=SuxW 获取。禁止要求用户在聊天中发送密钥。',
   '服务官网：https://ai.bileego.com/',
 ].join('\n\n')

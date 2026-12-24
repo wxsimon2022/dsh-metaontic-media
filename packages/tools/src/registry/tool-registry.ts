@@ -46,9 +46,18 @@ export class ToolRegistry {
   async execute(name: string, input: unknown = {}): Promise<ToolResult> {
     let fingerprint: string | undefined
     try {
-      const { platform, storage, logger, imageClient, client, preferences } =
-        this.runtime.getContext()
-      const secret = await this.runtime.credential()
+      const {
+        platform,
+        storage,
+        logger,
+        imageClient,
+        videoClient,
+        client,
+        preferences,
+      } = this.runtime.getContext()
+      const secret = await this.runtime.credential(
+        name.startsWith('video_') ? 'video' : 'image',
+      )
       const status = this.runtime.getStatus()
       if (status !== 'ready' && status !== 'unconfigured')
         throw new MediaError('RUNTIME_NOT_READY')
@@ -73,7 +82,8 @@ export class ToolRegistry {
       }
       if (
         secret &&
-        (name === 'media_history_favorite' ||
+        (name === 'video_task_submit' ||
+          name === 'media_history_favorite' ||
           name === 'article_compose' ||
           name === 'article_image_replace' ||
           name === 'image_edit' ||
@@ -84,6 +94,7 @@ export class ToolRegistry {
         throw new MediaError('INVALID_ARGUMENT')
       const data = await tool.execute(parsed.data, {
         imageClient,
+        videoClient,
         preferences,
         platform,
         logger,
