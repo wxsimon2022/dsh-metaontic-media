@@ -122,10 +122,14 @@ export function createVideoClient(
         redirect: 'error',
         cache: 'no-store',
       })
+      if (body && [400, 401, 403, 404, 422].includes(reply.status))
+        throw new MediaError('VIDEO_REJECTED')
+      if (!body && reply.status === 429)
+        throw new MediaError('VIDEO_RATE_LIMITED')
       if ([401, 403].includes(reply.status)) throw new MediaError('VIDEO_AUTH')
       if (!reply.ok)
         throw new MediaError(
-          !body && (reply.status === 429 || reply.status >= 500)
+          !body && (reply.status === 408 || reply.status >= 500)
             ? 'VIDEO_QUERY_FAILED'
             : 'VIDEO_UNKNOWN',
         )
@@ -219,6 +223,7 @@ export function createVideoClient(
         throw new MediaError('VIDEO_UNKNOWN')
       if (typeof status !== 'string') throw new MediaError('VIDEO_UNKNOWN')
       const normalized = status.toLowerCase()
+      if (normalized === 'expired') return { status: 'expired' }
       if (failures.has(normalized)) return { status: 'failed' }
       if (cancellations.has(normalized)) return { status: 'cancelled' }
       if (running.has(normalized) && !result.error && !data.error)

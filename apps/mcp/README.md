@@ -24,7 +24,7 @@
 | ------------------------ | -------------------------------------- |
 | `media_health_check`     | 查看运行状态及密钥配置情况             |
 | `media_connection_test`  | 按需检查模型服务连接                   |
-| `media_model_list`       | 查看可用的本地图片模型目录             |
+| `media_model_list`       | 查看本地图片或视频模型目录             |
 | `media_preferences_get`  | 查看当前模型偏好                       |
 | `media_preferences_set`  | 选择模型并保存偏好                     |
 | `image_generate`         | 按照描述生成图片                       |
@@ -46,7 +46,7 @@
 | `article_restore`        | 恢复历史文章版本                       |
 | `media_history_favorite` | 收藏或取消收藏作品                     |
 | `media_history_get`      | 查看作品历史详情                       |
-| `media_history_list`     | 分页查看创作历史                       |
+| `media_history_list`     | 分页查看作品及视频任务历史             |
 | `media_history_search`   | 搜索标题及标签等作品信息               |
 
 ## 接入与支持

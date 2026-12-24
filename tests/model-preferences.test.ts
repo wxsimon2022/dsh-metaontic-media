@@ -6,7 +6,11 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createWorkBuddyApp } from '@metaontic/media-workbuddy'
 import { createDshApp } from 'dsh-metaontic-media'
-import { imageRegistry, filePreferences } from '@metaontic/media-shared'
+import {
+  imageRegistry,
+  filePreferences,
+  videoRegistry,
+} from '@metaontic/media-shared'
 import {
   checkImageOperation,
   checkImageSize,
@@ -25,8 +29,13 @@ const key = randomUUID()
 const storage = () => memoryStorage()
 function memory() {
   let value: string | null = null
+  let video: string | null = null
   return {
     readImageModel: async () => value,
+    readVideoModel: async () => video,
+    setVideoModel: vi.fn(async (next: string | null) => {
+      video = next
+    }),
     setImageModel: vi.fn(async (next: string | null) => {
       value = next
     }),
@@ -68,7 +77,12 @@ test('离线筛选、无偏好、幂等保存、清除及敏感字段拒绝', as
   })
   expect(JSON.stringify(result)).not.toContain(key)
   expect(await a.tools.execute(list, { type: 'video' })).toMatchObject({
-    data: { models: [] },
+    data: {
+      models: [
+        { displayName: 'Seedance 2.0 Mini' },
+        { displayName: 'Seedance 2.0 Fast' },
+      ],
+    },
   })
   for (const imageModel of ['seedream 5.5', newer, '5.5']) {
     expect(await a.tools.execute(set, { imageModel })).toMatchObject({
@@ -280,4 +294,150 @@ test('Mock 渠道最终 ID、素材版本、临时编辑及同组多张保持模
   await run(pro, 'user')
   expect(posted).toEqual([newer, newer, pro, newer, pro])
   await a.dispose()
+})
+
+test('视频模型偏好与图片独立，显式视频账户核验不调用生成', async () => {
+  const pref = memory()
+  const a = await app(pref)
+  try {
+    expect(await a.tools.execute(get, { type: 'video' })).toMatchObject({
+      data: { videoModel: videoRegistry[0].id, modelSource: 'system' },
+    })
+    expect(await a.tools.execute(set, { videoModel: 'Fast' })).toMatchObject({
+      data: { videoModel: videoRegistry[1].id, modelSource: 'user' },
+    })
+    expect(await a.tools.execute(get)).toMatchObject({
+      data: { model: newer, modelSource: 'system' },
+    })
+    expect(
+      await a.tools.execute(set, { videoModel: 'Fast', imageModel: '5.5' }),
+    ).toMatchObject({ success: false })
+    expect(await a.tools.execute(set, { videoModel: 'retired' })).toMatchObject(
+      { success: false, error: { code: 'MODEL_UNKNOWN' } },
+    )
+    expect(await a.tools.execute(set, { videoModel: null })).toMatchObject({
+      data: { videoModel: videoRegistry[0].id, modelSource: 'system' },
+    })
+  } finally {
+    await a.dispose()
+  }
+
+  const checks = vi.fn(async (_url: string, request: RequestInit) => {
+    expect(request.method).toBe('GET')
+    expect((request.headers as Record<string, string>).Authorization).toBe(
+      'Bearer video-only-key',
+    )
+    return Response.json({ data: [{ id: videoRegistry[1].id }] })
+  })
+  vi.stubGlobal('fetch', checks)
+  const dsh = await createDshApp({
+    storage: storage(),
+    logger: console,
+    preferences: async () => ({
+      ...defaults,
+      imageUseVideoKey: false,
+      model: videoRegistry[1].id,
+    }),
+    credentials: {
+      resolve: async (ref) =>
+        ref === 'METAONTIC_API_KEY' ? { value: 'video-only-key' } : undefined,
+      describe: async () => ({ configured: true }),
+      set: vi.fn(),
+    },
+  })
+  try {
+    expect(await dsh.tools.execute(get, { type: 'video' })).toMatchObject({
+      data: { videoModel: videoRegistry[1].id, modelSource: 'user' },
+    })
+    expect(await dsh.tools.execute('media_connection_test')).toMatchObject({
+      data: { code: 'CONFIG_MISSING' },
+    })
+    expect(
+      await dsh.tools.execute('media_connection_test', { type: 'video' }),
+    ).toMatchObject({ data: { code: 'SUCCESS' } })
+    expect(
+      await dsh.tools.execute(list, {
+        type: 'video',
+        operation: 'image-to-video',
+        checkAvailability: true,
+      }),
+    ).toMatchObject({
+      data: {
+        availabilityStatus: 'checked',
+        models: [
+          { accountVisibility: 'not_listed' },
+          { accountVisibility: 'visible', invocationVerified: false },
+        ],
+      },
+    })
+    expect(checks).toHaveBeenCalledTimes(2)
+  } finally {
+    await dsh.dispose()
+  }
+})
+
+test('视频偏好独立落盘、DSH 设置双向共享，历史图片配置不变', async () => {
+  const home = await fs.mkdtemp(join(tmpdir(), 'media-video-prefs-'))
+  try {
+    const provider = () => filePreferences(home, join, fs)
+    await Promise.all([
+      provider().setImageModel(pro),
+      provider().setVideoModel!(videoRegistry[1].id),
+    ])
+    expect(await provider().readImageModel()).toBe(pro)
+    expect(await provider().readVideoModel!()).toBe(videoRegistry[1].id)
+    expect(
+      await filePreferences(join(home, 'another'), join, fs).readVideoModel!(),
+    ).toBeNull()
+    let global = { ...defaults, imageModel: pro, model: videoRegistry[1].id }
+    const unit = {
+      loadAll: async () => ({ global }),
+      setGlobal: async (next: typeof global) => {
+        global = next
+      },
+      close: async () => {},
+    }
+    const route = apply({
+      storage: { backend: { get: () => ({ kv: { open: async () => unit } }) } },
+      credentials: {
+        resolve: async () => ({ value: key }),
+        describe: async () => ({ configured: true }),
+        set: vi.fn(),
+      },
+      webServer: { register: () => () => {} },
+      effect: (fn) => {
+        fn()
+      },
+    })
+    const dsh = await createDshApp({
+      ...route,
+      storage: storage(),
+      logger: console,
+    })
+    try {
+      expect(await dsh.tools.execute(get, { type: 'video' })).toMatchObject({
+        data: { videoModel: videoRegistry[1].id },
+      })
+      expect(
+        await dsh.tools.execute(set, { videoModel: 'Mini' }),
+      ).toMatchObject({
+        data: { videoModel: videoRegistry[0].id, modelSource: 'user' },
+      })
+      expect(global).toMatchObject({
+        model: videoRegistry[0].id,
+        videoModelExplicit: true,
+        imageModel: pro,
+      })
+      await dsh.tools.execute(set, { videoModel: null })
+      expect(global).toMatchObject({
+        model: videoRegistry[0].id,
+        videoModelExplicit: false,
+        imageModel: pro,
+      })
+    } finally {
+      await dsh.dispose()
+    }
+  } finally {
+    await fs.rm(home, { recursive: true, force: true })
+  }
 })

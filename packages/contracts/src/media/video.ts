@@ -26,7 +26,7 @@ export interface VideoTaskHandle {
   account: string
 }
 export type VideoTaskQuery =
-  | { status: 'running' | 'failed' | 'cancelled' }
+  | { status: 'running' | 'failed' | 'cancelled' | 'expired' }
   | { status: 'succeeded'; bytes: Uint8Array }
 export interface VideoClient {
   account(): Promise<string>

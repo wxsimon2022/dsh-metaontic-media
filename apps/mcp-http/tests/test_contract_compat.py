@@ -1,4 +1,4 @@
-"""Python 与 TypeScript MCP 工具契约兼容性测试。"""
+"""独立 HTTP MCP 固定 v3 基础子集的契约兼容性测试。"""
 
 from __future__ import annotations
 
@@ -16,13 +16,11 @@ from metaontic_mcp.tools.models import execute_model_list
 
 TOKEN = "test-token-0123456789abcdef"
 BASELINE = json.loads(
-    (Path(__file__).resolve().parents[3] / "docs/mcp/tool-contract.json").read_text(
-        encoding="utf-8"
-    )
+    (Path(__file__).resolve().parent / "fixtures/tool-contract-v3.json").read_text(encoding="utf-8")
 )
 
 
-async def test_python_tool_definitions_match_typescript_contract() -> None:
+async def test_python_tool_definitions_match_frozen_v3_contract() -> None:
     client = MetaOnticClient(
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"data": []})),
     )
@@ -48,7 +46,7 @@ async def test_python_tool_definitions_match_typescript_contract() -> None:
         await client.close()
 
 
-async def test_python_tool_result_wrappers_match_typescript_required_results() -> None:
+async def test_python_tool_result_wrappers_match_frozen_v3_required_results() -> None:
     client = MetaOnticClient(
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"data": []})),
     )

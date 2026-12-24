@@ -35,3 +35,32 @@ export function localVideoDelivery(
     }
   }
 }
+
+// 视频任务本身即持久索引；只枚举受控目录下 UUID，不读取成片或任意路径。
+export function localVideoTaskIds(
+  root: string,
+  ops: {
+    join(...paths: string[]): string
+    realpath(path: string): Promise<string>
+    readdir(path: string): Promise<string[]>
+  },
+) {
+  return async () => {
+    const dir = ops.join(root, 'video-tasks')
+    try {
+      if (
+        (await ops.realpath(dir)) !==
+        ops.join(await ops.realpath(root), 'video-tasks')
+      )
+        throw Error('invalid video task directory')
+      return (await ops.readdir(dir)).filter((id) =>
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
+          id,
+        ),
+      )
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ENOENT') return []
+      throw error
+    }
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "tools": [
     {
       "name": "media_health_check",
@@ -18,11 +18,17 @@
     },
     {
       "name": "media_connection_test",
-      "description": "检查 MetaOntic AI 服务连通性及 API Key 是否可访问模型列表接口（GET /models）。仅在用户主动要求测试连接、验证配置或排查服务异常时调用；不生成图片，也不代表账户具有所有模型的调用权限。无需输入参数。返回结构化 success、code、message、可选 httpStatus 和 models；凭证缺失返回 CONFIG_MISSING。",
+      "description": "检查 MetaOntic AI 服务连通性及 API Key 是否可访问模型列表接口（GET /models）。仅在用户主动要求测试连接、验证配置或排查服务异常时调用；不生成图片，也不代表账户具有所有模型的调用权限。默认检查图片账户，type=video 检查视频账户。返回结构化 success、code、message、可选 httpStatus 和 models；凭证缺失返回 CONFIG_MISSING。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "type": {
+            "description": "默认 image；video 检查视频凭证。",
+            "type": "string",
+            "enum": ["image", "video"]
+          }
+        },
         "additionalProperties": false
       }
     },
@@ -1035,19 +1041,19 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "checkAvailability": {
+            "description": "仅用户要求核实账户时传 true。只请求模型列表，不验证付费调用。",
+            "type": "boolean"
+          },
           "type": {
-            "description": "按模型类型筛选，当前只有图片模型。",
+            "description": "默认图片模型；video 查询视频模型；text 当前未提供媒体模型。",
             "type": "string",
             "enum": ["image", "video", "text"]
           },
           "operation": {
-            "description": "按图片生成 generate 或编辑 edit 筛选。",
+            "description": "按图片生成/编辑或文生视频/首帧图生视频筛选。",
             "type": "string",
-            "enum": ["generate", "edit"]
-          },
-          "checkAvailability": {
-            "type": "boolean",
-            "description": "仅用户要求核实账户时传 true。只请求模型列表，不验证付费调用。"
+            "enum": ["generate", "edit", "text-to-video", "image-to-video"]
           }
         },
         "additionalProperties": false
@@ -1055,17 +1061,22 @@
     },
     {
       "name": "media_preferences_get",
-      "description": "免费读取当前图片模型展示名、系统默认、用户默认、生效型号和配置来源。不调用模型。",
+      "description": "免费读取图片（默认）或视频模型的系统默认、用户默认、生效型号和配置来源。不调用模型。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["image", "video"]
+          }
+        },
         "additionalProperties": false
       }
     },
     {
       "name": "media_preferences_set",
-      "description": "仅在用户明确要求长期设置或重置时保存默认图片模型。只影响未来调用，不生图、不修改凭证。仅本次使用请传图片工具 model。",
+      "description": "仅在用户明确要求长期设置或重置时保存一个图片或视频默认模型。不生成媒体、不修改凭证。仅本次使用请传生成工具 model。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -1082,23 +1093,40 @@
                 "type": "null"
               }
             ]
+          },
+          "videoModel": {
+            "description": "长期使用的视频模型展示名、别名或 ID；null 恢复默认。每次仅设置一个类型。",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": ["imageModel"],
         "additionalProperties": false
       }
     },
     {
       "name": "media_history_list",
-      "description": "分页查看当前工作区作品，每件只显示当前选中版本，按该版本创建时间倒序。",
+      "description": "分页查看作品当前版本及当前视频账户的任务记录（含未完成），按创建时间倒序；不访问渠道。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
           "type": {
-            "description": "按图片或文章筛选。",
+            "description": "按图片、文章或视频筛选。",
             "type": "string",
-            "enum": ["image", "article"]
+            "enum": ["image", "article", "video"]
+          },
+          "taskStatus": {
+            "description": "只筛选视频本地已记录状态；不访问渠道。",
+            "type": "string",
+            "enum": ["running", "unknown", "failed", "cancelled", "succeeded"]
           },
           "favorite": {
             "description": "按收藏状态过滤。",
@@ -1138,9 +1166,14 @@
         "type": "object",
         "properties": {
           "type": {
-            "description": "按图片或文章筛选。",
+            "description": "按图片、文章或视频筛选。",
             "type": "string",
-            "enum": ["image", "article"]
+            "enum": ["image", "article", "video"]
+          },
+          "taskStatus": {
+            "description": "只筛选视频本地已记录状态；不访问渠道。",
+            "type": "string",
+            "enum": ["running", "unknown", "failed", "cancelled", "succeeded"]
           },
           "favorite": {
             "description": "按收藏状态过滤。",
@@ -1169,10 +1202,10 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:\\d{2})$"
           },
           "query": {
+            "description": "标题、收藏标签、模型名或作品编号关键词。",
             "type": "string",
             "minLength": 1,
-            "maxLength": 100,
-            "description": "标题、收藏标签、模型名或作品编号关键词。"
+            "maxLength": 100
           }
         },
         "required": ["query"],
@@ -1181,16 +1214,16 @@
     },
     {
       "name": "media_history_get",
-      "description": "读取作品摘要和当前版本。图片返回 editSource，可直接用作 image_edit 的第一张参考图。文章返回 articleId。",
+      "description": "读取作品摘要和当前版本。图片返回 editSource，可直接用作 image_edit 的第一张参考图。文章返回 articleId，视频返回 taskId 和本地状态；实际状态用 video_task_get，成片用 video_deliver。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
           "assetId": {
+            "description": "列表返回的作品 assetId。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "列表返回的作品 assetId。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           }
         },
         "required": ["assetId"],
@@ -1273,7 +1306,7 @@
             "const": true
           },
           "model": {
-            "description": "本次 Seedance 2.0 模型；推荐 Mini，用户确认 Fast 后可选择 Fast。",
+            "description": "本次已确认的 Seedance 2.0 模型；通过 media_preferences_get(type=video) 获取推荐默认值，显式确认后传完整 ID。",
             "type": "string",
             "enum": [
               "doubao-seedance-2-0-mini-260615",
@@ -1366,7 +1399,7 @@
     },
     {
       "name": "video_task_get",
-      "description": "免费查询同一视频任务一次；按 retryAfterMs 查询原 taskId。unknown、retryable=false 时停止自动查询并核对；不得再次提交。succeeded 且 video 存在才代表有效 MP4 已保存，不代表已展示。",
+      "description": "免费查询同一视频任务一次；按 retryAfterMs 查询原 taskId；拒绝、过期、取消和失败均为终止状态。unknown、retryable=false 时停止自动查询并核对；不得再次提交。succeeded 且 video 存在才代表有效 MP4 已保存，不代表已展示。",
       "schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -1449,6 +1482,8 @@
     "IMAGE_SAVE_FAILED",
     "VIDEO_UNSUPPORTED",
     "VIDEO_AUTH",
+    "VIDEO_REJECTED",
+    "VIDEO_RATE_LIMITED",
     "VIDEO_QUERY_FAILED",
     "VIDEO_UNKNOWN",
     "VIDEO_INVALID",
