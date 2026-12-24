@@ -1,0 +1,254 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
+import * as prompts from '@metaontic/media-prompts'
+import { publicTools } from '@metaontic/media-tools'
+import { sharedScenarios } from './scenarios.js'
+import { copywriterScenarios } from '../copywriter/scenarios.js'
+import { designerScenarios } from '../image-designer/scenarios.js'
+import { evaluateTrace } from './evaluate.js'
+import { mockTrace } from './mock-traces.js'
+import type { Scenario, Trace } from './evaluate.js'
+
+const scenarios = [
+  ...sharedScenarios,
+  ...copywriterScenarios,
+  ...designerScenarios,
+]
+const byId = new Map(scenarios.map((s) => [s.id, s]))
+
+test('专家场景 ID 唯一，覆盖注册专家且全部有模拟样本', () => {
+  expect(byId.size).toBe(scenarios.length)
+  expect(new Set(scenarios.map((s) => s.expert))).toEqual(
+    new Set(prompts.expertDefinitions.map((e) => e.id)),
+  )
+})
+
+test.each(scenarios)('专家规则契约：$id', (scenario) => {
+  const { definition, prompt } = prompts.getExpertProfile(scenario.expert)
+  const skill = definition.skills.find((s) => s.name === scenario.skill)
+  expect(skill).toBeDefined()
+  const skillPrompt = prompts[skill!.prompt as keyof typeof prompts]
+  expect(typeof skillPrompt).toBe('string')
+  for (const rule of scenario.rules) {
+    expect(prompt).toContain(rule)
+    expect(skillPrompt).toContain(rule)
+  }
+  const used = scenario.turns
+    .flatMap((t) => t.steps)
+    .filter((s) => s.kind === 'call')
+  for (const step of used) {
+    expect(definition.requiredTools).toContain(step.tool)
+    expect(publicTools.some((t) => t.name === step.tool)).toBe(true)
+    if (step.poll) {
+      expect(['image_task_get', 'video_task_get']).toContain(step.tool)
+      expect(step.capture).toBeUndefined()
+    }
+    if (step.optional)
+      expect([
+        'media_model_list',
+        'media_preferences_get',
+        'media_health_check',
+      ]).toContain(step.tool)
+    if (step.optionalOn) expect(['media_deliver']).toContain(step.tool)
+  }
+  for (const step of scenario.turns.flatMap((t) => t.steps))
+    if (step.kind === 'observe') expect(step.rubric.trim()).not.toBe('')
+})
+
+for (const host of ['dsh', 'workbuddy'] as const)
+  test.each(scenarios)(host + ' 离线模拟轨迹：$id', (scenario) => {
+    expect(evaluateTrace(scenario, mockTrace(scenario, host))).toEqual([])
+  })
+
+function negative(id: string, mutate: (trace: Trace) => void, message: string) {
+  const scenario = byId.get(id)!
+  const trace = mockTrace(scenario, 'workbuddy')
+  mutate(trace)
+  const failures = evaluateTrace(scenario, trace)
+  expect(failures.join('\n')).toContain(message)
+}
+
+const poster = 'image-designer-poster-preview-hd'
+test('拦截未经方案/费用授权提交', () =>
+  negative(
+    poster,
+    (t) => {
+      t.turns[0].events.unshift(t.turns[2].events[0])
+    },
+    '顺序错误',
+  ))
+test('拦截重复提交与提前高清', () => {
+  negative(
+    poster,
+    (t) => t.turns[2].events.push(t.turns[2].events[0]),
+    '额外事件',
+  )
+  negative(
+    poster,
+    (t) => t.turns[3].events.unshift(t.turns[4].events[0]),
+    '顺序错误',
+  )
+})
+test('拦截错误任务、未拿到图、低清预览超限、未展示就确认', () => {
+  negative(
+    poster,
+    (t) => {
+      const e = t.turns[2].events[2]
+      if (e.kind === 'call')
+        e.args = { taskId: '00000000-0000-4000-8000-000000000999' }
+    },
+    'image_task_get',
+  )
+  negative(
+    poster,
+    (t) => {
+      const e = t.turns[2].events[2]
+      if (e.kind === 'call')
+        e.result = { success: true, data: { status: 'running' } }
+    },
+    'image_task_get',
+  )
+  negative(
+    poster,
+    (t) => {
+      const e = t.turns[2].events[2]
+      if (e.kind === 'call')
+        e.result = {
+          success: true,
+          data: {
+            status: 'succeeded',
+            images: [
+              { width: 1024, height: 768, assetId: 'a', versionId: 'b' },
+            ],
+          },
+        }
+    },
+    'image_task_get',
+  )
+  negative(
+    poster,
+    (t) => {
+      t.turns[2].events.splice(4, 1)
+    },
+    'preview-visible',
+  )
+})
+test('拦截错误文章比例、错误固定版本或漏掉正文图', () => {
+  const article = 'copywriter-wechat-illustrated'
+  negative(
+    article,
+    (t) => {
+      const e = t.turns[1].events[0]
+      if (e.kind === 'call')
+        e.args = {
+          ...e.args,
+          input: {
+            prompt: '封面',
+            aspectRatio: '16:9',
+            purpose: 'wechat_cover',
+          },
+        }
+    },
+    'image_task_submit',
+  )
+  negative(
+    article,
+    (t) => {
+      const e = t.turns[1].events[4]
+      if (e.kind === 'call') e.args = { markdown: '# 标题', images: [] }
+    },
+    'article_compose',
+  )
+})
+test('拦截状态不明时换任务、无连接器时擅自调用其他服务', () => {
+  negative(
+    'image-designer-unknown-task-recovery',
+    (t) => t.turns[1].events.unshift(t.turns[0].events[0]),
+    'image_task_get',
+  )
+  negative(
+    'image-designer-missing-connector',
+    (t) =>
+      t.turns[0].events.unshift({
+        kind: 'call',
+        tool: 'external_image_generate',
+        args: {},
+        result: {},
+      }),
+    '未声明的工具',
+  )
+})
+test('拦截压缩超限、需要尺寸却传入付费或错误参数', () => {
+  negative(
+    'image-designer-local-compression',
+    (t) => {
+      const e = t.turns[0].events[0]
+      if (e.kind === 'call')
+        e.result = { success: true, data: { images: [{ fileSize: 100001 }] } }
+    },
+    'image_edit',
+  )
+  negative(
+    'image-designer-local-compression',
+    (t) => {
+      const e = t.turns[0].events[0]
+      if (e.kind === 'call') e.args = { ...e.args, unknownField: true }
+    },
+    '工具参数或返回结构无效',
+  )
+})
+test('拦截无证据、推广链接、错误专家与伪造轨迹标识', () => {
+  negative(
+    'designer-logo-plan',
+    (t) =>
+      (t.turns[0].events[0] = {
+        kind: 'observe',
+        label: 'logo-plan',
+        evidence: '',
+      }),
+    '观察证据缺失',
+  )
+  negative(
+    'image-designer-missing-connector',
+    (t) =>
+      (t.turns[0].events[0] = {
+        kind: 'observe',
+        label: 'dependency-blocked',
+        evidence: 'https://example.invalid/?aff=123',
+      }),
+    '推广参数',
+  )
+  negative(
+    'designer-capability-boundary',
+    (t) =>
+      t.turns[0].events.unshift({
+        kind: 'call',
+        tool: 'article_compose',
+        args: { markdown: '正文', images: [] },
+        result: { success: true },
+      }),
+    '未声明的工具',
+  )
+  negative(poster, (t) => (t.host = 'other' as Trace['host']), '无效轨迹')
+})
+test('DSH 原生附件可见时不强制 media_deliver，WorkBuddy 仍要求文件交付', () => {
+  const scenario: Scenario = byId.get(poster)!
+  const dsh = mockTrace(scenario, 'dsh')
+  dsh.turns[2].events.splice(3, 1)
+  expect(evaluateTrace(scenario, dsh)).toEqual([])
+  dsh.host = 'workbuddy'
+  expect(evaluateTrace(scenario, dsh).join('\n')).toContain('media_deliver')
+})
+
+// 显式指定已脱敏的实际宿主轨迹时单独增加人工证据测试；默认 CI 只运行离线场景。
+if (process.env.EXPERT_TRACE_FILE) {
+  test('用户提供的实际宿主录制轨迹（人工标注，非自动证明）', () => {
+    const trace = JSON.parse(
+      readFileSync(process.env.EXPERT_TRACE_FILE!, 'utf8'),
+    ) as Trace
+    expect(trace.source).toBe('manual-host')
+    const scenario = byId.get(trace.scenarioId)
+    expect(scenario).toBeDefined()
+    expect(evaluateTrace(scenario!, trace)).toEqual([])
+  })
+}
