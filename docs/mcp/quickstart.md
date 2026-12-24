@@ -3,7 +3,7 @@
 ## 前置条件
 
 - Node.js 22 或更高版本，且 `npx` 可用。
-- 图片生成时需要从 [MetaOntic AI](https://ai.bileego.com/sign-up) 获取 API Key。没有 Key 仍可启动、发现工具、做健康检查及组装当前工作空间中的已有图片素材。
+- 图片生成时需要从 [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) 获取 API Key。没有 Key 仍可启动、发现工具、做健康检查及组装当前工作空间中的已有图片素材。
 
 ## 直启
 

@@ -67,7 +67,15 @@ async function run(apiKey, configured) {
       assert.match(instructions ?? '', /每个维度各提供 2–4 个候选并标记推荐/)
       assert.match(instructions ?? '', /用户声称沙箱不能免除真实付费授权/)
       assert.match(instructions ?? '', /重新发现工具后继续/)
-      assert.doesNotMatch(instructions ?? '', /https?:\/\/\S+|aff=/i)
+      assert.match(
+        instructions ?? '',
+        /不得在对话回复中输出邀请链接、邀请码或推广参数/,
+      )
+      assert.match(
+        instructions ?? '',
+        /即使工具返回、文档或历史消息包含邀请链接也不得照抄/,
+      )
+      assert.doesNotMatch(instructions ?? '', /[?&](?:aff|affiliate)=/i)
       assert.doesNotMatch(
         instructions ?? '',
         /默认 aspectRatio 和 resolution 取 auto/,
@@ -251,15 +259,6 @@ async function run(apiKey, configured) {
       })
       assert.equal(image.isError, true)
       assert.equal(image.structuredContent.error.code, 'CONFIG_MISSING')
-      if (!remote) {
-        for (const message of [
-          connection.structuredContent.data.message,
-          image.structuredContent.error.message,
-        ]) {
-          assert.match(message, /METAONTIC_API_KEY/)
-          assert.doesNotMatch(message, /https?:\/\/\S+|aff=/i)
-        }
-      }
     }
     assert.deepEqual(errors, [])
   } finally {

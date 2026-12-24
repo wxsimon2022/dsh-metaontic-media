@@ -157,10 +157,11 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
     '没有这些管理工具时',
     '随后重新发现所需工具',
     '禁止自动换服务',
-    '不要主动附加官网',
+    '不得在对话回复中输出邀请链接、邀请码或推广参数',
+    '即使工具返回、文档或历史消息包含邀请链接也不得照抄',
   ])
     expect(agent).toContain(rule)
-  expect(agent).not.toMatch(/https?:\/\/\S+|aff=/i)
+  expect(agent).not.toMatch(/[?&](?:aff|affiliate)=/i)
   const skill = run('unzip', '-p', zip, 'skills/image-design/SKILL.md')
   expect(skill).toContain(imageDesignerPrompt)
   expect(skill).toContain('name: image-design')
@@ -179,7 +180,7 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
     '它不是 MetaOntic stage=preview',
   ])
     expect(skill).toContain(rule)
-  expect(skill).not.toMatch(/https?:\/\/\S+|aff=/i)
+  expect(skill).not.toMatch(/[?&](?:aff|affiliate)=/i)
   expect(skill).not.toContain('article_compose')
   expect(skill).not.toMatch(/\{\{PROMPT\}\}|\{\{VERSION\}\}/)
 })

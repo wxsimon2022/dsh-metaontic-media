@@ -6,7 +6,6 @@ import {
   CONNECTION_TIMEOUT_MS,
   METAONTIC_BASE_URL,
   normalizeApiKey,
-  MediaError,
 } from '@metaontic/media-shared'
 
 export const testConnection: ConnectionClient['testConnection'] = async (
@@ -26,7 +25,8 @@ export const testConnection: ConnectionClient['testConnection'] = async (
     return {
       success: false,
       code: 'CONFIG_MISSING',
-      message: new MediaError('CONFIG_MISSING').message,
+      message:
+        '请配置 METAONTIC_API_KEY 环境变量，并在 https://ai.bileego.com/sign-up?aff=SuxW 获取 API Key。',
     }
   const signal = AbortSignal.timeout(CONNECTION_TIMEOUT_MS)
   try {

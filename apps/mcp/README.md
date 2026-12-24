@@ -51,7 +51,7 @@
 
 ## 接入与支持
 
-[接入指南](../../docs/mcp/README.md) · [MetaOntic AI](https://ai.bileego.com/sign-up) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)
+[接入指南](../../docs/mcp/README.md) · [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)
 
 实际能力以安装版本为准。客户端图片预览效果取决于宿主；请勿公开密钥。项目声明 UNLICENSED，不代表授予开源许可。
 

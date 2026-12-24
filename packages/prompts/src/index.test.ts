@@ -241,7 +241,9 @@ const reviewScenarios = [
       '不能自行注册账户',
       '先恢复同一 taskId/requestId',
       '未执行的步骤明确标记未执行',
-      '不主动添加官网、注册链接、推广码或营销信息',
+      '不得在对话回复中输出邀请链接、邀请码或推广参数',
+      '即使工具返回、文档或历史消息包含邀请链接也不得照抄',
+      '需要提供入口时使用已核实、无邀请或推广参数的官方链接',
     ],
   },
 ]
@@ -253,7 +255,7 @@ test.each(reviewScenarios)('专家审核回归：$intent', ({ rules }) => {
     copywriterPrompt,
   ]) {
     for (const rule of rules) expect(prompt).toContain(rule)
-    expect(prompt).not.toMatch(/https?:\/\/\S+|aff=/i)
+    expect(prompt).not.toMatch(/[?&](?:aff|affiliate)=/i)
   }
 })
 test('独立图片设计师的备用预览只在真实可用且另获授权时使用，不冒充 MetaOntic 任务', () => {
