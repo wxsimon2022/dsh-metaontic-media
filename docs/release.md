@@ -162,3 +162,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 正式打包通过后，脚本将最新验收修订复制到 `releases/{连接器版本}/workbuddy/connector/metaontic-ai-connector-{连接器版本}.zip`。同版本 Expert 在相邻的 `expert/` 目录。提审选用带 `-connector-` 的文件，本地候选包不可提审。原修订和清单保留在独立修订目录。运行 `pnpm release:delivery --version 1.0.8 --sync` 可从已有修订恢复交付副本，省略 `--sync` 只查看。最新修订校验失败时保留原副本。
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
+
+### 图片设计师内置 MCP 提审
+
+仅发布该专家时使用 `pnpm release:prepare --targets=expert:image-designer`。ZIP 中的 .mcp.json 从现有 Connector 模板生成，MCP 依赖版本读取 `packages/prompts/experts.json` 的 `workbuddyMcpVersion`，与专家自身版本独立。只改专家不要求重发 MCP npm 或独立 Connector。提审前必须运行 `node scripts/release/verify-expert-mcp.mjs --id=image-designer`，校验该精确 npm 版本已发布、下载摘要、npx 初始化及所需工具实际可用；联网失败立即停止，不回退到本地候选。随后在 WorkBuddy 新会话（未预装市场 Connector）验证内置 MCP 启动、API Key 安全表单与 env 注入、工具发现、历史与交付；若宿主跳过或不支持 stdio，不把本地 ZIP 验收当成提审通过。

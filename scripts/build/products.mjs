@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { assertReleaseVersion } from './connector-config.mjs'
 
 export const root = resolve(import.meta.dirname, '../..')
 export const defaultExpertId = 'copywriter'
@@ -72,6 +73,11 @@ export function readProducts(base = root) {
     }
     // 当前 WorkBuddy 仅验证过单连接器依赖；多个专家可共用同一个连接器。
     assert.equal(expert.connectors.length, 1)
+    // 内置 MCP 锁定版本独立于专家版本，默认专家仍引用市场连接器。
+    if (Object.hasOwn(expert, 'workbuddyMcpVersion')) {
+      assert.notEqual(expert.id, defaultExpertId, '默认专家保留市场连接器依赖')
+      assertReleaseVersion(expert.workbuddyMcpVersion)
+    }
   }
   return { experts: expertMap, connectors: connectorMap }
 }
