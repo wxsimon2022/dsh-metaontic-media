@@ -357,3 +357,23 @@ test('自媒体专家归档新增短视频技能、保留图文技能及视频�
     'video-creation',
   )
 })
+
+test('实际自媒体专家 ZIP 与独立 Connector 候选验证 MCP 配置、契约和无凭证状态', () => {
+  const result = execFileSync(
+    process.execPath,
+    ['scripts/release/expert-preflight.mjs', '--id=copywriter', '--local'],
+    { encoding: 'utf8', timeout: 90000 },
+  )
+  expect(JSON.parse(result)).toMatchObject({
+    expertId: 'copywriter',
+    mode: 'local-candidate',
+    dependencyKind: 'market',
+    status: 'passed',
+    connectorVersion: version,
+    declaredMcpVersion: version,
+    testedMcpVersion: version,
+    publishedDependencyVerified: false,
+    hostStatus: 'not-tested',
+    reviewReady: false,
+  })
+}, 95000)

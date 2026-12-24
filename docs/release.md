@@ -166,3 +166,16 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ### 图片设计师内置 MCP 提审
 
 仅发布该专家时使用 `pnpm release:prepare --targets=expert:image-designer`。ZIP 中的 .mcp.json 从现有 Connector 模板生成，MCP 依赖版本读取 `packages/prompts/experts.json` 的 `workbuddyMcpVersion`，与专家自身版本独立。只改专家不要求重发 MCP npm 或独立 Connector。提审前必须运行 `node scripts/release/verify-expert-mcp.mjs --id=image-designer`，校验该精确 npm 版本已发布、下载摘要、npx 初始化及所需工具实际可用；联网失败立即停止，不回退到本地候选。随后在 WorkBuddy 新会话（未预装市场 Connector）验证内置 MCP 启动、API Key 安全表单与 env 注入、工具发现、历史与交付；若宿主跳过或不支持 stdio，不把本地 ZIP 验收当成提审通过。
+
+### 双专家发布前依赖预检
+
+先构建并打包对应 Expert（`pnpm pack:expert --id=copywriter` 或 `--id=image-designer`），再执行：
+
+| Expert     | 正式依赖预检                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| 自媒体助手 | `pnpm verify:expert:preflight --id=copywriter --connector-zip=/path/to/formal-connector.zip` |
+| 图片设计师 | `pnpm verify:expert:preflight --id=image-designer`                                           |
+
+自媒体助手必须提供拟使用的实际正式 Connector ZIP；从其 `mcp.json` 读取 npm 精确版本，不读取 latest、不假设它等于 Expert/Connector 版本。图片设计师直接读取专家 ZIP 的内置配置。预检验证归档及安全凭证表单、npm 精确版本及下载 integrity、隔离 npx 初始化与实际服务版本、声明所需工具的输入 Schema（忽略说明性字段）、无 Key 的结构化 CONFIG_MISSING 与测试 Key 本地注入。只检查本地健康，不提交生成任务、不请求真实账户、不打印原始诊断或凭证。失败返回非零退出码和结构化阶段/code；正式模式绝不回退到候选包。所需工具契约不一致时应复核新版 MCP 与 Expert 能力清单，不能只改版本号掩盖问题。
+
+本地开发先执行 `pnpm pack:all`，再对上述两个 ID 执行 `pnpm verify:expert:preflight --id=... --local`（外部依赖自动读取离线 Connector 候选）。本地候选及其测试版本与 ZIP 声明锁定版本分别记录，`publishedDependencyVerified=false`，不能代替正式预检。`pnpm verify` 已包含双专家离线集成验收。预检通过不代表市场审核、真实宿主连接/安全表单、真实账户或生成交付验证通过；JSON 中保留 `not-tested` 与 `reviewReady=false`。正式预检后仍须在 WorkBuddy 中实测对应依赖及真实工具交付。
