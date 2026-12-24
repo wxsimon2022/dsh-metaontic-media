@@ -19,7 +19,7 @@
     "@metaontic/media-sdk": "workspace:*",
     "@metaontic/media-prompts": "workspace:*"
   },
-  "description": "用 MetaOntic 完成公众号文章、小红书笔记和产品文案的撰写与润色，生成封面、配图及专业视觉设计，支持改图和短视频创作，并导出 Markdown 或离线 HTML。",
+  "description": "用 MetaOntic 做自媒体创作：写公众号文章、小红书笔记和产品文案，也能生图、生视频。",
   "keywords": [
     "dsh",
     "metaontic",
