@@ -405,3 +405,54 @@ test('图片设计师的内置 MCP 资源、独立 npm 版本与安全凭证严�
     }),
   ).toThrow()
 })
+
+test('图片设计师专属规格确认覆盖创作参数、批量及授权边界，不改变自媒体规则', () => {
+  const prompt = allPrompts.imageDesignerPrompt
+  const start = prompt.indexOf('## 生图规格确认（图片设计师专用')
+  const end = prompt.indexOf('## 设计方法', start)
+  expect(start).toBeGreaterThanOrEqual(0)
+  expect(end).toBeGreaterThan(start)
+  const spec = prompt.slice(start, end)
+  for (const field of [
+    '**用途与受众**',
+    '**画幅比例与尺寸**',
+    '**视觉风格**',
+    '**图片数量**',
+    '**图片模型**',
+    '**画面文案与素材**',
+    '**交付规格**',
+  ])
+    expect(spec).toContain(field)
+  for (const rule of [
+    '关键规格缺失，必须先以用户可见的消息集中询问并等待回复',
+    '2–4 个可执行候选',
+    '2–4 个针对内容的候选',
+    '已给比例、宽高或要求沿用底图时不重复询问',
+    '推荐，可修改',
+    '待选择',
+    '默认建议 1 张',
+    '每次工具调用 count=1',
+    '独立 requestId',
+    'media_preferences_get',
+    'media_model_list',
+    '本次选择不改变长期偏好',
+    '无文字需求默认无文字',
+    '参考图为可选',
+    '1K 原生预览',
+    '最长边 768px',
+    '选择高清目标只是意向',
+    '仅选择规格并不等于付费授权',
+    '明确委托执行及可信无扣费沙箱',
+    '历史查询、原任务取件或免费文件处理',
+    '付费局部改图仅重新确认变化的规格',
+    '此时不提交新任务',
+    '再独立确认 2K 高清',
+  ])
+    expect(spec).toContain(rule)
+  expect(allPrompts.copywriterPrompt).not.toContain(
+    '## 生图规格确认（图片设计师专用',
+  )
+  expect(allPrompts.imageCreationPrompt).not.toContain(
+    '## 生图规格确认（图片设计师专用',
+  )
+})
