@@ -1,5 +1,35 @@
 # 更新日志
 
+## v1.0.16
+
+### Added 新增
+
+- feat: 图片设计师生图前集中确认创作规格 (8dce8fd)
+- feat: 统一视频模型偏好与跨会话任务恢复 (f4b9208)
+
+### Changed 调整
+
+- Merge pull request #25 from wxsimon2022/refactor/expert-creative-workflows (4dba711)
+- refactor(experts): unify creative workflows and intent-based capability contracts (a39f247)
+- Merge pull request #24 from wxsimon2022/feat/image-designer-spec-confirmation (7e6856e)
+- init (e9c0056)
+- init (fc8c467)
+- init (05389b3)
+- Merge remote-tracking branch 'origin/master' (6bacdb3)
+- Merge pull request #23 from wxsimon2022/fix/image-designer-inline-mcp (35d3357)
+- Merge branch 'master' of github.com:wxsimon2022/dsh-metaontic-media (8ad98c4)
+- Merge pull request #22 from wxsimon2022/feat/video-model-task-recovery (4b261e4)
+
+### Fixed 修复
+
+- fix: 图片设计师内置精确版本 MCP 并验证独立启动 (80531b9)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.15
 
 ### Added 新增
