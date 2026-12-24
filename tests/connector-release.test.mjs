@@ -53,6 +53,56 @@ test('npm latest 仅解析一次，后续固定精确版本，独立于 Connecto
     rmSync(dir, { recursive: true, force: true })
   }
 })
+test('Connector 双语展示覆盖图片、图文、作品管理及单段视频，保持原鉴权', () => {
+  const source = 'apps/workbuddy/connectors/metaontic-ai'
+  const readSource = (name) =>
+    JSON.parse(readFileSync(join(source, name), 'utf8'))
+  const meta = readSource('connector-meta.json')
+  const token = readSource('token-schema.json')
+  expect(meta).toMatchObject({
+    name: 'MetaOntic AI',
+    name_zh: 'MetaOntic AI',
+    name_en: 'MetaOntic AI',
+    source: 'metaontic-ai',
+    type: 'mcp',
+    auth_mode: 'token',
+  })
+  expect(meta.description).toBe(meta.description_zh)
+  for (const lang of ['zh', 'en']) {
+    expect([...meta['description_' + lang]].length).toBeGreaterThanOrEqual(20)
+    expect([...meta['description_' + lang]].length).toBeLessThanOrEqual(100)
+    expect(meta['examples_' + lang]).toHaveLength(5)
+    for (const example of meta['examples_' + lang]) {
+      expect(example.trim()).not.toBe('')
+      expect(example).not.toMatch(/https?:|aff=/i)
+    }
+  }
+  expect(meta.description_zh).toMatch(
+    /图片生成与编辑.*图文排版.*作品版本.*图片模型.*文生视频.*首帧图生视频.*MP4/,
+  )
+  expect(meta.description_en).toMatch(
+    /image creation\/editing.*article layout.*assets\/models.*text-to-video.*first-frame image-to-video/i,
+  )
+  expect(meta.examples_zh[3]).toMatch(/10 秒.*9:16.*720P.*确认.*生成/)
+  expect(meta.examples_en[3]).toMatch(/10-second.*9:16.*720p.*confirm/i)
+  expect(meta.examples_zh[4]).toMatch(/首帧.*5 秒.*16:9.*确认.*MP4/)
+  expect(meta.examples_en[4]).toMatch(
+    /first frame.*5-second.*16:9.*MP4.*confirmation/i,
+  )
+  expect(token.docUrl).toBe('https://ai.bileego.com/sign-up?aff=SuxW')
+  expect(token.description).toMatch(/图片.*图文.*短视频.*费用/)
+  expect(token.fields).toHaveLength(1)
+  expect(token.fields[0]).toMatchObject({
+    key: 'METAONTIC_API_KEY',
+    type: 'password',
+    required: true,
+  })
+  expect(token.fields[0]).not.toHaveProperty('defaultValue')
+  expect(token.fields[0].description).toMatch(
+    /media_connection_test.*图片或视频/,
+  )
+})
+
 test('显式版本只查询精确版本，不跟随 latest，禁止回退到本地版本', async () => {
   const request = vi.fn(async () => Response.json(metadata))
   await expect(resolvePublishedMcp('1.2.3', request)).resolves.toMatchObject({

@@ -92,6 +92,31 @@ test('WorkBuddy 仅打包连接器和专家，四个 Skill 保留在专家内部
   ).toContain('connector-meta.json')
 })
 
+test('WorkBuddy Connector 候选 ZIP 保留双语视频介绍、API Key 表单及精确 MCP 版本', () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  const { version: mcpVersion } = JSON.parse(
+    readFileSync('apps/mcp/package.json', 'utf8'),
+  )
+  const source = 'apps/workbuddy/connectors/metaontic-ai'
+  const zip = `dist/workbuddy/connector-candidate/metaontic-ai-connector-${version}.zip`
+  const readSource = (name: string) =>
+    JSON.parse(readFileSync(join(source, name), 'utf8'))
+  const readZip = (name: string) =>
+    JSON.parse(execFileSync('unzip', ['-p', zip, name], { encoding: 'utf8' }))
+  expect(readZip('connector-meta.json')).toEqual({
+    ...readSource('connector-meta.json'),
+    version,
+  })
+  expect(readZip('token-schema.json')).toEqual(readSource('token-schema.json'))
+  expect(readZip('mcp.json').mcpServers['metaontic-ai']).toMatchObject({
+    type: 'stdio',
+    command: 'npx',
+    args: ['-y', `metaontic-media-mcp@${mcpVersion}`],
+    env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
+    timeout: 60000,
+  })
+})
+
 test('MCP 发布文档不固化版本快照，构建保留 README 原文', () => {
   const source = readFileSync('apps/mcp/README.md', 'utf8')
   expect(readFileSync('dist/mcp/README.md', 'utf8')).toBe(source)
