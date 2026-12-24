@@ -29,6 +29,7 @@ export default defineConfig({
           'packages/**/*.test.ts',
           'apps/mcp/tests/**/*.test.ts',
           'tests/*.test.{ts,mjs}',
+          'tests/experts/**/*.test.ts',
         ],
   },
 })
