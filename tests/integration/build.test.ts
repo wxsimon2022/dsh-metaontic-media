@@ -139,4 +139,7 @@ test('DSH 发布包保留面向创作者的插件介绍', () => {
   expect(built.description).toBe(source.description)
   expect(built.description).toMatch(/文章|文案/)
   expect(built.description).toContain('配图')
+  expect(built.description).toContain('视觉设计')
+  expect(built.description).toContain('改图')
+  expect(built.description).toContain('短视频')
 })
