@@ -139,6 +139,6 @@ test('DSH 发布包保留面向创作者的插件介绍', () => {
   expect(built.description).toBe(source.description)
   expect(built.description).toContain('自媒体')
   expect(built.description).toMatch(/文章|文案/)
-  expect(built.description).toContain('生图')
-  expect(built.description).toContain('生视频')
+  expect(built.description).toContain('图片')
+  expect(built.description).toContain('视频')
 })

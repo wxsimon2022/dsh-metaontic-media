@@ -41,7 +41,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
 
-DSH 插件介绍由 `apps/dsh/package.json` 的 `description` 提供，构建测试检查自媒体定位、文章、生图与生视频能力说明。WorkBuddy 专家与 MCP 保留各自的介绍。
+DSH 插件介绍由 `apps/dsh/package.json` 的 `description` 提供，构建测试检查自媒体定位、文章、图片与视频能力说明。WorkBuddy 专家与 MCP 保留各自的介绍。
 
 ## 图片编辑与素材
 

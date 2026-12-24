@@ -19,7 +19,7 @@
     "@metaontic/media-sdk": "workspace:*",
     "@metaontic/media-prompts": "workspace:*"
   },
-  "description": "用 MetaOntic 做自媒体创作：写公众号文章、小红书笔记和产品文案，也能生图、生视频。",
+  "description": "用 MetaOntic 创作自媒体内容：撰写公众号文章、小红书笔记和产品文案，生成图片与视频。",
   "keywords": [
     "dsh",
     "metaontic",
