@@ -58,10 +58,10 @@ export class MediaRuntime {
       throw toMediaError(error, 'INVALID_CONFIG')
     }
   }
-  async testConnection() {
+  async testConnection(capability: Capability = 'image') {
     const { client } = this.getContext()
     if (!client) throw new MediaError('RUNTIME_NOT_READY')
-    return client.testConnection((await this.credential()) ?? '')
+    return client.testConnection((await this.credential(capability)) ?? '')
   }
   async dispose() {
     const ctx = this.#context

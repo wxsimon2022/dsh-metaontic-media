@@ -5,6 +5,7 @@ import type {
   VideoParameters,
   VideoTaskHandle,
   VideoRequest,
+  StorageProvider,
 } from '@metaontic/media-contracts'
 import { MediaError, videoProfile, toMediaError } from '@metaontic/media-shared'
 import { ImageService } from '../image/index.js'
@@ -29,6 +30,8 @@ type State = {
     | 'artifact_unavailable'
     | 'save_failed'
     | 'provider_failed'
+    | 'provider_rejected'
+    | 'provider_expired'
   retryable: boolean
   retryAfterMs?: number
   warning?: string
@@ -99,7 +102,16 @@ const state = (
   status,
   phase,
   retryable,
-  ...(retryable ? { retryAfterMs: 5000 } : {}),
+  ...(retryable
+    ? {
+        retryAfterMs:
+          phase === 'query_failed' ||
+          phase === 'artifact_unavailable' ||
+          phase === 'save_failed'
+            ? 15000
+            : 5000,
+      }
+    : {}),
   ...(warning ? { warning } : {}),
 })
 async function account(ctx: ToolContext) {
@@ -217,7 +229,18 @@ export async function submitVideoTask(
     if (handle.account !== current) throw new MediaError('VIDEO_AUTH')
     await create(ctx, id, 'handle', handle)
     return state(id, 'running', 'queued', true)
-  } catch {
+  } catch (error) {
+    if (toMediaError(error, 'VIDEO_UNKNOWN').code === 'VIDEO_REJECTED')
+      return commit(
+        ctx,
+        state(
+          id,
+          'failed',
+          'provider_rejected',
+          false,
+          '渠道明确拒绝请求，请核对参数或账户权限。',
+        ),
+      )
     const uncertain = state(
       id,
       'unknown',
@@ -258,12 +281,33 @@ async function commit(ctx: ToolContext, result: Result) {
   if (!old) throw new MediaError('VIDEO_SAVE_FAILED')
   return old
 }
+const queries = new WeakMap<StorageProvider, Map<string, Promise<Result>>>()
 export async function getVideoTask(
   taskId: string,
   ctx: ToolContext,
 ): Promise<Result> {
   const id = taskId.toLowerCase()
   const start = await authorizedStart(ctx, id)
+  let active = queries.get(ctx.storage)
+  if (!active) {
+    active = new Map()
+    queries.set(ctx.storage, active)
+  }
+  const key = id + ':' + start.account
+  let pending = active.get(key)
+  if (!pending) {
+    pending = getVideoTaskOnce(id, ctx, start).finally(() => active.delete(key))
+    active.set(key, pending)
+  }
+  const result = await pending
+  if ((await account(ctx)) !== start.account) throw new MediaError('VIDEO_AUTH')
+  return result
+}
+async function getVideoTaskOnce(
+  id: string,
+  ctx: ToolContext,
+  start: Start,
+): Promise<Result> {
   const previous = await json<Result>(ctx, id, 'result')
   if (previous && previous.status !== 'succeeded') return previous
   const handle = await json<VideoTaskHandle>(ctx, id, 'handle')
@@ -285,6 +329,8 @@ export async function getVideoTask(
         throw new MediaError('VIDEO_AUTH')
       if (reply.status === 'running')
         return state(id, 'running', 'queued', true)
+      if (reply.status === 'expired')
+        return commit(ctx, state(id, 'failed', 'provider_expired'))
       if (reply.status === 'failed' || reply.status === 'cancelled')
         return commit(ctx, state(id, reply.status, 'provider_failed'))
       if (reply.status !== 'succeeded') throw new MediaError('VIDEO_UNKNOWN')
@@ -331,11 +377,13 @@ export async function getVideoTask(
       'running',
       code === 'VIDEO_INVALID'
         ? 'artifact_unavailable'
-        : code === 'VIDEO_QUERY_FAILED'
+        : code === 'VIDEO_QUERY_FAILED' || code === 'VIDEO_RATE_LIMITED'
           ? 'query_failed'
           : 'save_failed',
       true,
-      '查询、取件或保存尚未完成，继续查询同一任务，不要重提。',
+      code === 'VIDEO_RATE_LIMITED'
+        ? '渠道查询受限，稍后恢复同一任务，不要重提。'
+        : '查询、取件或保存尚未完成，继续查询同一任务，不要重提。',
     )
   }
 }
@@ -354,4 +402,51 @@ export async function deliverVideoTask(taskId: string, ctx: ToolContext) {
         .catch(() => ({ mode: 'unavailable' as const }))
     : { mode: 'unavailable' as const }
   return { taskId: id, video: result.video, delivery }
+}
+
+// 本地历史只读取小型日志及请求规格，绝不查询渠道、下载 MP4 或暴露账户摘要。
+export async function localVideoTask(
+  taskId: string,
+  ctx: ToolContext,
+  expectedAccount?: string,
+) {
+  const id = taskId.toLowerCase()
+  if (!uuid.test(id) || !ctx.videoClient) return
+  const start = await json<Start>(ctx, id, 'started')
+  if (!start) return
+  const current = await account(ctx).catch(() => undefined)
+  if (
+    !current ||
+    start.account !== current ||
+    (expectedAccount && expectedAccount !== current)
+  )
+    return
+  const { model, duration, aspectRatio, resolution, generateAudio } =
+    start.requested
+  if (
+    !videoProfile.models.some((m) => m === model) ||
+    !videoProfile.ratios.includes(aspectRatio) ||
+    !videoProfile.resolutions.includes(resolution) ||
+    !Number.isInteger(duration) ||
+    duration < videoProfile.minDuration ||
+    duration > videoProfile.maxDuration ||
+    typeof generateAudio !== 'boolean' ||
+    !Number.isFinite(Date.parse(start.createdAt))
+  )
+    throw new MediaError('VIDEO_INVALID')
+  let result = await submitState(ctx, id, start)
+  if (
+    result.status === 'succeeded' &&
+    !(await ctx.storage.exists(path(id, 'artifact.bin')))
+  )
+    result = state(id, 'running', 'save_failed', false)
+  if ((await account(ctx).catch(() => undefined)) !== current) return
+  return {
+    taskId: id,
+    createdAt: start.createdAt,
+    requested: { model, duration, aspectRatio, resolution, generateAudio },
+    status: result.status,
+    phase: result.phase,
+    ...(result.status === 'succeeded' ? {} : { retryable: result.retryable }),
+  }
 }

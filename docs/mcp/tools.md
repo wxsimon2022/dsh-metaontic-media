@@ -9,10 +9,10 @@
 | 名称                    | 输入                                                                           | 说明                                                                                                                                                                                                        | 费用                       |
 | ----------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | `media_health_check`    | `{}`                                                                           | 检查 MCP 平台、版本、Runtime 和本地密钥配置状态。不会访问网络，不验证密钥或账户余额。返回 platform、version、runtimeStatus、configured。                                                                    | 无                         |
-| `media_connection_test` | `{}`                                                                           | 仅在用户要求测试或排障时对 `/models` 发鉴权 GET；验证模型列表接口连通，不验证图片生成权限。返回结构化 success/code/message/httpStatus/models。                                                              | 不调用生图，不产生生图费用 |
+| `media_connection_test` | 可选 type（默认 image）                                                        | 仅在用户要求测试或排障时对 `/models` 发鉴权 GET；验证模型列表接口连通，不验证图片生成权限。返回结构化 success/code/message/httpStatus/models。                                                              | 不调用生图，不产生生图费用 |
 | `media_model_list`      | 可选 type、operation                                                           | 本地注册表，不验证账户权限                                                                                                                                                                                  | 免费                       |
 | `media_preferences_get` | {}                                                                             | 返回系统、用户、生效型号及来源                                                                                                                                                                              | 免费                       |
-| `media_preferences_set` | imageModel 必填                                                                | 展示名、别名或完整 ID，null 重置                                                                                                                                                                            | 免费                       |
+| `media_preferences_set` | imageModel 或 videoModel（二选一）                                             | 展示名、别名或完整 ID，null 重置                                                                                                                                                                            | 免费                       |
 | `image_generate`        | `prompt` 必填；`aspectRatio`、`count`、`purpose`、`model` 可选                 | 仅在用户明确要求实际生成图片时调用。根据提示词生成并保存图片；`count` 仅支持 1，`purpose` 兼容 cover/illustration/general 及具体创作场景，返回素材引用和元数据；MCP 客户端同时尽可能收到标准 image 内容块。 | 可能产生费用               |
 | `image_edit`            | prompt、images 必填，model 可选，其他见 Schema                                 | 按顺序参考、编辑或仅本地调整尺寸                                                                                                                                                                            | 模型编辑可能收费           |
 | `image_inspect`         | image 必填                                                                     | 导入、元数据和版本历史，无视觉理解                                                                                                                                                                          | 免费                       |
@@ -117,7 +117,7 @@
 {"name":"image_edit","arguments":{"prompt":"只改背景","images":[{"assetId":"已有素材ID"}],"model":"Seedream 5.0 Pro"}}
 ```
 
-model 仅本次有效。模型生成与模型编辑返回 model、modelName 和 modelSource（explicit、user、system），并随素材版本保存。免费本地操作不接收 model。名称不明、含混、停用或能力冲突时不提交。列表中 accountVisibility 为 unverified，不调用 GET /models。type 为 video 或 text 时当前返回空列表。偏好写入使用独立用户文件，凭证和服务地址无法通过此工具修改。
+model 仅本次有效。模型生成与模型编辑返回 model、modelName 和 modelSource（explicit、user、system），并随素材版本保存。免费本地操作不接收 model。名称不明、含混、停用或能力冲突时不提交。列表中 accountVisibility 为 unverified，不调用 GET /models。默认查询图片模型；type=video 返回视频模型及已适配规格，type=text 当前没有媒体模型。checkAvailability=true 根据 type 查询对应账户可见性。偏好写入使用独立用户文件，凭证和服务地址无法通过此工具修改。
 
 ## 图文作品的独立预览与完整交付
 
@@ -140,4 +140,16 @@ article_compose、article_image_replace、article_get 和 article_restore 保留
 
 ## 单段短视频
 
-新增 `video_task_submit`、`video_task_get`、`video_deliver`，不改变原 23 个工具及图片 Schema。按 [视频接入](../video.md) 确认方案、费用及参考素材上传，复用 requestId 和 taskId 查询与取件。
+新增 `video_task_submit`、`video_task_get`、`video_deliver`，保持原工具名称、图片生成 Schema 及旧调用；契约 v4 扩展连接测试、模型偏好和历史查询。按 [视频接入](../video.md) 确认方案、费用及参考素材上传，复用 requestId 和 taskId 查询与取件。
+
+### 视频偏好及跨会话恢复
+
+```json
+{"name":"media_model_list","arguments":{"type":"video","operation":"image-to-video"}}
+{"name":"media_preferences_get","arguments":{"type":"video"}}
+{"name":"media_preferences_set","arguments":{"videoModel":"Seedance 2.0 Fast"}}
+{"name":"media_connection_test","arguments":{"type":"video"}}
+{"name":"media_history_list","arguments":{"type":"video","taskStatus":"running"}}
+```
+
+视频模型偏好返回 videoModel（旧图片调用仍返回 imageModel）。每次只允许设置一种模型；默认不指定 type 保持图片行为。任务历史本地查找不查询渠道，按原视频账户隔离，可收藏及搜索；明确任务后用 video_task_get 或 video_deliver。独立 Python HTTP MCP 继续使用原 v3 基础契约子集，不接入新视频能力。

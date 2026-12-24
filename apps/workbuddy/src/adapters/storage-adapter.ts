@@ -1,13 +1,14 @@
 import { constants } from 'node:fs'
 import {
   localVideoDelivery,
+  localVideoTaskIds,
   boundedReader,
   exclusiveFileWriter,
   checkedFileOpen,
   imageLimits,
 } from '@metaontic/media-shared'
 import { createHash } from 'node:crypto'
-import { link, rename } from 'node:fs/promises'
+import { link, rename, readdir } from 'node:fs/promises'
 import {
   manifestStorage,
   imageImporter,
@@ -71,6 +72,7 @@ export function storageAdapter(
     if (!(await createFile(path, data))) throw Error('image already exists')
   }
   return {
+    listVideoTaskIds: localVideoTaskIds(root, { join, realpath, readdir }),
     stageVideoDelivery: localVideoDelivery(
       (path, data) => createFile(safePath(path), data),
       boundedReader(checkedOpen, safePath),
@@ -85,7 +87,7 @@ export function storageAdapter(
           JSON.stringify([process.getuid?.() ?? homedir(), process.cwd()]),
         )
         .digest('hex'),
-      { join, mkdir, readFile, writeFile, link, rename, rm, realpath },
+      { join, mkdir, readdir, readFile, writeFile, link, rename, rm, realpath },
     ),
     importImage: imageImporter(root, { join, lstat, open, realpath }),
     saveImage: imageSaver(images, {

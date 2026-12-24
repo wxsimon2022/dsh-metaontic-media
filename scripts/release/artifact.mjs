@@ -301,7 +301,7 @@ function verify() {
       status: 'ready',
       runtimeStatus: 'ready',
       toolCount: 26,
-      toolContractVersion: 3,
+      toolContractVersion: 4,
       packageName: 'dsh-metaontic-media',
       latestVersion: null,
       updateAvailable: null,

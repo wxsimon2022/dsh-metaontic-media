@@ -1,6 +1,7 @@
 import { constants } from 'node:fs'
 import {
   localVideoDelivery,
+  localVideoTaskIds,
   boundedReader,
   exclusiveFileWriter,
   checkedFileOpen,
@@ -67,6 +68,7 @@ export function storageAdapter(
     if (!(await createFile(path, data))) throw Error('image already exists')
   }
   return {
+    listVideoTaskIds: localVideoTaskIds(root, { join, realpath, readdir }),
     stageVideoDelivery: localVideoDelivery(
       (path, data) => createFile(safePath(path), data),
       boundedReader(checkedOpen, safePath),

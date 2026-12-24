@@ -4,6 +4,8 @@ import {
   listModels,
   modelPreferences,
   setModelPreference,
+  videoModelPreferences,
+  setVideoModelPreference,
 } from '@metaontic/media-core'
 import { modelName } from '../image/schema.js'
 const list = z.strictObject({
@@ -14,19 +16,33 @@ const list = z.strictObject({
   type: z
     .enum(['image', 'video', 'text'])
     .optional()
-    .describe('按模型类型筛选，当前只有图片模型。'),
+    .describe('默认图片模型；video 查询视频模型；text 当前未提供媒体模型。'),
   operation: z
-    .enum(['generate', 'edit'])
+    .enum(['generate', 'edit', 'text-to-video', 'image-to-video'])
     .optional()
-    .describe('按图片生成 generate 或编辑 edit 筛选。'),
+    .describe('按图片生成/编辑或文生视频/首帧图生视频筛选。'),
 })
-const set = z.strictObject({
-  imageModel: modelName
-    .nullable()
-    .describe(
-      '明确要求长期使用的图片模型展示名、别名或完整 ID。传 null 恢复系统默认。',
-    ),
-})
+const set = z
+  .strictObject({
+    imageModel: modelName
+      .nullable()
+      .optional()
+      .describe(
+        '明确要求长期使用的图片模型展示名、别名或完整 ID。传 null 恢复系统默认。',
+      ),
+    videoModel: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .nullable()
+      .optional()
+      .describe(
+        '长期使用的视频模型展示名、别名或 ID；null 恢复默认。每次仅设置一个类型。',
+      ),
+  })
+  .refine((v) => (v.imageModel !== undefined) !== (v.videoModel !== undefined))
+const get = z.strictObject({ type: z.enum(['image', 'video']).optional() })
 export const modelTools = [
   {
     name: 'media_model_list',
@@ -66,19 +82,24 @@ export const modelTools = [
   {
     name: 'media_preferences_get',
     description:
-      '免费读取当前图片模型展示名、系统默认、用户默认、生效型号和配置来源。不调用模型。',
-    inputSchema: z.strictObject({}),
-    execute(_, ctx) {
-      return modelPreferences(ctx.preferences)
+      '免费读取图片（默认）或视频模型的系统默认、用户默认、生效型号和配置来源。不调用模型。',
+    inputSchema: get,
+    execute(input, ctx) {
+      return get.parse(input).type === 'video'
+        ? videoModelPreferences(ctx.preferences)
+        : modelPreferences(ctx.preferences)
     },
   },
   {
     name: 'media_preferences_set',
     description:
-      '仅在用户明确要求长期设置或重置时保存默认图片模型。只影响未来调用，不生图、不修改凭证。仅本次使用请传图片工具 model。',
+      '仅在用户明确要求长期设置或重置时保存一个图片或视频默认模型。不生成媒体、不修改凭证。仅本次使用请传生成工具 model。',
     inputSchema: set,
     execute(input, ctx) {
-      return setModelPreference(ctx.preferences, set.parse(input).imageModel)
+      const args = set.parse(input)
+      return args.videoModel !== undefined
+        ? setVideoModelPreference(ctx.preferences, args.videoModel)
+        : setModelPreference(ctx.preferences, args.imageModel!)
     },
   },
 ] satisfies ToolDefinition[]

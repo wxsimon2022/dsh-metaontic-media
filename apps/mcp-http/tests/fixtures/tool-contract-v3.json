@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 3,
+  "tools": [
+    {
+      "name": "media_connection_test",
+      "description": "检查 MetaOntic AI 服务连通性及 API Key 是否可访问模型列表接口（GET /models）。仅在用户主动要求测试连接、验证配置或排查服务异常时调用；不生成图片，也不代表账户具有所有模型的调用权限。无需输入参数。返回结构化 success、code、message、可选 httpStatus 和 models；凭证缺失返回 CONFIG_MISSING。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_model_list",
+      "description": "免费查询本地支持的模型、操作、适配能力和默认模型。默认离线；指定 checkAvailability 时查询账户可见性，不能证明调用权限。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "按模型类型筛选，当前只有图片模型。",
+            "type": "string",
+            "enum": ["image", "video", "text"]
+          },
+          "operation": {
+            "description": "按图片生成 generate 或编辑 edit 筛选。",
+            "type": "string",
+            "enum": ["generate", "edit"]
+          },
+          "checkAvailability": {
+            "type": "boolean",
+            "description": "仅用户要求核实账户时传 true。只请求模型列表，不验证付费调用。"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "requiredResults": {
+    "media_connection_test": "success code message",
+    "media_model_list": "models systemDefault userDefault"
+  },
+  "connectionStatuses": [
+    "SUCCESS",
+    "CONFIG_MISSING",
+    "INVALID_API_KEY",
+    "PERMISSION_DENIED",
+    "RATE_LIMITED",
+    "NETWORK_ERROR",
+    "TIMEOUT",
+    "SERVICE_UNAVAILABLE",
+    "INVALID_RESPONSE"
+  ]
+}

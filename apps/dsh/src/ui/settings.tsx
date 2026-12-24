@@ -238,6 +238,7 @@ function VersionCard({ client }: { client?: Client }) {
 const labels: Record<keyof Preferences, string> = {
   schemaVersion: '设置格式版本',
   imageModelExplicit: '已指定图片模型',
+  videoModelExplicit: '已指定视频模型',
   imageUseVideoKey: '视频 / 图片 / 文本模型共用 API密钥',
   model: '视频模型（在对话中选择）',
   imageModel: '图片模型',
@@ -262,28 +263,7 @@ const hints: Partial<typeof labels> = {
     '分别裁剪第 2、3…段开头，例如 0.5,0。留空使用模型默认值，填 0 关闭；每项为 0–3 秒。',
   maxWaitMs: '至少 1 秒，支持小数。最长等待时间不得小于查询间隔。',
 }
-const groups: [string, string, (keyof Preferences)[], string?][] = [
-  ['advancedPicture', '画面', ['watermark']],
-  [
-    'advancedMerge',
-    '视频合并',
-    ['mergeMode', 'seamTrimSeconds'],
-    '所有原始分段自动保留，便于预览、续做和重新剪辑。',
-  ],
-  ['advancedWait', '查询与等待', ['pollIntervalMs', 'maxWaitMs']],
-  [
-    'advancedTools',
-    '本地工具',
-    ['ffmpegBinary', 'ffprobeBinary'],
-    '通常无需填写；已安装但无法自动识别时，可指定可执行文件路径。',
-  ],
-  [
-    'advancedStats',
-    '使用统计',
-    ['usageStatsEnabled'],
-    '用于改善插件并排查故障。当前版本仅保存偏好，不上报数据。',
-  ],
-]
+
 export function Settings({
   view,
   client,
@@ -447,7 +427,6 @@ export function Settings({
         busy ||
         readonly ||
         [
-          'model',
           'ratio',
           'generateAudio',
           'watermark',
@@ -469,6 +448,7 @@ export function Settings({
         ...value,
         [name]: next,
         ...(name === 'imageModel' ? { imageModelExplicit: true } : {}),
+        ...(name === 'model' ? { videoModelExplicit: true } : {}),
       })
     }
     return (
@@ -704,48 +684,9 @@ export function Settings({
           </div>
         </div>
       </div>
-      <details className="mom-section mom-advanced">
-        <summary className="mom-advanced-toggle">
-          <span>更多设置</span>
-          <span className="mom-hint">
-            单段视频参数在对话中确认 · 以下保留历史偏好
-          </span>
-        </summary>
-        <div className="mom-advanced-body">
-          <div className="mom-advanced-group" data-group="sectionVideo">
-            <div className="mom-parameter-heading">画面与声音</div>
-            <div className="mom-av-grid">
-              <div className="mom-av-card">
-                {field('ratio')}
-                <span className="mom-hint">选择横屏、竖屏或自动适配画面。</span>
-              </div>
-              <div className="mom-av-card mom-av-audio">
-                <span className="mom-label">声音设置</span>
-                {field('generateAudio')}
-                <span className="mom-hint">视频声音在对话中确认。</span>
-              </div>
-            </div>
-          </div>
-          {groups.map(([group, title, names, hint]) => (
-            <div
-              key={group}
-              className={
-                'mom-advanced-group' +
-                (group === 'advancedTools' ? ' mom-advanced-tools' : '')
-              }
-              data-group={group}
-            >
-              <div className="mom-parameter-heading">{title}</div>
-              <div className="mom-grid">{names.map(field)}</div>
-              {hint && (
-                <p className="mom-hint" style={{ margin: 0 }}>
-                  {hint}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      </details>
+      <p className="mom-hint">
+        视频模型作为创作推荐偏好；比例、清晰度、声音和费用在每次生成前确认。
+      </p>
       <VersionCard client={client} />
       {footer && (
         <div className="mom-footer" role="status">

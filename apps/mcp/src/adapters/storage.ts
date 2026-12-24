@@ -1,6 +1,7 @@
 import { constants } from 'node:fs'
 import { deliveryAdapter, safePreviewOpen } from './delivery.js'
 import {
+  localVideoTaskIds,
   boundedReader,
   exclusiveFileWriter,
   checkedFileOpen,
@@ -82,6 +83,7 @@ export function storageAdapter(
       ? async () => ({ mode: 'unavailable' as const })
       : deliveryAdapter(root, 'default_storage')
   return {
+    listVideoTaskIds: localVideoTaskIds(root, { join, realpath, readdir }),
     stageVideoDelivery: (id, data) => stage(id, 'video.mp4', data),
     writeOnce: (path, data) => createFile(safePath(path), data),
     readPreview: boundedReader(safePreviewOpen(root), safePath),
