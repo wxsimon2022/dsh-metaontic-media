@@ -98,29 +98,43 @@ export function apply(ctx: Host) {
       },
     }),
   )
-  async function saveImageModel(model: string | null) {
+  async function saveModel(type: 'image' | 'video', model: string | null) {
     if (writing || !ctx.storage) throw Error('设置不可写')
     writing = true
     try {
       const db = await (unit ??= openPreferences(ctx.storage))
       const previous = (await db.loadAll()).global
       const { value, message } = migratePreferences(
-        previous ? { ...previous, imageModel: defaults.imageModel } : previous,
+        previous
+          ? {
+              ...previous,
+              imageModel: defaults.imageModel,
+              model: defaults.model,
+            }
+          : previous,
       )
       if (message) throw Error('配置无效')
       await db.setGlobal({
         ...value,
         ...previous,
         schemaVersion: defaults.schemaVersion,
-        imageModel: model ?? defaults.imageModel,
-        imageModelExplicit: model !== null,
+        ...(type === 'image'
+          ? {
+              imageModel: model ?? defaults.imageModel,
+              imageModelExplicit: model !== null,
+            }
+          : {
+              model: model ?? defaults.model,
+              videoModelExplicit: model !== null,
+            }),
       })
     } finally {
       writing = false
     }
   }
   return {
-    saveImageModel,
+    saveImageModel: (model: string | null) => saveModel('image', model),
+    saveVideoModel: (model: string | null) => saveModel('video', model),
     preferences: async () => {
       if (!ctx.storage) return
       const db = await (unit ??= openPreferences(ctx.storage))

@@ -23,6 +23,7 @@ export interface DshHost {
   attachments?: import('../adapters/tools.js').Attachments
   readConfig?(): RuntimeConfig
   saveImageModel?(model: string | null): Promise<void>
+  saveVideoModel?(model: string | null): Promise<void>
   preferences?(): Promise<Preferences | undefined>
   credentials?: Credentials
   logger: Logger
@@ -38,11 +39,14 @@ export async function createDshApp(host: DshHost) {
       const raw = await host.preferences?.()
       // 型号失效不应影响凭证选择或阻止用户修复偏好。
       const result = migratePreferences(
-        raw ? { ...raw, imageModel: defaults.imageModel } : raw,
+        raw
+          ? { ...raw, imageModel: defaults.imageModel, model: defaults.model }
+          : raw,
       )
       if (result.message) throw new MediaError('INVALID_CONFIG')
       return {
         ...result.value,
+        model: raw?.model === undefined ? defaults.model : raw.model,
         imageModel:
           raw?.imageModel === undefined ? defaults.imageModel : raw.imageModel,
       }
@@ -67,6 +71,16 @@ export async function createDshApp(host: DshHost) {
           value.imageModel !== defaults.imageModel
           ? value.imageModel
           : null
+      },
+      async readVideoModel() {
+        const value = await preferences()
+        return value.videoModelExplicit || value.model !== defaults.model
+          ? value.model
+          : null
+      },
+      async setVideoModel(model) {
+        if (!host.saveVideoModel) throw Error()
+        await host.saveVideoModel(model)
       },
       async setImageModel(model) {
         if (!host.saveImageModel) throw Error()

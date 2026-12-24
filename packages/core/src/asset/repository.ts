@@ -42,7 +42,12 @@ export class AssetRepository<T extends AssetVersion> {
     const state: Manifest<T> = parsed ?? {
       id,
       type: this.type,
-      title: this.type === 'image' ? '图片' : '文章',
+      title:
+        this.type === 'image'
+          ? '图片'
+          : this.type === 'video'
+            ? '视频'
+            : '文章',
       createdAt: '',
       updatedAt: '',
       currentVersionId: '',

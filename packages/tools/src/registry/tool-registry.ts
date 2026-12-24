@@ -55,9 +55,18 @@ export class ToolRegistry {
         client,
         preferences,
       } = this.runtime.getContext()
-      const secret = await this.runtime.credential(
-        name.startsWith('video_') ? 'video' : 'image',
-      )
+      const video =
+        name.startsWith('video_') ||
+        (['media_model_list', 'media_connection_test'].includes(name) &&
+          (input as { type?: unknown } | null)?.type === 'video')
+      const secret = await this.runtime.credential(video ? 'video' : 'image')
+      // 历史工具跨图片与视频，防止独立视频密钥被当成收藏标签或返回文本。
+      const other = name.startsWith('media_history_')
+        ? await this.runtime.credential('video').catch(() => undefined)
+        : undefined
+      const secrets = [
+        ...new Set([secret, other].filter((key): key is string => !!key)),
+      ]
       const status = this.runtime.getStatus()
       if (status !== 'ready' && status !== 'unconfigured')
         throw new MediaError('RUNTIME_NOT_READY')
@@ -81,7 +90,7 @@ export class ToolRegistry {
           throw new MediaError('IMAGE_BUSY')
       }
       if (
-        secret &&
+        secrets.length &&
         (name === 'video_task_submit' ||
           name === 'media_history_favorite' ||
           name === 'article_compose' ||
@@ -89,7 +98,7 @@ export class ToolRegistry {
           name === 'image_edit' ||
           name === 'image_generate' ||
           name === 'image_task_submit') &&
-        JSON.stringify(parsed.data).includes(secret)
+        secrets.some((key) => JSON.stringify(parsed.data).includes(key))
       )
         throw new MediaError('INVALID_ARGUMENT')
       const data = await tool.execute(parsed.data, {
@@ -106,7 +115,10 @@ export class ToolRegistry {
         resolveImage: (assetId) => this.#images.get(assetId),
         config: { configured: !!secret },
         testConnection: client
-          ? () => this.runtime.testConnection()
+          ? (capability) =>
+              this.runtime.testConnection(
+                capability ?? (video ? 'video' : 'image'),
+              )
           : undefined,
       })
       if (
@@ -123,10 +135,11 @@ export class ToolRegistry {
       if (!json) throw new MediaError('TOOL_EXECUTION_FAILED')
       const safeData: unknown = JSON.parse(json, (key, value: unknown) => {
         if (
-          secret &&
-          (key.includes(secret) ||
-            (typeof value === 'string' &&
-              (value === secret || value.includes(secret))))
+          secrets.some(
+            (secret) =>
+              key.includes(secret) ||
+              (typeof value === 'string' && value.includes(secret)),
+          )
         )
           throw new MediaError('TOOL_EXECUTION_FAILED')
         return value

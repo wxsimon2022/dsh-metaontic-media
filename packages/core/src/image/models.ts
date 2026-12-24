@@ -7,6 +7,7 @@ import type {
 } from '@metaontic/media-contracts'
 import {
   imageRegistry,
+  videoRegistry,
   defaultModels,
   MediaError,
 } from '@metaontic/media-shared'
@@ -106,6 +107,21 @@ export async function listModels(
   type?: string,
   operation?: string,
 ) {
+  if (type === 'video') {
+    const saved = await readVideo(provider)
+    const userDefault =
+      videoRegistry.find((m) => m.id === saved && m.enabled)?.id ?? null
+    return {
+      systemDefault: defaultModels.video,
+      userDefault,
+      ...(saved !== null && !userDefault
+        ? { warning: '已保存的视频模型失效，请重新选择或重置。' }
+        : {}),
+      models: videoRegistry
+        .filter((m) => !operation || m.operations.includes(operation))
+        .map((m) => ({ ...m, accountVisibility: 'unverified' })),
+    }
+  }
   const saved = await read(provider)
   // 失效的偏好也要允许用户查看候选项，禁止回显配置中的任意字符串。
   const userDefault =
@@ -124,4 +140,48 @@ export async function listModels(
       )
       .map((m) => ({ ...m, accountVisibility: 'unverified' })),
   }
+}
+
+async function readVideo(provider?: PreferencesProvider) {
+  try {
+    return (await provider?.readVideoModel?.()) ?? null
+  } catch {
+    throw new MediaError('PREFERENCES_READ_FAILED')
+  }
+}
+function findVideoModel(name: string) {
+  const key = normalize(name)
+  const matches = videoRegistry.filter((m) =>
+    [m.id, m.displayName, ...m.aliases].some((a) => normalize(a) === key),
+  )
+  if (matches.length > 1) throw new MediaError('MODEL_AMBIGUOUS')
+  if (!matches[0]?.enabled) throw new MediaError('MODEL_UNKNOWN')
+  return matches[0]
+}
+export async function videoModelPreferences(provider?: PreferencesProvider) {
+  const saved = await readVideo(provider)
+  const entry = findVideoModel(saved ?? defaultModels.video)
+  return {
+    model: entry.id,
+    modelName: entry.displayName,
+    modelSource: saved === null ? 'system' : 'user',
+    videoModel: entry.id,
+    systemDefault: defaultModels.video,
+    userDefault: saved === null ? null : entry.id,
+    effectiveModel: entry.id,
+  }
+}
+export async function setVideoModelPreference(
+  provider: PreferencesProvider | undefined,
+  name: string | null,
+) {
+  const id = name === null ? null : findVideoModel(name).id
+  if (!provider?.readVideoModel || !provider.setVideoModel)
+    throw new MediaError('PREFERENCES_WRITE_FAILED')
+  try {
+    if ((await readVideo(provider)) !== id) await provider.setVideoModel(id)
+  } catch {
+    throw new MediaError('PREFERENCES_WRITE_FAILED')
+  }
+  return videoModelPreferences(provider)
 }

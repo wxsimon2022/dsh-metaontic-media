@@ -2,7 +2,14 @@ import { z } from 'zod/v4'
 import { historyList, historyItem, favoriteItem } from '@metaontic/media-core'
 import type { ToolDefinition } from '@metaontic/media-contracts'
 const list = z.strictObject({
-  type: z.enum(['image', 'article']).optional().describe('按图片或文章筛选。'),
+  type: z
+    .enum(['image', 'article', 'video'])
+    .optional()
+    .describe('按图片、文章或视频筛选。'),
+  taskStatus: z
+    .enum(['running', 'unknown', 'failed', 'cancelled', 'succeeded'])
+    .optional()
+    .describe('只筛选视频本地已记录状态；不访问渠道。'),
   favorite: z.boolean().optional().describe('按收藏状态过滤。'),
   page: z
     .number()
@@ -58,7 +65,7 @@ export const historyTools = [
   {
     name: 'media_history_list',
     description:
-      '分页查看当前工作区作品，每件只显示当前选中版本，按该版本创建时间倒序。',
+      '分页查看作品当前版本及当前视频账户的任务记录（含未完成），按创建时间倒序；不访问渠道。',
     inputSchema: list,
     execute(input, ctx) {
       return historyList(ctx, list.parse(input))
@@ -75,7 +82,7 @@ export const historyTools = [
   {
     name: 'media_history_get',
     description:
-      '读取作品摘要和当前版本。图片返回 editSource，可直接用作 image_edit 的第一张参考图。文章返回 articleId。',
+      '读取作品摘要和当前版本。图片返回 editSource，可直接用作 image_edit 的第一张参考图。文章返回 articleId，视频返回 taskId 和本地状态；实际状态用 video_task_get，成片用 video_deliver。',
     inputSchema: get,
     execute(input, ctx) {
       return historyItem(ctx, get.parse(input).assetId)

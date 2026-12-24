@@ -80,9 +80,19 @@ test('DSH 设置包使用宿主插槽，默认共用密钥、分开填写，保�
     expect(field('versionCurrent').textContent).toContain(
       JSON.parse(readFileSync('package.json', 'utf8')).version,
     )
-    expect(
-      window.document.querySelectorAll('.mom-advanced-group'),
-    ).toHaveLength(6)
+    expect(field('model').disabled).toBe(false)
+    for (const inactive of [
+      'mergeMode',
+      'seamTrimSeconds',
+      'ffmpegBinary',
+      'ffprobeBinary',
+      'pollIntervalMs',
+      'maxWaitMs',
+      'watermark',
+      'generateAudio',
+      'ratio',
+    ])
+      expect(field(inactive)).toBeNull()
     expect(window.document.querySelectorAll('.mom-model-card')).toHaveLength(3)
     expect(field('sidebarAssistantEnabled')).toBeNull()
     expect(button('check-connection').disabled).toBe(true)
@@ -119,8 +129,7 @@ test('DSH 设置包使用宿主插槽，默认共用密钥、分开填写，保�
     expect(
       button('check-connection').closest('[data-group]').dataset.group,
     ).toBe('text-model')
-    expect(field('pollIntervalMs').value).toBe('5')
-    expect(field('maxWaitMs').value).toBe('600')
+    expect(field('model').disabled).toBe(false)
     await act(async () => button('reset').click())
     expect(confirm).toHaveBeenCalledOnce()
     expect(field('imageUseVideoKey').checked).toBe(false)

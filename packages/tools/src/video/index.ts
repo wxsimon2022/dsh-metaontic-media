@@ -30,7 +30,7 @@ const submit = z.strictObject({
   model: z
     .enum(videoProfile.models)
     .describe(
-      '本次 Seedance 2.0 模型；推荐 Mini，用户确认 Fast 后可选择 Fast。',
+      '本次已确认的 Seedance 2.0 模型；通过 media_preferences_get(type=video) 获取推荐默认值，显式确认后传完整 ID。',
     ),
   prompt: z
     .string()
@@ -71,7 +71,7 @@ export const videoTools = [
   {
     name: 'video_task_get',
     description:
-      '免费查询同一视频任务一次；按 retryAfterMs 查询原 taskId。unknown、retryable=false 时停止自动查询并核对；不得再次提交。succeeded 且 video 存在才代表有效 MP4 已保存，不代表已展示。',
+      '免费查询同一视频任务一次；按 retryAfterMs 查询原 taskId；拒绝、过期、取消和失败均为终止状态。unknown、retryable=false 时停止自动查询并核对；不得再次提交。succeeded 且 video 存在才代表有效 MP4 已保存，不代表已展示。',
     inputSchema: get,
     execute(input, ctx) {
       return getVideoTask(get.parse(input).taskId, ctx)

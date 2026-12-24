@@ -38,10 +38,28 @@ async function checkVideo(execute) {
   const started = await execute('video_task_submit', args)
   assert.equal(started.taskId, args.requestId)
   assert.equal(started.status, 'running')
+  const candidates = await execute('media_model_list', { type: 'video' })
+  assert.equal(candidates.models.length, 2)
+  assert.equal(
+    (await execute('media_preferences_get', { type: 'video' })).systemDefault,
+    args.model,
+  )
+  const history = await execute('media_history_list', {
+    type: 'video',
+    taskStatus: 'running',
+  })
+  assert(
+    history.items.some(
+      (item) => item.taskId === args.requestId && item.phase === 'queued',
+    ),
+  )
   const task = { taskId: args.requestId }
   const finished = await execute('video_task_get', task)
   assert.equal(finished.status, 'succeeded')
   assert.equal(finished.video.size, mockVideo.length)
+  const local = await execute('media_history_get', { assetId: args.requestId })
+  assert.equal(local.status, 'succeeded')
+  assert.equal(local.taskId, args.requestId)
   const deliver = await execute('video_deliver', task)
   assert.equal(deliver.delivery.mode, 'default_storage')
   assert.deepEqual(

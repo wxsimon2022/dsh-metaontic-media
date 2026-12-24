@@ -3,6 +3,7 @@ import type {
   ImageRatio,
   ImageResolution,
   ImageModelDefinition,
+  VideoModelDefinition,
 } from '@metaontic/media-contracts'
 const seedream55 = 'doubao-seedream-5-5-261028'
 const definitions = [
@@ -120,3 +121,34 @@ export const imageRegistry: readonly ImageModelDefinition[] = definitions.map(
     capabilities: imageCapabilities[d.id],
   }),
 )
+
+export const videoRegistry: readonly VideoModelDefinition[] =
+  videoProfile.models.map((id, i) => {
+    const name = i === 0 ? 'Mini' : 'Fast'
+    const operations = ['text-to-video', 'image-to-video']
+    return {
+      id,
+      displayName: 'Seedance 2.0 ' + name,
+      aliases: [name, 'Seedance ' + name],
+      type: 'video',
+      enabled: true,
+      operations,
+      capabilities: {
+        mediaType: 'video',
+        inputMediaTypes: ['image'],
+        outputMediaTypes: ['video'],
+        supportedAspectRatios: videoProfile.ratios,
+        supportedResolutions: videoProfile.resolutions,
+        maxReferences: 1,
+        asyncTasks: true,
+        maxOutputCount: 1,
+        executionMode: 'async',
+        operations,
+        textToVideo: true,
+        firstFrameToVideo: true,
+        minDuration: videoProfile.minDuration,
+        maxDuration: videoProfile.maxDuration,
+        generateAudio: true,
+      },
+    }
+  })

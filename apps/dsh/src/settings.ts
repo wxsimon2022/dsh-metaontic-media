@@ -10,6 +10,7 @@ export const defaults = {
   schemaVersion: 1,
   imageUseVideoKey: true,
   imageModelExplicit: false,
+  videoModelExplicit: false,
   model: String(defaultModels.video),
   imageModel: String(defaultModels.image),
   textModel: String(defaultModels.text),

@@ -41,6 +41,7 @@ export interface StorageProvider {
     filename: string,
     data: Uint8Array,
   ): Promise<DeliveryFile>
+  listVideoTaskIds?(): Promise<string[]>
   stageVideoDelivery?(
     versionId: string,
     data: Uint8Array,
@@ -123,7 +124,7 @@ export interface ToolContext extends Pick<
   resolveImage(
     assetId: string,
   ): import('./media/image.js').GeneratedImage | undefined
-  testConnection?: () => Promise<ConnectionTestResult>
+  testConnection?: (capability?: Capability) => Promise<ConnectionTestResult>
   toolCount?: number
   status: 'ready' | 'unconfigured'
   config: ReturnType<ConfigProvider['summary']>

@@ -1,6 +1,7 @@
 import type { StorageProvider } from '@metaontic/media-contracts'
 export function storageAdapter(host: StorageProvider): StorageProvider {
   return {
+    listVideoTaskIds: host.listVideoTaskIds?.bind(host),
     stageVideoDelivery: host.stageVideoDelivery?.bind(host),
     writeOnce: host.writeOnce?.bind(host),
     readPreview: host.readPreview?.bind(host),
@@ -18,6 +19,18 @@ export function storageAdapter(host: StorageProvider): StorageProvider {
 export function memoryStorage(): StorageProvider {
   const files = new Map<string, Uint8Array>()
   return {
+    async listVideoTaskIds() {
+      return [
+        ...new Set(
+          [...files.keys()]
+            .filter(
+              (p) =>
+                p.startsWith('video-tasks/') && p.endsWith('/started.json'),
+            )
+            .map((p) => p.split('/')[1]),
+        ),
+      ]
+    },
     async writeOnce(p, v) {
       if (files.has(p)) return false
       files.set(p, v.slice())

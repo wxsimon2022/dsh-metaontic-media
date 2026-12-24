@@ -1,11 +1,10 @@
 const messages = {
   MODEL_UNKNOWN:
-    '模型名称未知、已失效或未启用。请用 media_model_list 查看可用名称，或重置图片模型偏好。',
+    '模型名称未知、已失效或未启用。请用 media_model_list 查看可用名称，或重置对应模型偏好。',
   MODEL_AMBIGUOUS:
     '模型名称不明确，请用 media_model_list 查询并指定完整展示名。',
-  PREFERENCES_READ_FAILED:
-    '无法安全读取图片模型偏好，请检查配置文件或宿主设置。',
-  PREFERENCES_WRITE_FAILED: '图片模型偏好保存失败，请检查配置写入权限。',
+  PREFERENCES_READ_FAILED: '无法安全读取模型偏好，请检查配置文件或宿主设置。',
+  PREFERENCES_WRITE_FAILED: '模型偏好保存失败，请检查配置写入权限。',
 
   IMAGE_REFERENCE_FAILED:
     '参考图下载失败。仅允许公网 HTTPS 图片直链，不接受内网地址、重定向或超限文件，未提交模型请求。',
@@ -33,6 +32,8 @@ const messages = {
   VIDEO_UNSUPPORTED:
     '当前视频模型、参数或参考素材不受支持，未自动改用其他模型。',
   VIDEO_AUTH: '视频账户或凭证与原任务不一致，请核对视频密钥后查询原任务。',
+  VIDEO_REJECTED: '视频渠道明确拒绝本次请求，请核对参数或账户权限。',
+  VIDEO_RATE_LIMITED: '视频查询受限，请稍后查询原任务。',
   VIDEO_QUERY_FAILED: '视频任务查询暂时失败，可继续查询同一任务。',
   VIDEO_UNKNOWN: '视频任务状态不明，请核对原任务，禁止重复提交。',
   VIDEO_INVALID: '未取得有效的 MP4 视频，请查询原任务，不要重新提交。',

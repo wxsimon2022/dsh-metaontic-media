@@ -353,3 +353,179 @@ test('视频工具只加入自媒体专家，保留图文能力和审批边界',
   ).toEqual(['video_task_submit', 'video_task_get', 'video_deliver'])
   await app.dispose()
 })
+
+test('旧任务可跨进程列出、收藏、搜索、恢复，历史不发网络请求且隔离原账户', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'video-history-'))
+  let credential = key
+  const config = createConfig(() => ({ apiKey: credential }))
+  const storage = storageAdapter(root)
+  const create = () =>
+    createMediaApp({
+      config,
+      storage,
+      videoClient: createVideoClient(async () => ({ config })),
+      platform: { id: 'mcp', name: 'test', version: 'test' },
+      logger: console,
+    })
+  const post = vi.fn(async (url: string, options: RequestInit) => {
+    if (options.method === 'POST')
+      return Response.json({ id: 'provider-history' })
+    if (url === artifactUrl) return new Response(bytes)
+    return Response.json({
+      id: 'provider-history',
+      status: 'succeeded',
+      content: { video_url: artifactUrl },
+    })
+  })
+  vi.stubGlobal('fetch', post)
+  let app = await create()
+  const task = input()
+  try {
+    await app.tools.execute('video_task_submit', task)
+    expect(
+      await app.tools.execute('media_history_list', {
+        type: 'video',
+        taskStatus: 'running',
+      }),
+    ).toMatchObject({
+      data: {
+        total: 1,
+        items: [
+          {
+            taskId: task.requestId,
+            status: 'running',
+            phase: 'queued',
+            type: 'video',
+          },
+        ],
+      },
+    })
+    expect(post).toHaveBeenCalledTimes(1)
+    await app.dispose()
+    app = await create()
+    expect(
+      await app.tools.execute('media_history_get', { assetId: task.requestId }),
+    ).toMatchObject({
+      data: { taskId: task.requestId, requested: { duration: 5 } },
+    })
+    expect(
+      await app.tools.execute('media_history_favorite', {
+        assetId: task.requestId,
+        favorite: true,
+        label: '商品短片',
+      }),
+    ).toMatchObject({ data: { favorite: true, title: '商品短片' } })
+    const got = await Promise.all(
+      Array.from({ length: 3 }, () =>
+        app.tools.execute('video_task_get', { taskId: task.requestId }),
+      ),
+    )
+    expect(got.every((r) => r.success)).toBe(true)
+    expect(post).toHaveBeenCalledTimes(3)
+    await app.dispose()
+    app = await create()
+    expect(
+      await app.tools.execute('media_history_search', {
+        type: 'video',
+        query: '商品短片',
+        favorite: true,
+        taskStatus: 'succeeded',
+      }),
+    ).toMatchObject({
+      data: {
+        total: 1,
+        items: [
+          {
+            taskId: task.requestId,
+            status: 'succeeded',
+            phase: 'saved',
+            favorite: true,
+          },
+        ],
+      },
+    })
+    expect(
+      await app.tools.execute('media_history_list', { type: 'image' }),
+    ).toMatchObject({ data: { total: 0 } })
+    credential = 'other-account'
+    expect(
+      await app.tools.execute('media_history_list', { type: 'video' }),
+    ).toMatchObject({ data: { total: 0 } })
+    expect(
+      await app.tools.execute('media_history_get', { assetId: task.requestId }),
+    ).toMatchObject({ success: false })
+    expect(
+      await app.tools.execute('media_history_favorite', {
+        assetId: task.requestId,
+        favorite: false,
+      }),
+    ).toMatchObject({ success: false })
+    expect(post).toHaveBeenCalledTimes(3)
+  } finally {
+    await app.dispose()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('视频渠道拒绝、查询限流、过期与不明提交分别处理，原任务不重提', async () => {
+  const config = createConfig({ apiKey: key })
+  const app = await createMediaApp({
+    config,
+    storage: memoryStorage(),
+    videoClient: createVideoClient(async () => ({ config })),
+    platform: { id: 'mcp', name: 'test', version: 'test' },
+    logger: console,
+  })
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(new Response('', { status: 400 }))
+    .mockResolvedValueOnce(Response.json({ id: 'provider-expired' }))
+    .mockResolvedValueOnce(new Response('', { status: 429 }))
+    .mockResolvedValueOnce(
+      Response.json({ id: 'provider-expired', status: 'expired' }),
+    )
+    .mockRejectedValueOnce(Error('connection lost'))
+  vi.stubGlobal('fetch', f)
+  const rejected = input(),
+    expired = input(),
+    unknown = input()
+  try {
+    expect(
+      await app.tools.execute('video_task_submit', rejected),
+    ).toMatchObject({
+      data: { status: 'failed', phase: 'provider_rejected', retryable: false },
+    })
+    expect(
+      await app.tools.execute('video_task_submit', rejected),
+    ).toMatchObject({ data: { phase: 'provider_rejected' } })
+    await app.tools.execute('video_task_submit', expired)
+    expect(
+      await app.tools.execute('video_task_get', { taskId: expired.requestId }),
+    ).toMatchObject({
+      data: { status: 'running', phase: 'query_failed', retryAfterMs: 15000 },
+    })
+    expect(
+      await app.tools.execute('video_task_get', { taskId: expired.requestId }),
+    ).toMatchObject({
+      data: { status: 'failed', phase: 'provider_expired', retryable: false },
+    })
+    expect(
+      await app.tools.execute('video_task_get', { taskId: expired.requestId }),
+    ).toMatchObject({ data: { phase: 'provider_expired' } })
+    expect(await app.tools.execute('video_task_submit', unknown)).toMatchObject(
+      {
+        data: {
+          status: 'unknown',
+          phase: 'submission_unknown',
+          retryable: false,
+        },
+      },
+    )
+    expect(await app.tools.execute('video_task_submit', unknown)).toMatchObject(
+      { data: { status: 'unknown' } },
+    )
+    expect(f).toHaveBeenCalledTimes(5)
+  } finally {
+    await app.dispose()
+  }
+})
