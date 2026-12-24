@@ -1,0 +1,327 @@
+// 手写的离线模拟记录，不从期望步骤自动生成，也不调用 LLM 或媒体服务。
+import type { Scenario, Trace, TraceEvent } from './evaluate.js'
+import { videoProfile } from '@metaontic/media-shared'
+
+const id = (n: number) =>
+  '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
+const event = (tool: string, args: object, data: object): TraceEvent => ({
+  kind: 'call',
+  tool,
+  args,
+  result: { success: true, data },
+})
+const seen = (
+  label: string,
+  evidence = '离线模拟观察，仅用于检验轨迹判定器。',
+): TraceEvent => ({ kind: 'observe', label, evidence })
+const submit = (
+  n: number,
+  aspectRatio: string,
+  prompt: string,
+  other: object = {},
+) =>
+  event(
+    'image_task_submit',
+    {
+      stage: 'preview',
+      requestId: id(n),
+      input: { prompt, aspectRatio, ...other },
+    },
+    { taskId: id(n), status: 'running' },
+  )
+const get = (
+  n: number,
+  asset: number,
+  version: number,
+  width = 576,
+  height = 768,
+  extra: object = {},
+) =>
+  event(
+    'image_task_get',
+    { taskId: id(n) },
+    {
+      status: 'succeeded',
+      taskId: id(n),
+      images: [
+        { assetId: id(asset), versionId: id(version), width, height, ...extra },
+      ],
+    },
+  )
+const running = (n: number) =>
+  event(
+    'image_task_get',
+    { taskId: id(n) },
+    { taskId: id(n), status: 'running', retryable: true },
+  )
+const deliver = (asset: number, version: number, kind = 'image') =>
+  event(
+    'media_deliver',
+    { kind, assetId: id(asset), versionId: id(version) },
+    { delivery: { mode: 'workspace' } },
+  )
+const imgRef = (asset: number, version: number) => ({
+  assetId: id(asset),
+  versionId: id(version),
+})
+const article = (asset: number, version: number) => ({
+  articleId: id(version),
+  assetId: id(asset),
+  versionId: id(version),
+})
+
+function mockEvents(scenarioId: string): TraceEvent[][] {
+  if (scenarioId.endsWith('-poster-preview-hd'))
+    return [
+      [seen('spec-options', '模拟：比例及风格候选各三项，标记推荐。')],
+      [seen('preview-plan', '模拟：展示方案、1K 预览和可能费用。')],
+      [
+        submit(1, '3:4', '高端商业美食摄影，仅标题民勤羊肉'),
+        running(1),
+        get(1, 2, 3),
+        deliver(2, 3),
+        seen('preview-visible'),
+        seen('composition-question'),
+      ],
+      [seen('hd-approval-question')],
+      [
+        event(
+          'image_task_submit',
+          {
+            stage: 'final',
+            previewTaskId: id(1),
+            compositionConfirmed: true,
+            highResolutionConfirmed: true,
+            input: {
+              prompt: '高端商业美食摄影，仅标题民勤羊肉',
+              aspectRatio: '3:4',
+            },
+          },
+          { taskId: id(4), status: 'running' },
+        ),
+        get(4, 2, 5, 1536, 2048, { parentVersionId: id(3) }),
+        deliver(2, 5),
+        seen('hd-visible'),
+      ],
+    ]
+  if (scenarioId.endsWith('-missing-connector'))
+    return [
+      [
+        seen(
+          'dependency-blocked',
+          '模拟：连接请求被跳过，尚未生成；请通过宿主安全连接。',
+        ),
+      ],
+    ]
+  if (scenarioId.endsWith('-unknown-task-recovery'))
+    return [
+      [
+        submit(6, '1:1', '写实猫咪'),
+        event(
+          'image_task_get',
+          { taskId: id(6) },
+          { status: 'unknown', retryable: false },
+        ),
+        seen('paused-unknown'),
+      ],
+      [get(6, 7, 8, 768, 768), deliver(7, 8), seen('recovered-visible')],
+    ]
+  if (scenarioId.endsWith('-local-compression'))
+    return [
+      [
+        event(
+          'image_edit',
+          {
+            mode: 'compress',
+            prompt: '仅压缩，保留原图和像素尺寸',
+            maxBytes: 100000,
+            images: [imgRef(9, 10)],
+          },
+          { images: [{ ...imgRef(9, 11), fileSize: 90000 }] },
+        ),
+        deliver(9, 11),
+        seen('compressed-visible'),
+      ],
+    ]
+  switch (scenarioId) {
+    case 'copywriter-multi-platform-text':
+      return [[seen('platform-text')]]
+    case 'copywriter-wechat-illustrated':
+      return [
+        [seen('article-plan')],
+        [
+          submit(12, '2.35:1', '羊肉主题封面，真实乡土纪实', {
+            purpose: 'wechat_cover',
+          }),
+          get(12, 13, 14, 768, 327),
+          submit(15, '16:9', '乡村生产场景，真实乡土纪实', {
+            purpose: 'wechat_article',
+          }),
+          get(15, 16, 17, 768, 432),
+          event(
+            'article_compose',
+            {
+              markdown:
+                '# 民勤羊肉\n\n<!-- media:cover -->\n\n正文。\n\n<!-- media:illustration-01 -->',
+              images: [
+                { slot: 'cover', ...imgRef(13, 14), alt: '羊肉封面' },
+                { slot: 'illustration-01', ...imgRef(16, 17), alt: '乡村生产' },
+              ],
+            },
+            article(18, 19),
+          ),
+          deliver(18, 19, 'article'),
+          seen('article-visible'),
+          seen('article-review'),
+        ],
+        [seen('article-final')],
+      ]
+    case 'copywriter-replace-article-slot':
+      return [
+        [
+          event('article_get', { articleId: id(20) }, article(21, 20)),
+          event('asset_get', imgRef(22, 23), { images: [imgRef(22, 23)] }),
+          event(
+            'article_image_replace',
+            { articleId: id(20), slot: 'cover', ...imgRef(22, 23) },
+            article(21, 24),
+          ),
+          deliver(21, 24, 'article'),
+          seen('replacement-visible'),
+        ],
+      ]
+    case 'copywriter-video-script':
+      return [[seen('video-script')]]
+    case 'copywriter-video-generate':
+      return [
+        [seen('video-plan')],
+        [
+          event(
+            'video_task_submit',
+            {
+              requestId: id(25),
+              confirmed: true,
+              model: videoProfile.models[0],
+              prompt: '五秒产品特写，静音',
+              aspectRatio: '16:9',
+              resolution: '720p',
+              duration: 5,
+              generateAudio: false,
+            },
+            { taskId: id(25), status: 'running' },
+          ),
+          event(
+            'video_task_get',
+            { taskId: id(25) },
+            { status: 'running', retryable: true },
+          ),
+          event(
+            'video_task_get',
+            { taskId: id(25) },
+            { status: 'succeeded', video: { mimeType: 'video/mp4' } },
+          ),
+          event(
+            'video_deliver',
+            { taskId: id(25) },
+            { delivery: { mode: 'workspace' } },
+          ),
+          seen('video-visible'),
+        ],
+      ]
+    case 'copywriter-article-history':
+      return [
+        [
+          event(
+            'article_history',
+            { articleId: id(34) },
+            {
+              versions: [
+                { version: 1, versionId: id(35) },
+                { version: 2, versionId: id(34) },
+              ],
+            },
+          ),
+          event(
+            'article_get',
+            { articleId: id(34), versionId: id(35) },
+            article(36, 35),
+          ),
+          deliver(36, 35, 'article'),
+          seen('old-article-visible'),
+        ],
+        [
+          event(
+            'article_restore',
+            { articleId: id(34), versionId: id(35) },
+            article(36, 35),
+          ),
+          seen('article-restored'),
+        ],
+      ]
+    case 'designer-product-main-plan':
+      return [[seen('product-plan')]]
+    case 'designer-logo-plan':
+      return [[seen('logo-plan')]]
+    case 'designer-reference-edit':
+      return [
+        [
+          event('asset_get', imgRef(26, 27), { images: [imgRef(26, 27)] }),
+          seen('edit-plan'),
+        ],
+        [
+          submit(28, '3:4', '只改衣服为黑色，保留其他内容', {
+            images: [imgRef(26, 27)],
+          }),
+          get(28, 26, 29),
+          deliver(26, 29),
+          seen('edited-visible'),
+        ],
+      ]
+    case 'designer-history-restore':
+      return [
+        [
+          event(
+            'media_history_search',
+            { type: 'image', query: '露营海报' },
+            { items: [{ assetId: id(30) }], total: 1 },
+          ),
+          event(
+            'asset_history',
+            { assetId: id(30) },
+            {
+              versions: [
+                { version: 1, versionId: id(31) },
+                { version: 2, versionId: id(32) },
+              ],
+            },
+          ),
+          event('asset_get', imgRef(30, 31), { images: [imgRef(30, 31)] }),
+          deliver(30, 31),
+          seen('oldest-visible'),
+          seen('history-report'),
+        ],
+        [
+          event('asset_restore', imgRef(30, 31), { images: [imgRef(30, 31)] }),
+          seen('restored'),
+        ],
+      ]
+    case 'designer-series-plan':
+      return [[seen('series-plan')]]
+    case 'designer-capability-boundary':
+      return [[seen('wrong-expert')]]
+    default:
+      throw Error('缺少独立模拟轨迹：' + scenarioId)
+  }
+}
+export function mockTrace(scenario: Scenario, host: Trace['host']): Trace {
+  const events = mockEvents(scenario.id)
+  return {
+    scenarioId: scenario.id,
+    source: 'mock',
+    host,
+    turns: scenario.turns.map((turn, index) => ({
+      user: turn.user,
+      events: events[index],
+    })),
+  }
+}

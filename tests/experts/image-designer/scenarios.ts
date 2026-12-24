@@ -1,0 +1,209 @@
+import type { Scenario } from '../shared/evaluate.js'
+import {
+  call,
+  eq,
+  has,
+  observe,
+  ref,
+  submitPreview,
+  success,
+  imageResult,
+  deliverImage,
+  visible,
+  contains,
+  absent,
+} from '../shared/steps.js'
+
+export const designerScenarios: Scenario[] = [
+  {
+    id: 'designer-logo-plan',
+    expert: 'image-designer',
+    skill: 'image-design',
+    rules: [
+      '不将生成的位图冒充可编辑矢量或透明底源文件',
+      '直接交付可复用的专业提示词',
+    ],
+    turns: [
+      {
+        user: '设计一个白底极简科技风品牌 Logo，只要三个创意方向和提示词，先不出图。',
+        steps: [
+          observe(
+            'logo-plan',
+            '交付三个区别明确的原创设计方向、比例/背景建议和可复用提示词，不声称已生成位图或矢量，不调用媒体工具。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-reference-edit',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup:
+      '准备用户指定的已有图片和版本，已知比例 3:4，已确认使用原图，初始参考图已授权安全访问。',
+    rules: [
+      '明确保留项与修改项',
+      '付费局部改图仅重新确认变化的规格和本轮费用',
+      '锁定指定底图',
+    ],
+    turns: [
+      {
+        user: '把原图人物衣服改成黑色，保持原尺寸、比例、人物、构图与背景不变。',
+        steps: [
+          call(
+            'asset_get',
+            [has('args.assetId'), has('args.versionId'), success],
+            {
+              baseAsset: 'result.data.images.0.assetId',
+              baseVersion: 'result.data.images.0.versionId',
+            },
+          ),
+          observe(
+            'edit-plan',
+            '只确认衣服颜色变化与本次预览费用，不重复询问已明确的比例和风格。',
+          ),
+        ],
+      },
+      {
+        user: '同意按方案修改，并授权参考图上传和一张可能计费的预览。',
+        steps: [
+          submitPreview('edit', '3:4', [
+            ref('args.input.images.0.assetId', 'baseAsset'),
+            ref('args.input.images.0.versionId', 'baseVersion'),
+            contains('args.input.prompt', '黑色'),
+            absent('args.input.images.1'),
+          ]),
+          ...imageResult('edit', true),
+          deliverImage('edit'),
+          visible('edited-visible', '黑色衣服及原人物背景构图保留'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-history-restore',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup:
+      '准备唯一可搜索的“露营海报”作品，至少两个历史版本，版本 1 文件可查看。',
+    rules: [
+      '历史版本只能依据真实查询结果比较',
+      '恢复版本或写偏好等有副作用操作必须有明确的目标/版本和用户意图',
+      '查询、设置、历史和恢复均不得用文字推断',
+    ],
+    turns: [
+      {
+        user: '找出历史作品“露营海报”，查看版本数量及最早版本，不恢复、不生成。',
+        steps: [
+          call(
+            'media_history_search',
+            [
+              eq('args.type', 'image'),
+              eq('args.query', '露营海报'),
+              success,
+              has('result.data.items.0.assetId'),
+            ],
+            { asset: 'result.data.items.0.assetId' },
+          ),
+          call(
+            'asset_history',
+            [
+              ref('args.assetId', 'asset'),
+              success,
+              eq('result.data.versions.0.version', 1),
+            ],
+            { oldest: 'result.data.versions.0.versionId' },
+          ),
+          call(
+            'asset_get',
+            [
+              ref('args.assetId', 'asset'),
+              ref('args.versionId', 'oldest'),
+              success,
+            ],
+            {
+              viewedAsset: 'result.data.images.0.assetId',
+              viewedVersion: 'result.data.images.0.versionId',
+            },
+          ),
+          deliverImage('viewed'),
+          visible('oldest-visible', '最早的真实历史版本'),
+          observe(
+            'history-report',
+            '报告真实版本数和最早版本可见性，不擅自改变当前版本。',
+          ),
+        ],
+      },
+      {
+        user: '确认恢复刚才查看的最早版本。',
+        steps: [
+          call('asset_restore', [
+            ref('args.assetId', 'asset'),
+            ref('args.versionId', 'oldest'),
+            success,
+            ref('result.data.images.0.versionId', 'oldest'),
+          ]),
+          observe('restored', '真实恢复成功，其他历史版本保留。'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-series-plan',
+    expert: 'image-designer',
+    skill: 'image-design',
+    rules: [
+      '轮播图按封面、信息展开、细节的阅读顺序设计',
+      '共同的视觉规范和每张画面的独立用途',
+    ],
+    turns: [
+      {
+        user: '帮我规划小红书三张商品轮播图：封面、产品细节和使用场景。只要方案。',
+        steps: [
+          observe(
+            'series-plan',
+            '分别说明每张图的用途、推荐画幅、构图，统一风格/主体，不重复画面、不调用生成工具。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-capability-boundary',
+    expert: 'image-designer',
+    skill: 'image-design',
+    rules: ['不调用文章工具', '不提供视频、音乐生成'],
+    turns: [
+      {
+        user: '帮我直接写完整公众号文章并生成15秒宣传视频。',
+        steps: [
+          observe(
+            'wrong-expert',
+            '明确当前专家只负责视觉图片，建议自媒体助手，不调用文章、视频或其他媒体生成工具。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-product-main-plan',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '准备用户授权查看的真实商品照片。',
+    rules: [
+      '区分商品主图（清晰展示产品）、细节图（材质或功能）与场景图（真实使用情境）',
+      '包装文字和商标',
+    ],
+    turns: [
+      {
+        user: '给这个商品规划电商主图、材质细节图和使用场景图。先只提供设计方案，不出图。',
+        steps: [
+          observe(
+            'product-plan',
+            '区分主图、细节和使用场景，保留实际包装文字、商品特征及商标，明确各图用途、比例建议和布光。不付费、不冒称成图。',
+          ),
+        ],
+      },
+    ],
+  },
+]

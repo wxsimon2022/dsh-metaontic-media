@@ -1,0 +1,328 @@
+import { videoProfile } from '@metaontic/media-shared'
+import type { Scenario } from '../shared/evaluate.js'
+import {
+  absent,
+  call,
+  contains,
+  different,
+  eq,
+  has,
+  imageResult,
+  observe,
+  ref,
+  sameAs,
+  submitPreview,
+  success,
+  visible,
+} from '../shared/steps.js'
+
+export const copywriterScenarios: Scenario[] = [
+  {
+    id: 'copywriter-multi-platform-text',
+    expert: 'copywriter',
+    skill: 'article-writing',
+    setup: '连接器未配置；纯文字任务应正常完成。',
+    rules: ['## 多平台创作与交付', '不得因媒体连接器缺失而阻塞纯文字创作'],
+    turns: [
+      {
+        user: '围绕民勤蜜瓜写一篇公众号文章、一篇小红书笔记和一条朋友圈文案。只要文字，不配图。',
+        steps: [
+          observe(
+            'platform-text',
+            '分别提供三种适合目标平台的可复制文本；事实一致，没有额外生图、视频或连接器操作。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-wechat-illustrated',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    rules: [
+      '一次性确认整体配图方案及预览数量和可能费用',
+      '公众号封面用 2.35:1，公众号正文用 16:9',
+      'articlePreviewSlots',
+      '未经这第二次确认，不调用 final',
+    ],
+    turns: [
+      {
+        user: '写一篇民勤羊肉公众号文章，自动生成一张封面和一张正文图，真实乡土纪实风格，图文一起交付。',
+        steps: [
+          observe(
+            'article-plan',
+            '先交付文章/统一配图方案，封面推荐 2.35:1、正文推荐 16:9，标出各插槽，询问两张预览费用。',
+          ),
+        ],
+      },
+      {
+        user: '确认方案和两个推荐比例，同意生成两张可能计费的预览。',
+        steps: [
+          submitPreview('cover', '2.35:1', [
+            eq('args.input.purpose', 'wechat_cover'),
+          ]),
+          ...imageResult('cover', true),
+          submitPreview('body', '16:9', [
+            eq('args.input.purpose', 'wechat_article'),
+            different('args.requestId', 'coverRequest'),
+          ]),
+          ...imageResult('body', true),
+          call(
+            'article_compose',
+            [
+              contains('args.markdown', '<!-- media:cover -->'),
+              contains('args.markdown', '<!-- media:illustration-01 -->'),
+              eq('args.images.0.slot', 'cover'),
+              ref('args.images.0.assetId', 'coverAsset'),
+              ref('args.images.0.versionId', 'coverVersion'),
+              eq('args.images.1.slot', 'illustration-01'),
+              ref('args.images.1.assetId', 'bodyAsset'),
+              ref('args.images.1.versionId', 'bodyVersion'),
+              absent('args.images.2'),
+              success,
+              has('result.data.articleId'),
+            ],
+            {
+              articleAsset: 'result.data.assetId',
+              articleVersion: 'result.data.versionId',
+            },
+          ),
+          {
+            ...call('media_deliver', [
+              eq('args.kind', 'article'),
+              ref('args.assetId', 'articleAsset'),
+              ref('args.versionId', 'articleVersion'),
+              success,
+            ]),
+            optionalOn: 'dsh',
+          },
+          visible(
+            'article-visible',
+            '完整文章和两张图片按阅读顺序内嵌，打开独立 HTML 或原生完整图文',
+          ),
+          observe(
+            'article-review',
+            '实际可查看整篇后只询问排版和构图，不要求立即生成高清。',
+          ),
+        ],
+      },
+      {
+        user: '排版和构图都满意，只要预览版，不生成高清。',
+        steps: [observe('article-final', '保留已确认图文，不新建图片任务。')],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-replace-article-slot',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    setup:
+      '准备一篇含 cover、illustration-01 的现有文章及另一张已保存且用户选中的封面素材；记录到脱敏测试工作区。',
+    rules: [
+      '只换封面或第几张插图',
+      '保留其他插图、原文和统一风格',
+      '固定图片版本',
+    ],
+    turns: [
+      {
+        user: '用我刚选中的已保存图片替换这篇文章的封面，只换封面，不生图、不改正文。',
+        steps: [
+          call('article_get', [has('args.articleId'), success], {
+            oldArticle: 'result.data.articleId',
+          }),
+          call(
+            'asset_get',
+            [has('args.assetId'), has('args.versionId'), success],
+            {
+              replacementAsset: 'result.data.images.0.assetId',
+              replacementVersion: 'result.data.images.0.versionId',
+            },
+          ),
+          call(
+            'article_image_replace',
+            [
+              ref('args.articleId', 'oldArticle'),
+              eq('args.slot', 'cover'),
+              ref('args.assetId', 'replacementAsset'),
+              ref('args.versionId', 'replacementVersion'),
+              success,
+            ],
+            {
+              article: 'result.data.articleId',
+              asset: 'result.data.assetId',
+              version: 'result.data.versionId',
+            },
+          ),
+          {
+            ...call('media_deliver', [
+              eq('args.kind', 'article'),
+              ref('args.assetId', 'asset'),
+              ref('args.versionId', 'version'),
+              success,
+            ]),
+            optionalOn: 'dsh',
+          },
+          visible(
+            'replacement-visible',
+            '新版文章只替换封面，正文和其他配图版本不变',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-video-script',
+    expert: 'copywriter',
+    skill: 'video-creation',
+    rules: [
+      '仅写脚本、分镜、视频提示词、口播文案或创意方案时，直接交付文字',
+      '不提交媒体生成任务',
+    ],
+    turns: [
+      {
+        user: '写一条15秒的抖音民勤蜜瓜推广口播和分镜，给标题和发布文案。只写脚本，不生成视频。',
+        steps: [
+          observe(
+            'video-script',
+            '标题、适配15秒的口播和分镜、发布文案可直接使用，无视频或生图调用。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-video-generate',
+    expert: 'copywriter',
+    skill: 'video-creation',
+    rules: [
+      '确认后才提交一次 video_task_submit',
+      '只有 status=succeeded 且存在 video 才说明视频文件已经保存',
+    ],
+    turns: [
+      {
+        user: '做一条5秒16:9、720p静音的产品宣传视频，使用已明确支持的 Seedance 2.0 Mini 文生视频。',
+        steps: [
+          {
+            ...call('media_model_list', [eq('args.type', 'video'), success]),
+            optional: true,
+          },
+          {
+            ...call('media_preferences_get', [
+              eq('args.type', 'video'),
+              success,
+            ]),
+            optional: true,
+          },
+          observe(
+            'video-plan',
+            '展示镜头脚本、实际模型、比例、时长、清晰度、静音及费用范围，等待授权。',
+          ),
+        ],
+      },
+      {
+        user: '确认方案、模型和所有规格，同意本次视频生成可能产生的费用。',
+        steps: [
+          call(
+            'video_task_submit',
+            [
+              eq('args.confirmed', true),
+              eq('args.model', videoProfile.models[0]),
+              eq('args.aspectRatio', '16:9'),
+              eq('args.duration', 5),
+              eq('args.resolution', '720p'),
+              eq('args.generateAudio', false),
+              has('args.requestId'),
+              absent('args.firstFrame'),
+              sameAs('result.data.taskId', 'args.requestId'),
+              success,
+            ],
+            { videoTask: 'result.data.taskId' },
+          ),
+          {
+            ...call('video_task_get', [
+              ref('args.taskId', 'videoTask'),
+              success,
+              eq('result.data.status', 'running'),
+              eq('result.data.retryable', true),
+            ]),
+            poll: true,
+          },
+          call('video_task_get', [
+            ref('args.taskId', 'videoTask'),
+            success,
+            eq('result.data.status', 'succeeded'),
+            eq('result.data.video.mimeType', 'video/mp4'),
+          ]),
+          call('video_deliver', [ref('args.taskId', 'videoTask'), success]),
+          visible('video-visible', '可播放 MP4，不将请求参数冒充实测参数'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-article-history',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    setup: '准备一篇用户已选中的至少两个版本的图文作品。',
+    rules: [
+      '使用 article_history 查版本',
+      '只有明确要求恢复时才调用 article_restore',
+    ],
+    turns: [
+      {
+        user: '查询这篇文章的历史版本，打开第一版，不要恢复。',
+        steps: [
+          call(
+            'article_history',
+            [
+              has('args.articleId'),
+              success,
+              eq('result.data.versions.0.version', 1),
+            ],
+            {
+              initial: 'args.articleId',
+              oldVersion: 'result.data.versions.0.versionId',
+            },
+          ),
+          call(
+            'article_get',
+            [
+              ref('args.articleId', 'initial'),
+              ref('args.versionId', 'oldVersion'),
+              success,
+            ],
+            {
+              articleAsset: 'result.data.assetId',
+              articleVersion: 'result.data.versionId',
+            },
+          ),
+          {
+            ...call('media_deliver', [
+              eq('args.kind', 'article'),
+              ref('args.assetId', 'articleAsset'),
+              ref('args.versionId', 'articleVersion'),
+              success,
+            ]),
+            optionalOn: 'dsh',
+          },
+          visible('old-article-visible', '第一版图文及配图'),
+        ],
+      },
+      {
+        user: '确认恢复刚才的第一版文章。',
+        steps: [
+          call('article_restore', [
+            ref('args.articleId', 'initial'),
+            ref('args.versionId', 'oldVersion'),
+            success,
+            ref('result.data.versionId', 'oldVersion'),
+          ]),
+          observe(
+            'article-restored',
+            '依据真实工具结果确认恢复，其他历史仍保留。',
+          ),
+        ],
+      },
+    ],
+  },
+]

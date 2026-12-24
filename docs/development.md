@@ -71,3 +71,7 @@ Python HTTP MCP 的 pytest 与 Ruff 结果和 TypeScript 的 `pnpm verify` 结�
 - Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、四个内置技能和 latest 启动参数。发布仍由原 release 命令独立控制。
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
+
+### 专家场景回归
+
+新增专家或修改提示词时，更新 [专家专项评测](../tests/experts/README.md) 的用户场景、对应技能规则、可用工具/授权、关联字段与可核实观察标准；同时补充独立模拟记录和负例。运行 `pnpm test:experts`，并执行完整 `pnpm verify`。不得把手写模拟轨迹或提示词文本检查视为真实宿主执行或审核结果。
