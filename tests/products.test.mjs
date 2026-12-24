@@ -107,6 +107,8 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       id: expertId,
       packageId,
       capabilities: ['image'],
+      requiredTools: experts[1].requiredTools,
+      toolGroups: experts[1].toolGroups,
       connectors: [connectorId],
       skills: [skill],
     }
@@ -117,6 +119,59 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       { ...fixture, requiredTools: ['nonexistent_tool'] },
     ])
     expect(() => readProducts(cwd)).toThrow('未知 requiredTools')
+    json(expertsFile, [...experts, { ...fixture, toolGroups: undefined }])
+    expect(() => readProducts(cwd)).toThrow('缺少 toolGroups')
+    json(expertsFile, [
+      ...experts,
+      {
+        ...fixture,
+        toolGroups: { ...fixture.toolGroups, 'text-only': ['image_generate'] },
+      },
+    ])
+    expect(() => readProducts(cwd)).toThrow('纯文字工具组必须为空')
+    json(expertsFile, [
+      ...experts,
+      {
+        ...fixture,
+        toolGroups: { ...fixture.toolGroups, invalid: ['nonexistent_tool'] },
+      },
+    ])
+    expect(() => readProducts(cwd)).toThrow('未知 toolGroups 工具')
+    json(expertsFile, [
+      ...experts,
+      {
+        ...fixture,
+        toolGroups: {
+          ...fixture.toolGroups,
+          'model-list': ['media_preferences_get'],
+        },
+      },
+    ])
+    expect(() => readProducts(cwd)).toThrow(
+      'toolGroups 与 requiredTools 不一致',
+    )
+    json(expertsFile, [
+      ...experts,
+      {
+        ...fixture,
+        toolGroups: {
+          ...fixture.toolGroups,
+          'model-list': ['media_model_list', 'media_model_list'],
+        },
+      },
+    ])
+    expect(() => readProducts(cwd)).toThrow('无效工具组')
+    json(expertsFile, [
+      ...experts,
+      {
+        ...fixture,
+        toolGroups: {
+          ...fixture.toolGroups,
+          'article-layout': ['article_compose'],
+        },
+      },
+    ])
+    expect(() => readProducts(cwd)).toThrow('工具组超出文章能力')
     json(expertsFile, [...experts, fixture, fixture])
     expect(() => readProducts(cwd)).toThrow('重复标识')
     json(expertsFile, [...experts, { ...fixture, connectors: ['missing'] }])

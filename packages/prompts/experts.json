@@ -9,12 +9,28 @@
     "capabilities": ["article", "image", "video"],
     "requiredTools": [
       "media_health_check",
+      "media_connection_test",
       "media_model_list",
+      "media_preferences_get",
+      "media_preferences_set",
       "image_task_submit",
       "image_task_get",
-      "image_edit",
       "media_deliver",
+      "image_inspect",
+      "image_edit",
+      "image_generate",
+      "asset_get",
+      "asset_history",
+      "asset_restore",
+      "media_history_list",
+      "media_history_search",
+      "media_history_get",
+      "media_history_favorite",
       "article_compose",
+      "article_get",
+      "article_image_replace",
+      "article_history",
+      "article_restore",
       "video_task_submit",
       "video_task_get",
       "video_deliver"
@@ -36,7 +52,33 @@
         "name": "video-creation",
         "prompt": "videoCreationPrompt"
       }
-    ]
+    ],
+    "toolGroups": {
+      "text-only": [],
+      "service-status": ["media_health_check"],
+      "connection-test": ["media_connection_test"],
+      "model-list": ["media_model_list"],
+      "model-preferences": ["media_preferences_get", "media_preferences_set"],
+      "image-preview": ["image_task_submit", "image_task_get", "media_deliver"],
+      "image-local-processing": ["image_inspect", "image_edit"],
+      "image-legacy": ["image_generate", "image_edit", "asset_get"],
+      "image-history": ["asset_history", "asset_get", "asset_restore"],
+      "media-history": [
+        "media_history_list",
+        "media_history_search",
+        "media_history_get",
+        "media_history_favorite"
+      ],
+      "image-delivery": ["media_deliver", "asset_get"],
+      "article-layout": [
+        "article_compose",
+        "article_get",
+        "article_image_replace",
+        "media_deliver"
+      ],
+      "article-history": ["article_history", "article_get", "article_restore"],
+      "video-task": ["video_task_submit", "video_task_get", "video_deliver"]
+    }
   },
   {
     "id": "image-designer",
@@ -55,23 +97,41 @@
       "media_preferences_set",
       "image_task_submit",
       "image_task_get",
-      "image_generate",
-      "image_edit",
+      "media_deliver",
       "image_inspect",
-      "asset_history",
+      "image_edit",
+      "image_generate",
       "asset_get",
+      "asset_history",
       "asset_restore",
       "media_history_list",
       "media_history_search",
       "media_history_get",
-      "media_history_favorite",
-      "media_deliver"
+      "media_history_favorite"
     ],
     "skills": [
       {
         "name": "image-design",
         "prompt": "imageDesignerPrompt"
       }
-    ]
+    ],
+    "toolGroups": {
+      "text-only": [],
+      "service-status": ["media_health_check"],
+      "connection-test": ["media_connection_test"],
+      "model-list": ["media_model_list"],
+      "model-preferences": ["media_preferences_get", "media_preferences_set"],
+      "image-preview": ["image_task_submit", "image_task_get", "media_deliver"],
+      "image-local-processing": ["image_inspect", "image_edit"],
+      "image-legacy": ["image_generate", "image_edit", "asset_get"],
+      "image-history": ["asset_history", "asset_get", "asset_restore"],
+      "media-history": [
+        "media_history_list",
+        "media_history_search",
+        "media_history_get",
+        "media_history_favorite"
+      ],
+      "image-delivery": ["media_deliver", "asset_get"]
+    }
   }
 ]

@@ -273,3 +273,38 @@ test('独立图片设计师的备用预览只在真实可用且另获授权时�
     expect(imageDesignerPrompt).toContain(rule)
   expect(copywriterPrompt).not.toContain('## 缺少图片生成工具时的备用路径')
 })
+
+test('两专家及配图技能共享用途比例和实际画面核查，不要求无关工具', () => {
+  for (const prompt of [
+    copywriterPrompt,
+    imageDesignerPrompt,
+    imageCreationPrompt,
+    articleIllustrationPrompt,
+  ]) {
+    expect(prompt).toContain('公众号封面用 2.35:1，公众号正文用 16:9')
+    expect(prompt).toContain('泛称横向封面不等于公众号封面')
+    expect(prompt).toContain('不把缺少无关功能当成阻塞')
+    expect(prompt).toContain('所有实际生成结果（包括宿主备用工具）')
+    expect(prompt).toContain('无法查看画面或核实文字时标记未核实')
+  }
+  expect(articleIllustrationPrompt).not.toContain('横向封面可用16:9')
+})
+
+test('按平台与实际意图交付，保持专家能力边界', () => {
+  for (const prompt of [copywriterPrompt, articleWritingPrompt]) {
+    expect(prompt).toContain('## 多平台创作与交付')
+    expect(prompt).toContain(
+      '仅要求发布文案、脚本或封面方案时，不提交视频或图片生成任务',
+    )
+    expect(prompt).toContain('不声称已发布到外部平台')
+    expect(prompt).toContain('不得因媒体连接器缺失而阻塞纯文字创作')
+  }
+  expect(imageDesignerPrompt).not.toContain('## 多平台创作与交付')
+  expect(imageDesignerPrompt).toContain(
+    '不将生成的位图冒充可编辑矢量或透明底源文件',
+  )
+  expect(imageDesignerPrompt).toContain(
+    '有明确大小上限时必须实测满足才能称达标',
+  )
+  expect(imageDesignerPrompt).not.toMatch(/当前默认方向为 Seedream/i)
+})

@@ -6,7 +6,7 @@
 
 现有两个专家共用同一 MetaOntic AI npm MCP 和图片创作规则。自媒体助手引用市场连接器；图片设计师内置 .mcp.json，使用同一精确 npm 启动协议，不重复声明市场依赖。自媒体助手负责文章和图文，图片设计师专注视觉创意、图片生成和编辑，分别拥有独立品牌、头像、提示词及打包目标。
 
-1. 在 `packages/prompts/experts.json` 增加唯一 kebab-case ID、市场 packageId、分类、品牌与提示词资源名、能力、公共工具名称、连接器 ID 和技能声明。保持已有 ID 不变。
+1. 在 `packages/prompts/experts.json` 增加唯一 kebab-case ID、市场 packageId、分类、品牌与提示词资源名、能力、公共工具名称、按意图分类的 toolGroups、连接器 ID 和技能声明。保持已有 ID 不变。
 2. 在 prompts 中维护角色、品牌、领域提示词；从公共入口导出并加入专家提示词资源映射。使用已实现的公共工具，不把新工具假设为可用。
 3. 在 `apps/workbuddy/experts/<id>/` 增加官方插件清单、`agents/<id>.md`、声明的 `skills/<skill>.md` 模板、README、`assets/expert.png`。模板沿用品牌占位符和技能正文占位符。技能列表、依赖 ID 与注册表必须一致。DSH 自动生成对应 npm 子入口与 Cordis 注册项；不额外实现业务。
 4. 校验品牌、工具、技能、ZIP 内容、DSH 预设注册与双端体验。WorkBuddy 市场名称等元数据继续遵循既有审核约束。实际宿主支持须实测。
@@ -38,3 +38,7 @@ pnpm release:connector --id metaontic-ai --version 1.0.14 --dry-run
 ## 验收
 
 完整 `pnpm verify` 保留全部原有源码、双端契约、构建和集成检查；临时多产品测试验证不同 ID 的 ZIP、目录、依赖和清单隔离，不代表真实宿主安装或新的市场产品已审核。
+
+### 按意图声明工具
+
+每个专家的 toolGroups 描述独立操作所需的公共工具，text-only 为空；同一工具可以属于多个组。requiredTools 必须等于所有组的去重并集，作为完整产品的本地/锁定 MCP 契约验收清单。运行时只发现当前操作实际需要的工具，不要求整组或所有工具同时可用。纯文字创作不连接媒体服务，缺少无关工具不阻塞可独立完成的部分。图片设计师不声明 article 或 video 工具；自媒体助手覆盖图文组装、历史、图片与视频工具。此声明不改变 MCP 暴露内容，也不是访问控制。
