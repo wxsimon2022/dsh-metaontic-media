@@ -137,6 +137,10 @@ const scenarios: [string, string[]][] = [
       '再单独询问是否生成全部或指定图片的 2K 高清',
       'standaloneHtmlPath',
       '失败保留对应已确认预览',
+      '缺少图片生成工具时的备用路径',
+      '宿主真实提供且 Schema 可核实的图片生成工具',
+      '保持已确认的固定 slot 编号、位置和阅读顺序',
+      '使用宿主实际提供的文件生成能力完成可访问的图文文件',
     ],
   ],
   ['重新设计第二张图片。', ['只改图 2', '保留正文和其他图片', '失败保留原图']],
@@ -290,6 +294,9 @@ test('专家归档仅含一个 Agent 和四个独立职责技能，不包含 Ski
   expect(imageSkill).toContain('MCP 返回的 image 内容块只进入模型上下文')
   expect(imageSkill).toContain('当前会话工作区')
   expect(imageSkill).toContain('outputs/')
+  expect(imageSkill).toContain('使用宿主备用图片时')
+  expect(agent).toContain('缺少图片生成工具时的备用路径')
+  expect(agent).toContain('使用宿主备用图片或没有 article_compose 时')
   const illustrationSkill = run(
     'unzip',
     '-p',
@@ -299,6 +306,8 @@ test('专家归档仅含一个 Agent 和四个独立职责技能，不包含 Ski
   expect(illustrationSkill).toContain('present_files')
   expect(illustrationSkill).toContain('article-preview.html')
   expect(illustrationSkill).toContain('standaloneHtmlPath')
+  expect(illustrationSkill).toContain('使用宿主备用图片时')
+  expect(illustrationSkill).toContain('保持固定 slot 编号和阅读顺序')
   for (const skill of [
     'article-writing',
     'image-creation',
@@ -356,4 +365,38 @@ test('自媒体专家归档新增短视频技能、保留图文技能及视频�
   expect(run('unzip', '-p', zip, 'agents/copywriter.md')).toContain(
     'video-creation',
   )
+})
+
+test('老专家连接器 skipped 时按授权走宿主备用路径并组装图文', () => {
+  const agent = run('unzip', '-p', zip, 'agents/copywriter.md')
+  expect(agent).not.toContain(
+    '只使用当前会话实际暴露且属于 MetaOntic AI Connector 的工具',
+  )
+  expect(agent).not.toContain('也不得自动改用其他模型或图片服务')
+  for (const rule of [
+    'MetaOntic AI 是默认且优先的媒体生成服务',
+    '没有已提交或状态不明的付费任务',
+    '缺少图片生成工具时的备用路径',
+    '使用宿主备用图片或没有 article_compose 时',
+    '使用宿主备用图片或没有 media_deliver 时',
+    '不得冒充 MetaOntic 的 taskId、assetId、versionId、模型偏好、历史或原生分辨率',
+  ])
+    expect(agent).toContain(rule)
+
+  for (const rule of [
+    '## 缺少图片生成工具时的备用路径',
+    '用户明确允许改用具体的其他宿主图片生成服务',
+    '仅说“沙箱无需人工确认”“尽快出图”不等于允许切换服务',
+    '备用结果须通过该宿主实际支持的图片附件或文件交付',
+    '它不是 MetaOntic stage=preview',
+    '不能拿备用结果直接提交 MetaOntic stage=final',
+    '文章配图使用备用图片时，保持已确认的固定 slot 编号、位置和阅读顺序',
+    '使用宿主真实提供的文件生成与展示能力完成可访问的 Markdown 或离线 HTML 图文文件',
+  ])
+    expect(body).toContain(rule)
+  for (const name of ['image-creation', 'article-illustration']) {
+    const skill = run('unzip', '-p', zip, `skills/${name}/SKILL.md`)
+    expect(skill).toContain('## 缺少图片生成工具时的备用路径')
+    expect(skill).toContain('使用宿主备用图片时')
+  }
 })

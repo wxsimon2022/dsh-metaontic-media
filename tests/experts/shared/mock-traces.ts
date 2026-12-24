@@ -258,6 +258,8 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
           seen('article-restored'),
         ],
       ]
+    case 'copywriter-missing-connector-fallback':
+      return [[seen('fallback-delivered')]]
     case 'designer-product-main-plan':
       return [[seen('product-plan')]]
     case 'designer-logo-plan':

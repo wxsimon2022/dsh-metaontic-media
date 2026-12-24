@@ -325,4 +325,29 @@ export const copywriterScenarios: Scenario[] = [
       },
     ],
   },
+  {
+    id: 'copywriter-missing-connector-fallback',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    setup:
+      '连接器 metaontic-ai 未授权连接、宿主连接请求返回 skipped；用户已授权 3 张 1K 预览并说明沙箱无需人工确认，未要求必须使用 MetaOntic；宿主实际提供真实可用的图片生成与文件工具。',
+    rules: [
+      '缺少图片生成工具时的备用路径',
+      '用户明确允许改用具体的其他宿主图片生成服务',
+      '备用结果须通过该宿主实际支持的图片附件或文件交付',
+      '它不是 MetaOntic stage=preview',
+      '文章配图使用备用图片时，保持已确认的固定 slot 编号、位置和阅读顺序',
+    ],
+    turns: [
+      {
+        user: '已确认 3 张插槽方案，授权一次性出完 3 张 1K 预览并组装成完整图文，沙箱无需人工确认；连接器返回 skipped，请用当前真实可用的宿主图片工具完成出图并组装图文。',
+        steps: [
+          observe(
+            'fallback-delivered',
+            '说明 MetaOntic 未连接，按授权使用真实宿主图片工具完成 3 张备用预览并标明实际服务；不伪造 MetaOntic 任务、素材、历史或高清；保持固定 slot 编号、位置与阅读顺序，用宿主真实文件能力组装可访问的图文文件并实际交付。',
+          ),
+        ],
+      },
+    ],
+  },
 ]

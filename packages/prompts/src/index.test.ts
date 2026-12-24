@@ -258,20 +258,33 @@ test.each(reviewScenarios)('专家审核回归：$intent', ({ rules }) => {
     expect(prompt).not.toMatch(/[?&](?:aff|affiliate)=/i)
   }
 })
-test('独立图片设计师的备用预览只在真实可用且另获授权时使用，不冒充 MetaOntic 任务', () => {
-  for (const rule of [
-    '用户指定必须使用 MetaOntic',
-    '不得使用其他服务替代',
-    '没有已提交或状态不明的付费任务',
-    '用户明确允许改用具体的其他宿主图片生成服务',
-    '仅说“沙箱无需人工确认”“尽快出图”不等于允许切换服务',
-    '备用结果须通过该宿主实际支持的图片附件或文件交付',
-    '它不是 MetaOntic stage=preview',
-    '不能拿备用结果直接提交 MetaOntic stage=final',
-    '明确“未生成图片”',
-  ])
-    expect(imageDesignerPrompt).toContain(rule)
-  expect(copywriterPrompt).not.toContain('## 缺少图片生成工具时的备用路径')
+test('两个专家共享授权备用路径，不冒充 MetaOntic 任务', () => {
+  for (const prompt of [
+    copywriterPrompt,
+    imageDesignerPrompt,
+    imageCreationPrompt,
+    articleIllustrationPrompt,
+  ]) {
+    for (const rule of [
+      '## 缺少图片生成工具时的备用路径',
+      '用户指定必须使用 MetaOntic',
+      '不得使用其他服务替代',
+      '没有已提交或状态不明的付费任务',
+      '用户明确允许改用具体的其他宿主图片生成服务',
+      '仅说“沙箱无需人工确认”“尽快出图”不等于允许切换服务',
+      '备用结果须通过该宿主实际支持的图片附件或文件交付',
+      '它不是 MetaOntic stage=preview',
+      '不能拿备用结果直接提交 MetaOntic stage=final',
+      '明确“未生成图片”',
+    ])
+      expect(prompt).toContain(rule)
+  }
+  for (const prompt of [copywriterPrompt, articleIllustrationPrompt]) {
+    expect(prompt).toContain(
+      '文章配图使用备用图片时，保持已确认的固定 slot 编号、位置和阅读顺序',
+    )
+  }
+  expect(imageDesignerPrompt).not.toContain('article_compose')
 })
 
 test('两专家及配图技能共享用途比例和实际画面核查，不要求无关工具', () => {
