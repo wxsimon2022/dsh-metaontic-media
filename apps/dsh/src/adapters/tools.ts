@@ -52,8 +52,9 @@ export function toolAdapter(
         async execute(args: unknown) {
           const result = await tools.execute(name, args)
           if (!result.success && result.error.code === 'CONFIG_MISSING')
-            result.error.message =
-              '请在插件设置中配置所选的共用或独立图片密钥。独立模式不会回退到共用账户，请勿发送密钥到聊天窗口。'
+            result.error.message = name.startsWith('video_')
+              ? '请在插件设置中配置视频模型 API 密钥，请勿在聊天窗口发送密钥。'
+              : '请在插件设置中配置所选的共用或独立图片密钥。独立模式不会回退到共用账户，请勿发送密钥到聊天窗口。'
           const { output, previews } = await presentResult(
             result,
             storage,

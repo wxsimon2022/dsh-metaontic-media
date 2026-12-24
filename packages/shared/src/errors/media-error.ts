@@ -30,6 +30,13 @@ const messages = {
   IMAGE_UNKNOWN: '图片任务状态不明，请核对服务端记录，不要重复提交',
   IMAGE_INVALID: '未取得有效的图片文件，请核对原任务，不要重复提交',
   IMAGE_SAVE_FAILED: '已生成图片但本地保存失败，请核对原任务，不要重复提交',
+  VIDEO_UNSUPPORTED:
+    '当前视频模型、参数或参考素材不受支持，未自动改用其他模型。',
+  VIDEO_AUTH: '视频账户或凭证与原任务不一致，请核对视频密钥后查询原任务。',
+  VIDEO_QUERY_FAILED: '视频任务查询暂时失败，可继续查询同一任务。',
+  VIDEO_UNKNOWN: '视频任务状态不明，请核对原任务，禁止重复提交。',
+  VIDEO_INVALID: '未取得有效的 MP4 视频，请查询原任务，不要重新提交。',
+  VIDEO_SAVE_FAILED: '视频已生成但保存或交付失败，请取回原任务，不要重新提交。',
   INVALID_CONFIG: '配置无效',
   RUNTIME_NOT_READY: '运行时尚未就绪',
   RUNTIME_DISPOSED: '运行时已释放',

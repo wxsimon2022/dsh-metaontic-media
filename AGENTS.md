@@ -11,7 +11,7 @@
 
 ## 工程约束
 
-产品范围为文章、图片、视频。当前只实施[路线图](docs/roadmap.md) P0。视频声音归视频领域，音频仅可作为已验证的视频参考输入。禁止新增独立音乐、音频或语音生成业务、模型、工具、Agent 和 Skill。
+产品范围为文章、图片、视频。当前实施[路线图](docs/roadmap.md) P0 及 P1 的最小单段视频能力。视频声音归视频领域，音频仅可作为已验证的视频参考输入。禁止新增独立音乐、音频或语音生成业务、模型、工具、Agent 和 Skill。
 
 1. 开工前阅读[架构](docs/architecture.md)和[开发规范](docs/development.md)，按[目录职责](docs/directory.md)和[命名规范](docs/naming.md)执行。每次只处理明确任务。
 2. 先区分公共业务与平台能力。公共业务放 packages，禁止在 apps 重复实现。宿主代码限对应 apps。旧依赖例外不得推广。
@@ -22,7 +22,7 @@
 7. 项目说明用中文，注释重点解释设计原因与复杂逻辑。未经明确要求禁止提交、推送或发布。
 8. 构建、打包和清理遵守[双端构建规范](docs/build.md)。单端操作不得影响另一端。禁止手改产物或提交生成内容，仅保留指定 .gitkeep。规划命令不得当作已实现功能。
 9. 每次构建或打包前先执行 `nvm use 22`，确认 `node -v` 为 22.x、`pnpm -v` 为 10.20.0。非交互终端先加载 nvm；版本不符时停止。
-10. 仅有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；根工程、WorkBuddy 和 `packages/*` 保持私有。Skill 不再独立发布，自媒体 Expert 内三个 Skill、提示词及其构建验证必须保留。
+10. 仅有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；根工程、WorkBuddy 和 `packages/*` 保持私有。Skill 不再独立发布，自媒体 Expert 内原三个图文 Skill 与新增视频 Skill、提示词及其构建验证必须保留。
 11. 正式归档位于 `releases/{version}/`，按本次发版目标包含对应产物和 `release-manifest.json`；仅全量任务包含所有已注册产品。普通 clean/build/pack 不删除历史归档。仅允许从 `dist/mcp` 与 `dist/dsh` 对应 tgz 发布；发布前复核 SHA-512、integrity 和 Git commit。MCP 独立发布只归档 MCP，先发 next，远程精确版本验收后提升 latest。正式 Connector 单独指定自身版本，通过官方 npm 查询 latest 或明确指定已发布的精确 MCP 版本，验证下载包 integrity 与 npx 协议后才生成 ZIP；mcp.json 必须锁定精确版本，禁止 @latest、版本范围或 --prefer-online。正式修订包独立归档于 releases/workbuddy/connector/{connectorVersion}/revisions/，不改根版本、历史归档或 npm 标签。统一构建的 Connector 仅为离线候选，不得提审。禁止自动改写历史契约。
 12. 正式发版只在明确授权后进行。打包必须按目标模块执行：`release:prepare --targets=...` 统一升级一次版本，并只构建、打包、验证本次发版模块；`--targets=all` 才处理所有已注册产物；未指定目标拒绝执行。`--dry-run` 不写文件，`--resume` 续用原版本。失败恢复不得重复递增或重复提交已经成功的 npm 发布。npm 镜像同步按 DSH 技能执行并单独核验实际镜像可用性和完整性。
 13. WorkBuddy Expert 按注册表声明 `dependencies.connectors`，当前自媒体助手固定绑定 `metaontic-ai`，Expert 提交审核前确认依赖 Connector 已上架且协议匹配。修改 Expert 或 Connector 不应重复发布无关 npm 包；只打包当前版本时使用对应单项命令，不使用 `pack:all`。

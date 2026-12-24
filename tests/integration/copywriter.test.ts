@@ -191,7 +191,7 @@ test('公共图片与图文规则要求真实交付，不能把图片块或路�
     expect(body).toContain(term)
 })
 
-test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Skill CLI', () => {
+test('专家归档仅含一个 Agent 和四个独立职责技能，不包含 Skill CLI', () => {
   const expert = zip
   const entries = run('unzip', '-Z1', expert).trim().split('\n')
   const manifest = JSON.parse(
@@ -206,6 +206,7 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
       './skills/article-writing',
       './skills/image-creation',
       './skills/article-illustration',
+      './skills/video-creation',
     ],
   })
   expect(manifest.dependencies).toEqual({ connectors: ['metaontic-ai'] })
@@ -231,6 +232,7 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     'skills/article-illustration/SKILL.md',
     'skills/article-writing/SKILL.md',
     'skills/image-creation/SKILL.md',
+    'skills/video-creation/SKILL.md',
   ])
   expect(
     entries.some((entry) =>
@@ -242,7 +244,12 @@ test('专家归档仅含一个 Agent 和三个独立职责技能，不包含 Ski
     name: 'copywriter',
     displayName: copywriterBrand.displayName,
     profession: copywriterBrand.profession,
-    skills: ['article-writing', 'image-creation', 'article-illustration'],
+    skills: [
+      'article-writing',
+      'image-creation',
+      'article-illustration',
+      'video-creation',
+    ],
   })
   expect(agent).not.toContain(body.trim())
   for (const tool of [
@@ -329,4 +336,24 @@ test('实装归档保留专业设计方案确认及预览授权，不静默默�
   expect(
     run('unzip', '-p', zip, 'skills/article-writing/SKILL.md'),
   ).not.toContain('## 专业视觉设计工作流')
+})
+
+test('自媒体专家归档新增短视频技能、保留图文技能及视频授权和交付流程', () => {
+  const skill = run('unzip', '-p', zip, 'skills/video-creation/SKILL.md')
+  const rule = readFileSync('packages/prompts/video/creation.md', 'utf8').trim()
+  expect(body).toContain(rule)
+  expect(skill).toContain(rule)
+  for (const term of [
+    'confirmed=true',
+    'video_task_submit',
+    'video_task_get',
+    'video_deliver',
+    'present_files',
+    'requestId',
+    '不得把内部路径当播放地址',
+  ])
+    expect(skill).toContain(term)
+  expect(run('unzip', '-p', zip, 'agents/copywriter.md')).toContain(
+    'video-creation',
+  )
 })

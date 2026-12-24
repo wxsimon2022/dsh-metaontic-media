@@ -76,14 +76,16 @@ export function storageAdapter(
   const writeImage = async (path: string, data: Uint8Array) => {
     if (!(await createFile(path, data))) throw Error('image already exists')
   }
+  const stage = deliveryDirectory
+    ? deliveryAdapter(resolve(deliveryDirectory), 'workspace')
+    : outputDirectory
+      ? async () => ({ mode: 'unavailable' as const })
+      : deliveryAdapter(root, 'default_storage')
   return {
+    stageVideoDelivery: (id, data) => stage(id, 'video.mp4', data),
     writeOnce: (path, data) => createFile(safePath(path), data),
     readPreview: boundedReader(safePreviewOpen(root), safePath),
-    stageDelivery: deliveryDirectory
-      ? deliveryAdapter(resolve(deliveryDirectory), 'workspace')
-      : outputDirectory
-        ? async () => ({ mode: 'unavailable' })
-        : deliveryAdapter(root, 'default_storage'),
+    stageDelivery: stage,
     manifests: manifestStorage(
       root,
       createHash('sha256')

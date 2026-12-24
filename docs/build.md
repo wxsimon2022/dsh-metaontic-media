@@ -64,7 +64,7 @@ releases/{version}/
 └── release-manifest.json
 ```
 
-Expert 内含 `article-writing`、`image-creation`、`article-illustration` 三个 Skill；它们由 Expert 构建及校验，不产生独立 ZIP。历史版本保留。
+Expert 内含 `article-writing`、`image-creation`、`article-illustration`、`video-creation` 四个 Skill；它们由 Expert 构建及校验，不产生独立 ZIP。历史版本保留。
 
 补丁包不递增根版本，写入 `releases/{version}/patchN/`，从 `patch1` 开始递增；每个目录包含变更产物、`patch-manifest.json` 和 `checksums.sha256`，不覆盖基础归档或历史补丁。
 

@@ -31,8 +31,8 @@ for (const platform of ['dsh']) {
             configured: true,
             status: 'ready',
             runtimeStatus: 'ready',
-            toolCount: 23,
-            toolContractVersion: 2,
+            toolCount: 26,
+            toolContractVersion: 3,
             latestVersion: null,
             updateAvailable: null,
             versionCheckStatus: 'skipped',
@@ -64,7 +64,7 @@ test('提示词构建内容与源文件一致', () => {
   )
 })
 
-test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部', () => {
+test('WorkBuddy 仅打包连接器和专家，四个 Skill 保留在专家内部', () => {
   const { scripts, version } = JSON.parse(readFileSync('package.json', 'utf8'))
   expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:connector:local')
   expect(scripts['pack:workbuddy']).toContain('pack:workbuddy:expert')
@@ -77,6 +77,7 @@ test('WorkBuddy 仅打包连接器和专家，三个 Skill 保留在专家内部
     'article-writing',
     'image-creation',
     'article-illustration',
+    'video-creation',
   ])
     expect(entries).toContain(`skills/${skill}/SKILL.md`)
   expect(

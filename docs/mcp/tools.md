@@ -137,3 +137,7 @@ article_compose、article_image_replace、article_get 和 article_restore 保留
 - succeeded / saved：图片已保存并可取回；宿主仍需实际展示文件，不能只展示成功状态。
 
 旧调用不传 requestId 仍兼容，但失去响应时不能保证跨进程防重。旧版遗留锁需人工核对。
+
+## 单段短视频
+
+新增 `video_task_submit`、`video_task_get`、`video_deliver`，不改变原 23 个工具及图片 Schema。按 [视频接入](../video.md) 确认方案、费用及参考素材上传，复用 requestId 和 taskId 查询与取件。

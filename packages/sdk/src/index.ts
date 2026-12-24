@@ -3,3 +3,5 @@ export interface ClientOptions {
 }
 export { testConnection } from './connection.js'
 export { createImageClient } from './image/index.js'
+
+export { createVideoClient } from './video/index.js'

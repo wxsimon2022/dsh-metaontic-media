@@ -29,7 +29,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 ## WorkBuddy 本地验收
 
-分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且 MCP latest 可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部三个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
+分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且 MCP latest 可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部四个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
 
 ## MCP 与凭证
 
@@ -139,3 +139,11 @@ DSH 适配层监听宿主 `tools/pre-execute`，对 `image_generate`、默认 `i
 完整验收仍执行版本、类型、Lint、格式、AST 边界、所有单元/契约/兼容性、全量构建、四产物验收及集成测试。优化只改变编排：一次公共构建、独立目标并行、失败等待全部子任务退出、通过后串行写清单。独立 Expert/补丁仅重建提示词和专家资源；离线 Connector 与正式 Connector 的精确 npm 锁定、远程摘要及协议检查边界不变。组合目标、失败恢复、镜像独立状态和 CI 触发策略增加回归测试。MCP/DSH 的发布授权、版本进位和 next → 精确验证 → latest 顺序保持原样。同步最新主分支的 DSH 审批监听模拟宿主，解包集成测试核对付费操作返回 ask、宿主拒绝保留、免费压缩放行。未改变工具、业务、真实宿主协议或 Python HTTP MCP。
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
+
+## 单段视频兼容性
+
+新增三项视频工具，公共工具契约 v3（保留 v2 原 23 项），DSH 与 stdio MCP 同时注册、同一 SDK/Core 实现。自媒体助手内新增 video-creation 技能，图片设计师角色不变。采用视频凭证、明确费用授权、异步任务与原账户核验、MP4 有界保存及交付；DSH 复用宿主付费确认和默认目录文件交付，WorkBuddy 通过精确锁定新版 MCP 的连接器及宿主 present_files。HTTP MCP 不接入。自动化覆盖模拟渠道报文、状态、并发防重、素材校验、重启与归档协议；真实渠道、视频可播放及宿主实际展示待实测。
+
+## 图片设计师审核整改
+
+公共图片提示词增加普通交互、明确委托和可信沙箱三类确认规则，缺项候选数量、前置展示、费用/上传/高清授权边界双端一致；DSH 原生审批保留。两个专家的 WorkBuddy 依赖仍指向 metaontic-ai，按真实宿主工具进行发现、授权安装/启用及重新发现；不承诺未核实的自动安装 API。独立图片设计师仅允许用户授权且真实可用的独立备用预览，不代替原任务或 MetaOntic 数据操作。两端仅在对话回复中禁止输出邀请链接，禁止照抄工具返回中的推广参数；原设置页、连接器表单、文档及错误原文保留，不改公开工具 Schema、版本和 HTTP MCP。复验场景见 [审核整改](workbuddy-review.md)，真实宿主与审核沙箱待验证。

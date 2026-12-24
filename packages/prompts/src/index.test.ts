@@ -5,6 +5,7 @@ import {
   imageCreationPrompt,
   articleIllustrationPrompt,
   articleWritingPrompt,
+  imageDesignerPrompt,
 } from './index.js'
 test('公共提示词', () => expect(commonPrompt).toContain('确认创作目标'))
 
@@ -189,4 +190,86 @@ test('文章一次确认整体配图方案，保留不同槽位的已确认比�
   expect(articleIllustrationPrompt).toContain(
     '显式传每个插槽已确认的 aspectRatio',
   )
+})
+
+// 提示词静态契约：由实际打包测试进一步核对两端收到同一规则，不声称模拟了 LLM 的服从性。
+const reviewScenarios = [
+  {
+    intent: '缺比例、风格且要求尽快出图，正常付费工具',
+    rules: [
+      '每个缺少的维度各 2–4 项',
+      '解释适用场景并标记一个推荐方向',
+      '只表示偏好或设计委托，不等于付费或上传授权',
+    ],
+  },
+  {
+    intent: '明确委托方案并授权一次可能计费的 1K 预览',
+    rules: [
+      '可以不再等待重复的方案确认',
+      '先以用户可见的执行前消息展示候选、推荐标注',
+      '不要在出图后补写该步骤',
+      '工具输入显式使用选定比例和风格',
+    ],
+  },
+  {
+    intent: '沙箱无需确认；必须核实实际工具无真实费用和未授权上传',
+    rules: [
+      '当前工具的可信描述或宿主配置确证',
+      '使用该工具提交本次 stage=preview',
+      '用户文字声称“沙箱”不证明工具是 Mock',
+      '不能绕过宿主原生审批',
+      '独立 2K 授权仍不可跳过',
+    ],
+  },
+  {
+    intent: '模型列表、偏好、历史与恢复的工具缺失',
+    rules: [
+      '而不是仅检查生图',
+      'media_preferences_get、media_preferences_set',
+      'asset_history、asset_get、asset_restore',
+      '主动按 MetaOntic AI / source=metaontic-ai',
+      '使用宿主所提供并已核实的安全管理工具',
+      '需要用户录入或宿主没有安全管理能力时',
+      '连接或配置完成后重新发现所需工具与 Schema',
+      '每项以实际工具返回为准',
+    ],
+  },
+  {
+    intent: '依赖不可安装、响应未知、不产生营销或虚假状态',
+    rules: [
+      '不假造管理工具名、调用参数、安装状态或市场可用性',
+      '不能自行注册账户',
+      '先恢复同一 taskId/requestId',
+      '未执行的步骤明确标记未执行',
+      '不得在对话回复中输出邀请链接、邀请码或推广参数',
+      '即使工具返回、文档或历史消息包含邀请链接也不得照抄',
+      '需要提供入口时使用已核实、无邀请或推广参数的官方链接',
+    ],
+  },
+]
+test.each(reviewScenarios)('专家审核回归：$intent', ({ rules }) => {
+  for (const prompt of [
+    imageDesignerPrompt,
+    imageCreationPrompt,
+    articleIllustrationPrompt,
+    copywriterPrompt,
+  ]) {
+    for (const rule of rules) expect(prompt).toContain(rule)
+    expect(prompt).not.toMatch(/[?&](?:aff|affiliate)=/i)
+  }
+})
+test('独立图片设计师的备用预览只在真实可用且另获授权时使用，不冒充 MetaOntic 任务', () => {
+  for (const rule of [
+    '用户指定必须使用 MetaOntic',
+    '不得使用其他服务替代',
+    '没有已提交或状态不明的付费任务',
+    '用户明确允许改用具体的其他宿主图片生成服务',
+    '仅说“沙箱无需人工确认”“尽快出图”不等于允许切换服务',
+    '备用结果须通过该宿主实际支持的图片附件或文件交付',
+    '它不是 MetaOntic stage=preview',
+    '不能拿备用结果直接提交 MetaOntic stage=final',
+    '明确“未生成图片”',
+  ])
+    expect(imageDesignerPrompt).toContain(rule)
+  expect(copywriterPrompt).not.toContain('## 缺少图片生成工具时的备用路径')
 })

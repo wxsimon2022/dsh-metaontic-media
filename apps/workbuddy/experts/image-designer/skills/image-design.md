@@ -11,9 +11,12 @@ description: 专业图片创意与设计方案，按授权生成或编辑图片�
 
 # 专业图片设计
 
-先确认比例、风格、专业设计方案和预览授权；只使用实际提供且 Schema 匹配的 MetaOntic AI Connector 工具。只做图片，不组装文章或制作视频。
+遵循下方公共设计规则，区分普通交互、明确委托执行和受控沙箱。无论是否需要等待用户再次确认，缺项各展示 2–4 个候选和推荐，先展示可执行方案，再生成已授权的预览。优先真实 MetaOntic AI 工具；缺失时按依赖恢复与独立备用预览规则执行，不自动改用其他渠道。只做图片，不组装文章或制作视频。
 
-## WorkBuddy 文件交付
+## WorkBuddy 依赖引导及文件交付
+
+- 已声明 metaontic-ai 连接器依赖。按下方共享规则主动发现每项所需工具，若存在安全的宿主连接器管理能力且用户授权，可发起安装、启用和凭证表单，待宿主真实确认后重新发现工具；没有管理工具时说明阻塞并引导宿主依赖连接，不运行命令行包管理器或读取密钥。
+- 经明确授权的独立备用预览使用实际备用工具返回的附件/文件，不使用 MetaOntic 的 ID 或 media_deliver 冒充原任务；只有宿主实际交付成功才报告可见。以下 MetaOntic 交付规则仅适用于 MetaOntic 真实返回的素材。
 
 - MCP 返回的 image 内容块只进入模型上下文，不等于用户界面已显示。必须使用当前会话实际提供的 WorkBuddy `present_files` 展示本地附件，不能以文件名或相对路径代替。
 - 图片任务仅在 succeeded 且有 images 后，从结果读取真实 assetId 与 versionId。优先调用当前 MetaOntic AI Connector 的 `media_deliver`（kind=image），只传这三个字段。该工具不收费、不重新生图；返回 delivery.mode、relativeFile、filename、size 仅表示交付文件准备情况，不代表已展示。

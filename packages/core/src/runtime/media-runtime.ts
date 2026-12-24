@@ -1,4 +1,8 @@
-import type { RuntimeContext, RuntimeStatus } from '@metaontic/media-contracts'
+import type {
+  RuntimeContext,
+  RuntimeStatus,
+  Capability,
+} from '@metaontic/media-contracts'
 import { MediaError, toMediaError } from '@metaontic/media-shared'
 export class MediaRuntime {
   #status: RuntimeStatus = 'created'
@@ -41,14 +45,14 @@ export class MediaRuntime {
       throw new MediaError('RUNTIME_NOT_READY')
     return this.#context
   }
-  async credential() {
+  async credential(capability: Capability = 'image') {
     const { config, credentials } = this.getContext()
     try {
       const key = credentials
-        ? await credentials.resolve('image')
+        ? await credentials.resolve(capability)
         : config.read().apiKey
       this.getContext()
-      this.#status = key ? 'ready' : 'unconfigured'
+      if (capability === 'image') this.#status = key ? 'ready' : 'unconfigured'
       return key
     } catch (error) {
       throw toMediaError(error, 'INVALID_CONFIG')

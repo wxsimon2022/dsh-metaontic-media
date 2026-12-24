@@ -1,4 +1,4 @@
-import { imageRegistry, enabledOperations } from '@metaontic/media-shared'
+import { imageRegistry } from '@metaontic/media-shared'
 import { useState, useEffect } from 'react'
 import {
   settingsPath,
@@ -239,7 +239,7 @@ const labels: Record<keyof Preferences, string> = {
   schemaVersion: '设置格式版本',
   imageModelExplicit: '已指定图片模型',
   imageUseVideoKey: '视频 / 图片 / 文本模型共用 API密钥',
-  model: '视频模型（尚未开放）',
+  model: '视频模型（在对话中选择）',
   imageModel: '图片模型',
   textModel: '文本模型（写脚本）',
   ratio: '画面比例',
@@ -446,19 +446,18 @@ export function Settings({
       disabled:
         busy ||
         readonly ||
-        (!enabledOperations.videoGeneration &&
-          [
-            'model',
-            'ratio',
-            'generateAudio',
-            'watermark',
-            'seamTrimSeconds',
-            'mergeMode',
-            'pollIntervalMs',
-            'maxWaitMs',
-            'ffmpegBinary',
-            'ffprobeBinary',
-          ].includes(name)),
+        [
+          'model',
+          'ratio',
+          'generateAudio',
+          'watermark',
+          'seamTrimSeconds',
+          'mergeMode',
+          'pollIntervalMs',
+          'maxWaitMs',
+          'ffmpegBinary',
+          'ffprobeBinary',
+        ].includes(name),
     }
     function change(next: string | number | boolean) {
       if (name === 'imageUseVideoKey') {
@@ -708,7 +707,9 @@ export function Settings({
       <details className="mom-section mom-advanced">
         <summary className="mom-advanced-toggle">
           <span>更多设置</span>
-          <span className="mom-hint">视频功能尚未开放 · 保留历史偏好</span>
+          <span className="mom-hint">
+            单段视频参数在对话中确认 · 以下保留历史偏好
+          </span>
         </summary>
         <div className="mom-advanced-body">
           <div className="mom-advanced-group" data-group="sectionVideo">
@@ -721,7 +722,7 @@ export function Settings({
               <div className="mom-av-card mom-av-audio">
                 <span className="mom-label">声音设置</span>
                 {field('generateAudio')}
-                <span className="mom-hint">对白、音乐与环境声按脚本安排。</span>
+                <span className="mom-hint">视频声音在对话中确认。</span>
               </div>
             </div>
           </div>

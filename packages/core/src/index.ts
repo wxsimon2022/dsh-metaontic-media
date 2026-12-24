@@ -53,3 +53,5 @@ export * from './asset/history.js'
 export * from './image/tasks.js'
 
 export { imagePreview } from './image/resize.js'
+
+export * from './video/tasks.js'

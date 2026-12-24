@@ -1,5 +1,6 @@
 import type { AppError } from './media/media-types.js'
 import type { ImageClient } from './media/image.js'
+import type { VideoClient } from './media/video.js'
 export type PlatformId = 'dsh' | 'workbuddy' | 'mcp'
 export interface MediaUserConfig {
   apiKey: string
@@ -38,6 +39,10 @@ export interface StorageProvider {
   stageDelivery?(
     versionId: string,
     filename: string,
+    data: Uint8Array,
+  ): Promise<DeliveryFile>
+  stageVideoDelivery?(
+    versionId: string,
     data: Uint8Array,
   ): Promise<DeliveryFile>
   readPreview?(path: string, limit: number): Promise<Uint8Array | undefined>
@@ -94,6 +99,7 @@ export interface RuntimeContext {
   preferences?: import('./media/models.js').PreferencesProvider
   credentials?: CredentialProvider
   imageClient?: ImageClient
+  videoClient?: VideoClient
   client?: ConnectionClient
   platform: Readonly<Platform>
   config: ConfigProvider
@@ -105,7 +111,12 @@ export type RuntimeStatus =
   'created' | 'initializing' | 'ready' | 'unconfigured' | 'failed' | 'disposed'
 export interface ToolContext extends Pick<
   RuntimeContext,
-  'platform' | 'logger' | 'storage' | 'imageClient' | 'preferences'
+  | 'platform'
+  | 'logger'
+  | 'storage'
+  | 'imageClient'
+  | 'videoClient'
+  | 'preferences'
 > {
   articles: Map<string, import('./media/image.js').ArticleComposeInput>
   assets: Map<string, import('./media/image.js').ImageAsset>
@@ -133,3 +144,5 @@ export * from './media/media-task.js'
 export * from './media/asset-version.js'
 
 export * from './media/models.js'
+
+export * from './media/video.js'

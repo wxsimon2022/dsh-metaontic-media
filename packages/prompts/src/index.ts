@@ -16,6 +16,8 @@ import consistency from '../image/visual-consistency.md'
 import designer from '../image/designer.md'
 import layout from '../copywriter/layout.md'
 import quality from '../copywriter/quality-check.md'
+import video from '../video/creation.md'
+export const videoCreationPrompt = video.trim()
 
 export const articleWritingPrompt = [
   system,
@@ -56,6 +58,7 @@ export const copywriterPrompt = [
   consistency,
   layout,
   quality,
+  video,
 ]
   .map((part) => part.trim())
   .join('\n\n')
@@ -73,6 +76,7 @@ const resources = {
   articleWritingPrompt,
   imageCreationPrompt,
   articleIllustrationPrompt,
+  videoCreationPrompt,
 }
 export function getExpertProfile(id: string) {
   const definition = expertDefinitions.find((entry) => entry.id === id)
