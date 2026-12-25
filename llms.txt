@@ -1,0 +1,30 @@
+# MetaOntic Media (dsh-metaontic-media)
+
+> AI assistants for Tencent WorkBuddy and DeepSeek Harness (DSH) with separate Model Context Protocol (MCP) servers for media creation and lesson preparation. 中文名称为 MetaOntic 创作与备课助手。
+
+These links describe the master branch. Check installed versions and available tools before assuming a capability is available. Paid generation requires authorization. The host writes article text and presents the resulting files.
+
+## Project and user guides
+
+- [中文首页](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/README.md): 三个专家的选择、使用示例、费用与文件交付。
+- [English overview](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/README.en.md): Assistant selection, client setup and service boundaries.
+- [AI自媒体创作专家](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/copywriter/README.md): WeChat and Xiaohongshu writing, article illustrations, HTML export and Seedance videos.
+- [AI专业视觉设计师](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/image-designer/README.md): Seedream image generation, reference edits, preview approval and version history.
+- [AI教学设计与备课助手](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/lesson-planner/README.md): Classroom evidence, editable presentations and tiered assignments.
+- [DeepSeek Harness plugin](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/dsh/README.md): DSH presets and capabilities.
+
+## MCP integrations
+
+- [Media MCP quickstart](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/docs/mcp/quickstart.md): Node.js stdio setup for metaontic-media-mcp.
+- [Client guides](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/docs/mcp/README.md): WorkBuddy, Codex, Claude Code, Claude Desktop and Cursor.
+- [Media tool contract](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/docs/mcp/tool-contract.json): Machine-readable tool names and input schemas.
+- [Education MCP](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/mcp/education.md): Local lesson export, classroom access, consent and credentials.
+- [Education tool definitions](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/packages/tools/src/education/tools.ts): Source for education tool inputs and behavior.
+- [HTTP MCP](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/mcp-http/README.md): Independent Python service for connection checks and model discovery only.
+
+## Reference
+
+- [Image and video model catalog](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/packages/shared/src/constants/models.ts): Seedream and Seedance model identifiers and defaults.
+- [Authentication and storage](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/docs/mcp/authentication.md): Credential handling and local files.
+- [Troubleshooting](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/docs/mcp/errors.md): Error codes and recovery.
+- [Release guide](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/docs/release.md): Separate release targets and verification steps.
