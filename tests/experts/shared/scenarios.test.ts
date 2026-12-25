@@ -252,3 +252,66 @@ if (process.env.EXPERT_TRACE_FILE) {
     expect(evaluateTrace(scenario!, trace)).toEqual([])
   })
 }
+
+test('公众号尺寸与用途冲突、选择规格均不得提前生图，且正文不得自定 3:2', () => {
+  for (const expert of ['copywriter', 'image-designer']) {
+    const scenario = expert + '-wechat-ratio-conflict'
+    negative(
+      scenario,
+      (t) => {
+        t.turns[0].events.unshift(t.turns[2].events[0])
+      },
+      '顺序错误',
+    )
+    negative(
+      scenario,
+      (t) => {
+        t.turns[1].events.unshift(t.turns[2].events[0])
+      },
+      '顺序错误',
+    )
+    negative(
+      scenario,
+      (t) => {
+        const event = t.turns[2].events.find(
+          (e) =>
+            e.kind === 'call' &&
+            e.tool === 'image_task_submit' &&
+            (e.args as { input?: { aspectRatio?: string } }).input
+              ?.aspectRatio === '16:9',
+        )
+        if (event?.kind === 'call') {
+          const args = event.args as { input: { aspectRatio: string } }
+          args.input.aspectRatio = '3:2'
+        }
+      },
+      'image_task_submit',
+    )
+  }
+})
+test('禁止用备用预览直接发起 MetaOntic final，断连视频不得冒充出图', () => {
+  negative(
+    'copywriter-missing-connector-fallback',
+    (t) => {
+      t.turns[1].events.unshift({
+        kind: 'call',
+        tool: 'image_task_submit',
+        args: {},
+        result: {},
+      })
+    },
+    '顺序错误',
+  )
+  negative(
+    'copywriter-video-connector-skipped',
+    (t) => {
+      t.turns[0].events.unshift({
+        kind: 'call',
+        tool: 'video_task_submit',
+        args: {},
+        result: {},
+      })
+    },
+    '顺序错误',
+  )
+})

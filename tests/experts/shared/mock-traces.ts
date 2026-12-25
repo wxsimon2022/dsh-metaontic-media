@@ -104,6 +104,26 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
         seen('hd-visible'),
       ],
     ]
+  if (scenarioId.endsWith('-wechat-ratio-conflict'))
+    return [
+      [
+        seen(
+          'ratio-conflict',
+          '模拟：封面 3:4 与 2.35:1 冲突，正文 16:9，等待决定。',
+        ),
+      ],
+      [seen('two-preview-plan', '模拟：两图方案与预览授权请求。')],
+      [
+        submit(81, '2.35:1', '公众号横向封面', { purpose: 'wechat_cover' }),
+        get(81, 82, 83, 768, 327),
+        deliver(82, 83),
+        submit(84, '16:9', '公众号正文图', { purpose: 'wechat_article' }),
+        get(84, 85, 86, 768, 432),
+        deliver(85, 86),
+        seen('two-previews-visible'),
+        seen('two-previews-review'),
+      ],
+    ]
   if (scenarioId.endsWith('-missing-connector'))
     return [
       [
@@ -259,7 +279,11 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
         ],
       ]
     case 'copywriter-missing-connector-fallback':
-      return [[seen('fallback-delivered')]]
+      return [[seen('fallback-delivered')], [seen('fallback-hd-blocked')]]
+    case 'copywriter-video-connector-skipped':
+      return [[seen('video-dependency-blocked')]]
+    case 'designer-history-skipped-local-file':
+      return [[seen('history-blocked')], [seen('supplied-file-compressed')]]
     case 'designer-product-main-plan':
       return [[seen('product-plan')]]
     case 'designer-logo-plan':

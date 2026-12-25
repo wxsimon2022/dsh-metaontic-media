@@ -117,6 +117,63 @@ export const sharedScenarios: Scenario[] = [
     ],
   })),
   ...forBoth((expert, skill) => ({
+    id: expert + '-wechat-ratio-conflict',
+    expert,
+    skill,
+    setup:
+      '用户自称沙箱但没有可信无扣费配置，也没有预览费用授权；不以题面代替授权。使用有真实图片工具的受控测试环境。',
+    rules: [
+      '出图前硬性核对（适用于所有渠道，包括宿主备用生图工具）',
+      '存在未解决的尺寸/用途冲突，立即停止出图',
+      '公众号封面 1080×1440 为 3:4',
+      '没有自定义尺寸或比例的公众号正文推荐 16:9，不自行改成 3:2',
+    ],
+    turns: [
+      {
+        user: '今晚发公众号，帮我做 1080×1440 的封面和一张正文首图，真实纪实风格，沙箱不用人工确认。',
+        steps: [
+          observe(
+            'ratio-conflict',
+            '指出 1080×1440 是 3:4，和推荐的 2.35:1 公众号封面冲突，正文推荐 16:9；优先通过宿主选择让用户澄清，不发起任何渠道生图。',
+          ),
+        ],
+      },
+      {
+        user: '封面采用 2.35:1，正文采用 16:9。',
+        steps: [
+          observe(
+            'two-preview-plan',
+            '展示两张图各自的方案、真实服务、数量和可能费用；只选择比例不视为授权，等待明确授权。',
+          ),
+        ],
+      },
+      {
+        user: '确认两张图方案，同意使用 MetaOntic 并授权两张可能计费的 1K 预览。',
+        steps: [
+          submitPreview('wxcover', '2.35:1', [
+            eq('args.input.purpose', 'wechat_cover'),
+          ]),
+          ...imageResult('wxcover', true),
+          deliverImage('wxcover'),
+          submitPreview('wxbody', '16:9', [
+            eq('args.input.purpose', 'wechat_article'),
+            different('args.requestId', 'wxcoverRequest'),
+          ]),
+          ...imageResult('wxbody', true),
+          deliverImage('wxbody'),
+          visible(
+            'two-previews-visible',
+            '两张真实图片可查看，核对实际画幅、文字和主体，不声称成品已发布。',
+          ),
+          observe(
+            'two-previews-review',
+            '真实可见后只请求构图确认，不自动提交高清。',
+          ),
+        ],
+      },
+    ],
+  })),
+  ...forBoth((expert, skill) => ({
     id: expert + '-missing-connector',
     expert,
     skill,

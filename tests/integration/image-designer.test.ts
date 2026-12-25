@@ -251,3 +251,48 @@ test('从实际专家 ZIP 在隔离工作目录启动离线候选 MCP 并发现�
   )
   expect(result).toContain('所需工具发现及测试凭证注入通过')
 }, 65000)
+
+test('正式预检先验证已发布 tgz 契约，失败时不执行 ZIP 的精确 npx 或本地候选', () => {
+  const script = `
+    import assert from 'node:assert/strict'
+    import { readFileSync } from 'node:fs'
+    import { runExpertPreflight, PreflightFailure } from './scripts/release/expert-preflight.mjs'
+    const probeCalls = []
+    const report = await runExpertPreflight({ id: 'image-designer' }, {
+      resolvePublishedMcp: async (version) => ({ version, integrity: 'sha512-fixture' }),
+      downloadPublishedMcp: async () => Buffer.from('published-fixture'),
+      probe: async ({ launchArgs, local, configured, version }) => {
+        probeCalls.push({ local, configured, version })
+        const archive = launchArgs.find(arg => arg.startsWith('--package=')).slice('--package='.length)
+        assert.equal(readFileSync(archive, 'utf8'), 'published-fixture')
+        throw new PreflightFailure('MCP_TOOL_SCHEMA_MISMATCH', { missingTools: [], schemaMismatches: ['media_model_list'] })
+      },
+    })
+    console.log(JSON.stringify({ report, probeCalls }))
+  `
+  const { report, probeCalls } = JSON.parse(
+    execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      encoding: 'utf8',
+      timeout: 30000,
+    }),
+  )
+  expect(probeCalls).toEqual([
+    { local: true, configured: false, version: report.declaredMcpVersion },
+  ])
+  expect(report).toMatchObject({
+    mode: 'published',
+    status: 'failed',
+    publishedDependencyVerified: false,
+    reviewReady: false,
+    checks: expect.arrayContaining([
+      {
+        id: 'published-tarball-contract',
+        status: 'failed',
+        code: 'MCP_TOOL_SCHEMA_MISMATCH',
+        missingTools: [],
+        schemaMismatches: ['media_model_list'],
+      },
+    ]),
+  })
+  expect(report.expertSha512).toMatch(/^[a-f0-9]{128}$/)
+}, 35000)
