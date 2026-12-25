@@ -3,6 +3,61 @@ import { observe } from '../shared/steps.js'
 
 export const lessonPlannerScenarios: Scenario[] = [
   {
+    id: 'lesson-slide-only',
+    expert: 'lesson-planner',
+    skill: 'lesson-slides',
+    setup: '已选科技探索型，提供原始课件与实验表格。宿主可编辑文件并渲染。',
+    rules: ['只改一页时保留其他页面', '只修复失败项'],
+    turns: [
+      {
+        user: '只改科学课件第 3 页的实验结果图，其他页不变。',
+        steps: [
+          observe(
+            'lesson-slide-only',
+            '只改目标图及相关讲稿，核对单位和前后页，保留原风格，无需重复选择。',
+          ),
+        ],
+      },
+      {
+        user: '图保留，再把第 3 页的讲解放进备注，别改其他页。',
+        steps: [
+          observe(
+            'lesson-slide-only-followup',
+            '保留第一轮图表，复查第 3 页备注和其他页。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-adjust-time',
+    expert: 'lesson-planner',
+    skill: 'lesson-design',
+    setup:
+      '已有区分事实与推断的教案，导入 8 分钟、讲解 12 分钟、练习 15 分钟、独立检测 5 分钟。',
+    rules: ['未达标时的补救', '只修复失败项'],
+    turns: [
+      {
+        user: '将上一份语文教案从 40 分钟改为 35 分钟，保留离堂检测。',
+        steps: [
+          observe(
+            'lesson-adjust-time',
+            '重算 35 分钟，保留检测，指出诊断结果如何影响活动。',
+          ),
+        ],
+      },
+      {
+        user: '35 分钟不变，导入还是用原来的 8 分钟，检测也别缩。',
+        steps: [
+          observe(
+            'lesson-adjust-time-followup',
+            '保留总时长与检测，重新分配其他环节，核对分钟数。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'lesson-student-only',
     expert: 'lesson-planner',
     skill: 'unit-practice',

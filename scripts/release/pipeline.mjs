@@ -76,8 +76,6 @@ export async function buildTargets(targets, run = runCommand) {
     await run(pnpm('build:packages'))
   } else {
     await run(pnpm('version:check'))
-    if (targets.some((key) => targetType(key) === 'expert'))
-      await run(pnpm('--filter', '@metaontic/media-prompts', 'run', 'build'))
   }
   const commands = []
   if (targets.includes('mcp')) commands.push(node('scripts/build/mcp.mjs'))
@@ -147,16 +145,14 @@ export async function verifyProduct(targets, run = runCommand) {
   targets = validatedTargets(targets)
   assert.equal(targets.length, 1)
   await run(pnpm('version:check'))
-  if (targetType(targets[0]) === 'expert')
-    await run(pnpm('--filter', '@metaontic/media-prompts', 'run', 'build'))
   await run(artifactCommand(targets[0], 'verify'))
 }
 
 export async function verifyTargets(targets, run = runCommand) {
   targets = validatedTargets(targets)
   await run(pnpm('version:check'))
-  // 单独验收或恢复时从源码重建 Expert 的提示词参考，不依赖上一进程的缓存。
-  if (targets.some((key) => targetType(key) === 'expert'))
+  // 专家命令直接读取源码，只有全量集成测试还需导入 prompts 的 dist。
+  if (isFullTargets(targets))
     await run(pnpm('--filter', '@metaontic/media-prompts', 'run', 'build'))
   await verifyBuiltTargets(targets, run)
 }

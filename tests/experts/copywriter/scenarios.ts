@@ -18,6 +18,33 @@ import {
 
 export const copywriterScenarios: Scenario[] = [
   {
+    id: 'article-paragraph-only',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    setup: '已交付三段图文，本轮不能重新组装文件。',
+    rules: ['仅改一段时保留其他段落', '只修复失败项'],
+    turns: [
+      {
+        user: '把上次文章第二段改成 80 字，其他别动。',
+        steps: [
+          observe(
+            'article-paragraph-only',
+            '只改第二段，保留全部插槽，明确旧附件未更新，不发起出图。',
+          ),
+        ],
+      },
+      {
+        user: '撤回刚才的压缩，标题还是用之前确认的。',
+        steps: [
+          observe(
+            'article-paragraph-only-followup',
+            '恢复原第二段，不回退标题或虚报附件更新。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'article-text-only',
     expert: 'copywriter',
     skill: 'article-illustration',
