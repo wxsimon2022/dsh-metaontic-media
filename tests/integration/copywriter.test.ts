@@ -133,7 +133,7 @@ const scenarios: [string, string[]][] = [
       '保留完整文章和成功图片',
       'Markdown 图片语法',
       '整篇图文预览与确认',
-      '所有获准预览到终态后',
+      '所有获准的 MetaOntic 预览到终态后',
       '再单独询问是否生成全部或指定图片的 2K 高清',
       'standaloneHtmlPath',
       '失败保留对应已确认预览',
