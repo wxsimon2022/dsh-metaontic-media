@@ -348,3 +348,43 @@ test('生图技能提示词覆盖商业场景、文字核对、参考角色及�
   ])
     expect(parameters).toContain(requirement)
 })
+
+test('同一底图先缩放再限重，压缩指定版本并保留另一尺寸及原件', async () => {
+  const storage = { ...memoryStorage(), importImage: async () => png }
+  const service = new ImageService(undefined, storage)
+  const { image } = await service.inspect({ localPath: '原图.png' })
+  const ref = ({ assetId, versionId }: typeof image) => ({ assetId, versionId })
+  const resize = async (size: number) =>
+    (
+      await service.edit({
+        prompt: '等比缩放',
+        mode: 'resize',
+        width: size,
+        height: size,
+        fit: 'contain',
+        images: [ref(image)],
+      })
+    ).images[0]
+  const square = await resize(480)
+  expect(square.bytes).toBeGreaterThan(100000)
+  const other = await resize(240)
+  const result = (
+    await service.edit({
+      prompt: '压缩指定版本',
+      mode: 'compress',
+      maxBytes: 100000,
+      images: [ref(square)],
+    })
+  ).images[0]
+  expect(result).toMatchObject({
+    width: 480,
+    height: 480,
+    parentVersionId: square.versionId,
+  })
+  const bytes = await storage.read(result.path)
+  expect(bytes?.length).toBe(result.bytes)
+  expect(result.bytes).toBeLessThanOrEqual(100000)
+  expect(other.parentVersionId).toBe(image.versionId)
+  expect((await storage.read(other.path))?.length).toBe(other.bytes)
+  expect(png.equals((await storage.read(image.path))!)).toBe(true)
+})

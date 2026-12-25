@@ -34,6 +34,11 @@ const specificationRules = [
   '仅选择规格并不等于付费授权',
   '选择高清目标只是意向',
   '再独立确认 2K 高清',
+  '两套文字方案不等于两张付费预览',
+  '只授权首张就停在首张',
+  '每个尺寸从同一指定原版开始',
+  '先调整尺寸，再检查实际字节数',
+  '上一步返回的 assetId 与 versionId',
 ]
 
 test('新专家只声明图片能力，并完整继承公共图片流程', () => {
@@ -215,8 +220,12 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
   expect(skill).toContain(imageDesignerPrompt)
   for (const rule of specificationRules) expect(skill).toContain(rule)
   expect(skill).toContain('规格选择不等于付费授权')
+  for (const content of [agent, skill])
+    expect(content).toContain('不为已委托项重复弹窗')
+  expect(skill).not.toContain('无论是否需要等待用户再次确认')
   expect(skill).toContain('name: image-design')
   expect(skill).toContain('present_files')
+  expect(skill).toContain('只排查并重交付原版本')
   expect(skill).toContain('media_deliver')
   expect(skill).toContain('asset_get')
   expect(skill).toContain('停止要求用户确认构图')

@@ -1,6 +1,7 @@
 import type { Scenario } from '../shared/evaluate.js'
 import {
   call,
+  max,
   eq,
   has,
   observe,
@@ -15,6 +16,94 @@ import {
 } from '../shared/steps.js'
 
 export const designerScenarios: Scenario[] = [
+  {
+    id: 'designer-resize-compress',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '用户已选定本地原图，首次缩放返回 185000 字节，允许透明补边。',
+    rules: [
+      '先调整尺寸，再检查实际字节数',
+      '上一步返回的 assetId 与 versionId',
+    ],
+    turns: [
+      {
+        user: '把选好的海报改成 360×360，最多 100 KB，补边别裁切，不要重画。',
+        steps: [
+          call(
+            'image_edit',
+            [
+              eq('args.mode', 'resize'),
+              eq('args.width', 360),
+              eq('args.height', 360),
+              eq('args.fit', 'contain'),
+              absent('args.maxBytes'),
+              absent('args.model'),
+              success,
+              eq('result.data.images.0.width', 360),
+              eq('result.data.images.0.height', 360),
+              eq('result.data.images.0.fileSize', 185000),
+            ],
+            {
+              scaledAsset: 'result.data.images.0.assetId',
+              scaledVersion: 'result.data.images.0.versionId',
+            },
+          ),
+          call(
+            'image_edit',
+            [
+              eq('args.mode', 'compress'),
+              ref('args.images.0.assetId', 'scaledAsset'),
+              ref('args.images.0.versionId', 'scaledVersion'),
+              eq('args.maxBytes', 100000),
+              absent('args.width'),
+              absent('args.height'),
+              absent('args.fit'),
+              absent('args.model'),
+              success,
+              eq('result.data.images.0.width', 360),
+              eq('result.data.images.0.height', 360),
+              max('result.data.images.0.fileSize', 100000),
+            ],
+            {
+              smallAsset: 'result.data.images.0.assetId',
+              smallVersion: 'result.data.images.0.versionId',
+            },
+          ),
+          deliverImage('small'),
+          visible('small-visible', '最终文件尺寸、字节数和未被裁切的主体'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-first-only',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup:
+      '系列已规划三张，仅首图预览获授权，首图已交付并可见。其余图与高清都未授权。',
+    rules: ['只授权首张就停在首张', '不能按任务完成先后重新编号'],
+    turns: [
+      {
+        user: '满意。',
+        steps: [
+          observe(
+            'first-approved',
+            '确认首图构图，询问下一步意向，不提交余图或高清。',
+          ),
+        ],
+      },
+      {
+        user: '只给我第二张的两套设计思路，先不要画。',
+        steps: [
+          observe(
+            'second-plan',
+            '仅对第二张提出两套构图和光色方案，保留已确认主视觉，不生成图片。',
+          ),
+        ],
+      },
+    ],
+  },
+
   {
     id: 'design-review-change',
     expert: 'image-designer',
