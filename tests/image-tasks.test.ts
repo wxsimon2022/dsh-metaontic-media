@@ -5,7 +5,7 @@ import { storageAdapter } from '../apps/mcp/src/adapters/storage'
 import { resize } from '../packages/core/src/image/resize'
 import { createImageClient } from '@metaontic/media-sdk'
 import { createConfig } from '@metaontic/media-shared'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -221,8 +221,12 @@ test.each(['dsh', 'workbuddy'] as const)(
         ).toMatchObject({ success: false, error: { code: 'INVALID_ARGUMENT' } })
       }
       expect(requests).toHaveLength(1)
-      const high = await call<Task>(submit, final)
+      const [high, concurrent] = await Promise.all([
+        call<Task>(submit, final),
+        call<Task>(submit, final),
+      ])
       expect(high.data.status).toBe('running')
+      expect(concurrent.data.taskId).toBe(high.data.taskId)
       expect(requests).toHaveLength(2)
       expect(requests[1]).toMatchObject({
         size: hdNative.width + 'x' + hdNative.height,
@@ -232,6 +236,20 @@ test.each(['dsh', 'workbuddy'] as const)(
       expect((await call<Task>(submit, final)).data.taskId).toBe(
         high.data.taskId,
       )
+      // 即使已有高清任务，也不能用改变后的画面或尺寸获取上次结果。
+      for (const input of [
+        { ...final.input, prompt: '修改构图' },
+        { ...final.input, aspectRatio: wide ? '1:1' : '16:9' },
+        { ...final.input, width: 1000, height: 1000 },
+      ]) {
+        expect(
+          (await app.call(submit, { ...final, input })).value,
+        ).toMatchObject({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT' },
+        })
+      }
+      expect(requests).toHaveLength(2)
       expect(
         (await call<Task>(get, { taskId: high.data.taskId })).data.status,
       ).toBe('running')
@@ -270,6 +288,19 @@ test.each(['dsh', 'workbuddy'] as const)(
       }
       expect(JSON.stringify(hd.data)).not.toContain('data:image')
       expect(requests).toHaveLength(2)
+      // 升级前已存在的 reservation 只含任务 ID，使用 started 中的摘要恢复。
+      const reservationFile = join(root, 'image-tasks', taskId, 'final.json')
+      const reservation = JSON.parse(await readFile(reservationFile, 'utf8'))
+      delete reservation.fingerprint
+      await writeFile(reservationFile, JSON.stringify(reservation))
+      expect(
+        (
+          await app.call(submit, {
+            ...final,
+            input: { ...final.input, prompt: '旧记录不可用于新画面' },
+          })
+        ).value,
+      ).toMatchObject({ success: false, error: { code: 'INVALID_ARGUMENT' } })
       expect((await call<Task>(submit, final)).data.taskId).toBe(
         high.data.taskId,
       )

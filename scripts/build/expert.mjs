@@ -18,7 +18,10 @@ import {
   productId,
 } from './products.mjs'
 import { metadata } from './manifest.mjs'
-import { renderConnectorConfig } from './connector-config.mjs'
+import {
+  assertTokenPresentation,
+  renderConnectorConfig,
+} from './connector-config.mjs'
 
 export const expertDist = expertOutput()
 export const pluginFile = '.codebuddy-plugin/plugin.json'
@@ -105,13 +108,7 @@ export function inlineExpertMcpConfig(definition) {
     readFileSync(join(source, 'token-schema.json'), 'utf8'),
   )
   assert.equal(meta.auth_mode, 'token')
-  assert.equal(tokenSchema.fields.length, 1)
-  assert.equal(tokenSchema.fields[0].key, 'METAONTIC_API_KEY')
-  assert.equal(tokenSchema.fields[0].type, 'password')
-  assert.equal(tokenSchema.fields[0].required, true)
-  assert(!Object.hasOwn(tokenSchema.fields[0], 'default'))
-  assert(!Object.hasOwn(tokenSchema.fields[0], 'defaultValue'))
-  assert(!Object.hasOwn(tokenSchema.fields[0], 'value'))
+  assertTokenPresentation(tokenSchema)
   config.mcpServers[id]['x-workbuddy'] = {
     displayName: { zh: meta.name_zh, en: meta.name_en },
     description: { zh: meta.description_zh, en: meta.description_en },

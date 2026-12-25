@@ -25,7 +25,10 @@ import {
   connectorCandidatePath,
   writeOnce,
 } from './paths.mjs'
-import { renderConnectorConfig } from '../build/connector-config.mjs'
+import {
+  assertTokenPresentation,
+  renderConnectorConfig,
+} from '../build/connector-config.mjs'
 import { connectorVersions } from '../build/connector.mjs'
 
 const [, , action, platform] = process.argv
@@ -152,20 +155,7 @@ function checkDist() {
       'Connector PNG 图标无效',
     )
     const tokenSchema = JSON.parse(read('token-schema.json'))
-    const { fields } = tokenSchema
-    assert(
-      (id !== defaultConnectorId ||
-        (tokenSchema.title === '连接 MetaOntic AI' &&
-          tokenSchema.description ===
-            '填写 MetaOntic AI API Key，通过上游媒体服务使用 AI 图片、图文及短视频生成能力。实际生成可能产生模型费用。凭证由 WorkBuddy 安全保存。' &&
-          tokenSchema.docUrl === 'https://ai.bileego.com/sign-up?aff=SuxW' &&
-          tokenSchema.docLabel === 'MetaOntic AI 官网及获取 API Key')) &&
-        fields.length === 1 &&
-        fields[0].type === 'password' &&
-        fields[0].key === 'METAONTIC_API_KEY' &&
-        fields[0].required === true &&
-        !('defaultValue' in fields[0]),
-    )
+    assertTokenPresentation(tokenSchema)
     assert.deepEqual(
       tokenSchema,
       JSON.parse(readFileSync(join(source, 'token-schema.json'), 'utf8')),

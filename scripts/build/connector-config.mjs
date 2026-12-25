@@ -34,3 +34,23 @@ export function renderConnectorConfig(
   assert(!/@(?:latest|next|beta)|--prefer-online|[*^~]/.test(rendered))
   return rendered.endsWith('\n') ? rendered : rendered + '\n'
 }
+
+// 安全字段约束不依赖产品展示文案；所有 Connector 和内置 MCP 共用。
+export function assertTokenSchema(schema) {
+  const fields = schema?.fields
+  assert(Array.isArray(fields) && fields.length === 1)
+  const [field] = fields
+  assert.equal(field.key, 'METAONTIC_API_KEY')
+  assert.equal(field.type, 'password')
+  assert.equal(field.required, true)
+  for (const name of ['default', 'defaultValue', 'value'])
+    assert(!Object.hasOwn(field, name))
+}
+
+// 构建源码需要完整可展示的表单，历史包的协议预检只检查安全字段。
+export function assertTokenPresentation(schema) {
+  assertTokenSchema(schema)
+  for (const name of ['title', 'description', 'docLabel'])
+    assert(typeof schema[name] === 'string' && schema[name].trim())
+  assert.equal(new URL(schema.docUrl).protocol, 'https:')
+}

@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+import { registryStatus, registryStatusAdvice } from './registry-status.mjs'
 import { targetType } from './targets.mjs'
 import { connectorRevisionsDir, revisionReport } from './revisions.mjs'
 import { join } from 'node:path'
@@ -7,6 +9,8 @@ import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
 import { readReleaseManifest } from './manifest.mjs'
 import { patchManifestPath, patchNumbers } from './patches.mjs'
 
+const args = process.argv.slice(2).filter((arg) => arg !== '--')
+assert(args.length === 0 || (args.length === 1 && args[0] === '--remote'))
 let commit = 'unknown'
 try {
   commit = execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -136,4 +140,19 @@ if (patches.length) {
       artifact?.sha256 ?? 'unknown',
     )
   }
+}
+
+if (args.includes('--remote')) {
+  const rows = await Promise.all(
+    ['mcp', 'dsh'].map((key) =>
+      registryStatus(
+        key,
+        projectVersion,
+        manifest?.artifacts?.[key]?.integrity,
+      ),
+    ),
+  )
+  console.log('官方 npm 实时状态（只读，摘要仅与本地清单比较）：')
+  console.table(rows)
+  console.log(registryStatusAdvice(rows))
 }

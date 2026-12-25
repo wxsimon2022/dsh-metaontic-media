@@ -3,6 +3,7 @@ import {
   parseReviewArgs,
   evaluateReview,
   requiredHostChecks,
+  createEvidenceTemplate,
 } from '../scripts/release/expert-review.mjs'
 
 function fixture(id) {
@@ -133,3 +134,35 @@ test('独立连接器需要上架证据，自媒体需要真实图文与视频�
   expect(designer).not.toContain('video-submitted-and-delivered')
   expect(designer).not.toContain('market-connector-approved')
 })
+
+test.each(['copywriter', 'image-designer'])(
+  '正式线上预检可生成待人工填写的验收模板：%s',
+  (id) => {
+    const { preflight, evidence } = fixture(id)
+    const template = createEvidenceTemplate(preflight)
+    expect(template).toMatchObject({
+      ...evidence,
+      checkedAt: '',
+      checks: Object.fromEntries(
+        requiredHostChecks(id).map((key) => [
+          key,
+          { status: 'pending', reference: '' },
+        ]),
+      ),
+    })
+    expect(evaluateReview(preflight, template).reviewReady).toBe(false)
+    expect(
+      evaluateReview(preflight, { ...template, checkedAt: evidence.checkedAt }),
+    ).toMatchObject({
+      reviewReady: false,
+      checks: [{ code: 'HOST_EVIDENCE_INCOMPLETE' }],
+    })
+    for (const invalid of [
+      { ...preflight, mode: 'local-candidate' },
+      { ...preflight, publishedDependencyVerified: false },
+      { ...preflight, npmIntegrity: '' },
+      { ...preflight, testedMcpVersion: '1.0.1' },
+    ])
+      expect(() => createEvidenceTemplate(invalid)).toThrow()
+  },
+)

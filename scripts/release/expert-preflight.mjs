@@ -10,6 +10,7 @@ import { createRequire } from 'node:module'
 import { expertDefinition, productId } from '../build/products.mjs'
 import {
   assertReleaseVersion,
+  assertTokenSchema,
   officialNpmRegistry,
 } from '../build/connector-config.mjs'
 import { mcpProbeEnvironment } from './mcp-env.mjs'
@@ -88,16 +89,7 @@ export function readPinnedVersion(server) {
   }
 }
 
-export function assertTokenSchema(schema) {
-  const fields = schema?.fields
-  assert(Array.isArray(fields) && fields.length === 1)
-  const [field] = fields
-  assert.equal(field.key, 'METAONTIC_API_KEY')
-  assert.equal(field.type, 'password')
-  assert.equal(field.required, true)
-  for (const name of ['default', 'defaultValue', 'value'])
-    assert(!Object.hasOwn(field, name))
-}
+export { assertTokenSchema }
 
 function readZip(file, name) {
   return JSON.parse(

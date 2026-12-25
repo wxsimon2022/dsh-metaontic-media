@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict'
 import {
   copyFileSync,
   mkdirSync,
@@ -17,6 +16,7 @@ import { pathToFileURL } from 'node:url'
 import { manifest } from './manifest.mjs'
 import {
   assertReleaseVersion,
+  assertTokenPresentation,
   renderConnectorConfig,
 } from './connector-config.mjs'
 
@@ -47,15 +47,7 @@ export function buildConnector(
   const schema = JSON.parse(
     readFileSync(join(source, 'token-schema.json'), 'utf8'),
   )
-  const [field] = schema.fields
-  assert(
-    schema.fields.length === 1 &&
-      field.key === 'METAONTIC_API_KEY' &&
-      field.type === 'password' &&
-      field.required === true &&
-      !('defaultValue' in field),
-    '发布表单仅允许单个无默认值的密码字段',
-  )
+  assertTokenPresentation(schema)
   const config = renderConnectorConfig(
     readFileSync(join(source, 'mcp.json'), 'utf8'),
     mcpVersion,

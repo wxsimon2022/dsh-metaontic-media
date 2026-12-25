@@ -207,3 +207,9 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 | video-submitted-and-delivered     | 仅自媒体：真实授权后视频任务提交/取件，成片文件可查看              |
 
 关卡会再次运行正式预检，核对证据所属的精确 Expert ZIP、npm integrity 及市场 Connector ZIP（如适用），拒绝缺项、失败、skipped、Mock、版本/摘要不匹配以及离线候选。只有机器预检通过且人工真实验收记录完整才返回 `reviewReady=true`，其宿主状态为 `manual-attested`（人工记录，**不等于**自动证明宿主有效或 WorkBuddy 已审核通过）。没有真实授权/工具不可用时关卡必须失败；不得伪造记录、绕过宿主登录或把备用生图作为 MetaOntic 专属能力的验收。该命令不提交市场审核、不发布 npm、不更改版本，直接在平台后台上传前仍需由发布者执行本关卡。
+
+### 审核通过后的维护检查
+
+- `pnpm release:status --remote`：保留本地发布记录，并只读查询官方 npm 的 latest、next、当前项目版本是否存在及本地清单摘要是否匹配。网络错误为 unknown，摘要不一致必须先找回原始归档并核对 Git commit，不以重建同版本包或重复发布修复。独立发版时标签不一致可能正常，不自动修改标签。
+- `pnpm release:expert:review --id=copywriter --connector-zip=/path/to/approved-connector.zip --template`：对正式市场连接器 ZIP 和当前专家归档预检，输出带准确版本、摘要以及待填写项目的 JSON 模板。图片设计师使用 `--id=image-designer --template`，不传市场连接器 ZIP。将输出中的 JSON 保存为验收记录，实际完成宿主操作后填写 checkedAt、检查状态和证据引用，再用原有 `--evidence=...` 命令验收。模板本身不能通过验收；没有实际验证不允许填 passed。
+- 已审核通过的 Connector 不因源码维护自动重打、改版本或发布。后续 MCP 新版必须锁定精确已发布版本并按新的 Connector 版本提交审核；已审核版本继续按原锁定依赖运行。
