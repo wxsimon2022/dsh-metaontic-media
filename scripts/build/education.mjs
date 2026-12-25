@@ -31,7 +31,32 @@ writeFileSync(
     {
       name,
       version: root.version,
-      description: 'Optional Unischool classroom evidence tools for MetaOntic',
+      description:
+        'MetaOntic Education MCP server for lesson planning, editable PPTX slides, Word worksheets and Unischool captions. 支持公开课备课、教学设计与分层作业。',
+      keywords: [
+        'metaontic',
+        'mcp',
+        'mcp-server',
+        'model-context-protocol',
+        'education',
+        'lesson-planning',
+        'unischool',
+        'pptx',
+        'docx',
+        'powerpoint',
+        'worksheets',
+        'differentiated-instruction',
+      ],
+      homepage:
+        'https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/apps/mcp/education.md',
+      repository: {
+        type: 'git',
+        url: 'git+https://github.com/wxsimon2022/dsh-metaontic-media.git',
+        directory: 'apps/mcp',
+      },
+      bugs: {
+        url: 'https://github.com/wxsimon2022/dsh-metaontic-media/issues',
+      },
       bin: { [name]: './index.js' },
       type: 'module',
       engines: { node: '>=22' },

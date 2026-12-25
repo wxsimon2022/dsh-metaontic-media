@@ -1,3 +1,4 @@
+import { checkNpmPage } from './npm-page.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -123,6 +124,7 @@ function checkDist() {
   const read = (f) => readFileSync(join(dist, f), 'utf8')
   const prompt = readFileSync('packages/prompts/src/common.md', 'utf8').trim()
   if (dsh) {
+    checkNpmPage(pkg, read('README.md'))
     assert(prompt && read('AGENT.md').includes(prompt))
     assert(read('cordis.patch.yml').includes('name: ' + pkg.name))
     assert(read('client.js').includes('plugins.bundle.config'))
