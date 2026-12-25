@@ -225,7 +225,43 @@ test('专家确认流程优先使用宿主交互式选择并保留文字回退',
   expect(skill('article-illustration')).toContain(
     '优先通过一次交互式提问完成一次性确认整体配图方案',
   )
+  expect(skill('article-illustration')).toContain(
+    '宿主实际提供结构化提问工具则优先用交互式选择',
+  )
   expect(skill('video-creation')).toContain('优先集中到一次交互式提问')
+  expect(skill('video-creation')).toContain(
+    '首帧图片及历史任务选择优先用交互式选择',
+  )
+  expect(agent).toContain('历史作品或目标版本选择')
+  expect(agent).toContain('文章插图替换确认')
+  expect(agent).toContain('视频首帧选择')
+})
+test('图片设计师确认流程优先使用宿主交互式选择并保留文字回退', () => {
+  const dir = 'apps/workbuddy/experts/image-designer/'
+  const designerAgent = renderAgent(
+    readFileSync(dir + 'agents/image-designer.md', 'utf8'),
+    allPrompts.imageDesignerBrand,
+  )
+  expect(designerAgent).toContain('## 交互式确认')
+  for (const rule of [
+    'AskUserQuestion',
+    '不替代宿主对付费或上传工具的审批',
+    '回退为同一组文字选项',
+    '2K 高清授权',
+    '目标图片或历史版本选择',
+  ])
+    expect(designerAgent).toContain(rule)
+  const designerSkill = readFileSync(dir + 'skills/image-design.md', 'utf8')
+    .replace('{{VERSION}}', version)
+    .replace('{{PROMPT}}', () => allPrompts.imageDesignerPrompt)
+  for (const rule of [
+    '优先用交互式选择',
+    '工具不可用时再文字确认',
+    '交互选择不替代宿主付费或上传审批',
+    '2K 高清授权',
+    '目标图片/历史版本选择',
+  ])
+    expect(designerSkill).toContain(rule)
 })
 test('WorkBuddy 图文交付使用 present_files 交付工作区 HTML 或图片', () => {
   const text = skill('article-illustration')

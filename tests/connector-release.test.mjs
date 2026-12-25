@@ -53,7 +53,7 @@ test('npm latest 仅解析一次，后续固定精确版本，独立于 Connecto
     rmSync(dir, { recursive: true, force: true })
   }
 })
-test('Connector 双语展示覆盖图片、图文、作品管理及单段视频，保持原鉴权', () => {
+test('Connector 双语展示说明上游服务与用户 API Key，并覆盖图片、图文、作品管理及单段视频', () => {
   const source = 'apps/workbuddy/connectors/metaontic-ai'
   const readSource = (name) =>
     JSON.parse(readFileSync(join(source, name), 'utf8'))
@@ -80,8 +80,12 @@ test('Connector 双语展示覆盖图片、图文、作品管理及单段视频�
   expect(meta.description_zh).toMatch(
     /图片生成与编辑.*图文排版.*作品版本.*图片模型.*文生视频.*首帧图生视频.*MP4/,
   )
+  expect(meta.description_zh).toMatch(
+    /metaontic ai.*连接器.*api key.*上游媒体服务/i,
+  )
+  expect(meta.description_zh).not.toMatch(/资质|备案/)
   expect(meta.description_en).toMatch(
-    /image creation\/editing.*article layout.*assets\/models.*text-to-video.*first-frame image-to-video/i,
+    /media connector.*api key.*upstream.*image\/edit.*article layout.*assets\/models.*video\/mp4/i,
   )
   expect(meta.examples_zh[3]).toMatch(/10 秒.*9:16.*720P.*确认.*生成/)
   expect(meta.examples_en[3]).toMatch(/10-second.*9:16.*720p.*confirm/i)
@@ -90,7 +94,8 @@ test('Connector 双语展示覆盖图片、图文、作品管理及单段视频�
     /first frame.*5-second.*16:9.*MP4.*confirmation/i,
   )
   expect(token.docUrl).toBe('https://ai.bileego.com/sign-up?aff=SuxW')
-  expect(token.description).toMatch(/图片.*图文.*短视频.*费用/)
+  expect(token.description).toMatch(/上游媒体服务.*图片.*图文.*短视频.*费用/)
+  expect(token.description).not.toMatch(/资质|备案/)
   expect(token.fields).toHaveLength(1)
   expect(token.fields[0]).toMatchObject({
     key: 'METAONTIC_API_KEY',

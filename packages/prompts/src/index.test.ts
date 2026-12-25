@@ -370,3 +370,32 @@ test('文章配图整体确认优先交互式选择并保留独立高清确认',
     )
   }
 })
+
+test('两个专家对历史、首帧、备用服务及高清确认同样保持交互式优先', () => {
+  for (const prompt of [copywriterPrompt, imageDesignerPrompt]) {
+    expect(prompt).toContain(
+      '候选不唯一时优先用交互式选择让用户选择（工具不可用时再文字询问）',
+    )
+  }
+  expect(copywriterPrompt).toContain(
+    '候选不唯一时优先用交互式选择让用户指定首帧（工具不可用时再文字询问）',
+  )
+  expect(copywriterPrompt).toContain(
+    '优先用交互式选择让用户选择并确认授权（工具不可用时再文字询问）',
+  )
+  expect(copywriterPrompt).toContain(
+    '优先用交互式选择确认整体排版、构图及对应配图是否满意',
+  )
+  expect(copywriterPrompt).toContain(
+    '编号有歧义时优先用交互式选择让用户选择目标插画',
+  )
+  expect(imageDesignerPrompt).toContain('高清授权同样优先用交互式选择确认')
+  expect(imageDesignerPrompt).toContain(
+    '优先用交互式选择提供真实可用的替代方案',
+  )
+  expect(imageDesignerPrompt).toContain(
+    '匹配不唯一时优先用交互式选择让用户确认',
+  )
+  expect(copywriterPrompt).not.toContain('编号有歧义才追问')
+  expect(imageDesignerPrompt).not.toContain('只有候选不明确时追问')
+})
