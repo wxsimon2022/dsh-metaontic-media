@@ -32,7 +32,16 @@ export interface Lesson {
   sample(): Promise<Reading>
   screenshot(): Promise<string>
 }
+interface LoginStatus {
+  state:
+    'closed' | 'unknown' | 'login_required' | 'reauth_required' | 'signed_in'
+  rememberLogin: boolean
+}
 export interface Classroom {
+  loginStatus(): Promise<LoginStatus>
+  loginOpen(rememberLogin?: boolean): Promise<LoginStatus>
+  loginClear(): Promise<{ cleared: boolean }>
+  selectLesson(url: string): Promise<{ url: string }>
   check(): Promise<{ ready: boolean }>
   open(url?: string, rememberLogin?: boolean): Promise<string>
   search(keyword: string): Promise<{ title: string; url: string }[]>
