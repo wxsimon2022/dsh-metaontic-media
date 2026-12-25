@@ -1,5 +1,13 @@
 // 只返回固定提示，避免将浏览器异常里的路径、地址或登录信息带入对话。
 const messages = {
+  WORD_EXPORT: 'Word 文件校验失败，请检查本机存储权限或导出可复制正文。',
+  SESSION_EXISTS: '已有课堂记录，请先导出并关闭当前会话。',
+  INVALID_SNAPSHOT: '无法读取该课堂快照，请使用本机未结束的有效 JSON 记录。',
+  BEFORE_CHECKPOINT:
+    '播放进度早于记录位置，请将同一课时定位到已保存的时间点后重试。',
+  LOGIN_MODE: '请先导出并关闭原会话，再更改是否保留登录。',
+  PROFILE_BUSY: '专用登录目录不可用，请检查权限或先关闭已有的教育浏览器。',
+
   CHROME_MISSING: '请安装桌面版 Google Chrome，完成后重新检查。',
   CHROME_START_FAILED:
     'Chrome 启动失败，请在有桌面环境的本机运行并检查启动权限。',

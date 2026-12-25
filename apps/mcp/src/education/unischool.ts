@@ -1,4 +1,23 @@
-import { chromium, type Browser, type Page } from 'playwright-core'
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from 'playwright-core'
+
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { mkdir, lstat } from 'node:fs/promises'
+
+async function persistent() {
+  const dir = join(homedir(), 'MetaOntic', 'unischool-profile')
+  await mkdir(dir, { mode: 0o700, recursive: true })
+  if (!(await lstat(dir)).isDirectory()) throw Error('PROFILE_BUSY')
+  return chromium.launchPersistentContext(dir, {
+    channel: 'chrome',
+    headless: false,
+  })
+}
 
 const origin = 'https://teacher.unischool.cn'
 export const category = origin + '/course/explore/jxjn?subCategory=xxyy'
@@ -24,8 +43,10 @@ export function allowed(value: string, task = false) {
 export function unischool(
   launch: () => Promise<Browser> = () =>
     chromium.launch({ channel: 'chrome', headless: false }),
+  remember: () => Promise<BrowserContext> = persistent,
 ) {
   let browser: Browser | undefined
+  let saved: BrowserContext | undefined
   let main: Page | undefined
   async function start() {
     try {
@@ -81,14 +102,35 @@ export function unischool(
   }
   return {
     async check() {
-      if (browser?.isConnected()) return { ready: true }
+      if (saved || browser?.isConnected()) return { ready: true }
       const test = await start()
       await test.close()
       return { ready: true }
     },
-    async open(url = category) {
+    async open(url = category, rememberLogin = false) {
       if (!allowed(url)) throw Error('只支持外研首页、小学英语分类及课程详情')
-      if (!browser?.isConnected()) {
+      if (
+        (saved && !rememberLogin) ||
+        (browser?.isConnected() && rememberLogin)
+      )
+        throw Error('LOGIN_MODE')
+      if (rememberLogin) {
+        if (!saved) {
+          try {
+            saved = await remember()
+          } catch {
+            throw Error('PROFILE_BUSY')
+          }
+          const current = saved
+          current.once('close', () => {
+            if (saved === current) {
+              saved = undefined
+              main = undefined
+            }
+          })
+        }
+        main = saved.pages().at(-1) ?? (await saved.newPage())
+      } else if (!browser?.isConnected()) {
         browser = await start()
         main = await browser.newPage()
       }
@@ -180,7 +222,8 @@ export function unischool(
       throw Error('NO_VIDEO')
     },
     async close() {
-      const old = browser
+      const old = saved ?? browser
+      saved = undefined
       browser = undefined
       main = undefined
       await old?.close()
