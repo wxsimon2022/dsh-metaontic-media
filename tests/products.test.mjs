@@ -246,6 +246,19 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       run('scripts/release/expert.mjs', 'pack', '--id=' + id)
       run('scripts/release/expert.mjs', 'verify', '--id=' + id)
     }
+    // 即使 dist 仍保留旧编译结果，验收也必须拒绝与新源码不符的归档。
+    const rules = 'packages/prompts/image/parameters.md'
+    const previous = readFileSync(path(rules), 'utf8')
+    put(rules, previous + '\n新增规格核对要求\n')
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        ['scripts/release/expert.mjs', 'verify', '--id=' + expertId],
+        { cwd, stdio: 'pipe' },
+      ),
+    ).toThrow(/文件与源码不一致/)
+    put(rules, previous)
+    run('scripts/release/expert.mjs', 'verify', '--id=' + expertId)
     for (const id of ['metaontic-ai', connectorId]) {
       run('scripts/build/connector.mjs', '--id=' + id)
       run('scripts/release/artifact.mjs', 'pack', 'workbuddy', '--id=' + id)

@@ -6,6 +6,7 @@ import {
   packTargets,
   parallel,
   verifyAll,
+  verifyProduct,
   verifySource,
   verifyTargets,
 } from '../scripts/release/pipeline.mjs'
@@ -92,12 +93,11 @@ test('Connector 候选独立构建不需要公共包或 npm 构建', async () =>
   ])
 })
 
-test('多目标恢复验收只重建 Expert 提示词，目标清单在全部通过后写入', async () => {
+test('多目标恢复验收由专家命令直接读取源码，目标清单在全部通过后写入', async () => {
   const { calls, run } = recorder()
   await verifyTargets(['dsh', 'expert'], run)
   expect(calls).toEqual([
     'pnpm version:check',
-    'pnpm --filter @metaontic/media-prompts run build',
     'node scripts/release/artifact.mjs verify dsh',
     'node scripts/release/expert.mjs verify',
     'node scripts/release/manifest.mjs --verified --targets=dsh,expert',
@@ -166,8 +166,20 @@ test('Expert 单独构建仅编译提示词，不触碰 WorkBuddy 运行时、MC
   await packTargets(['expert'], run)
   expect(calls).toEqual([
     'pnpm version:check',
-    'pnpm --filter @metaontic/media-prompts run build',
     'node scripts/build/expert.mjs',
     'node scripts/release/expert.mjs pack',
   ])
+})
+
+test('备课助手单独验收不写共享 dist，全量独立验收仍准备集成依赖', async () => {
+  const single = recorder()
+  await verifyProduct(['expert:lesson-planner'], single.run)
+  expect(single.calls).toEqual([
+    'pnpm version:check',
+    'node scripts/release/expert.mjs verify --id=lesson-planner',
+  ])
+  const full = recorder()
+  await verifyTargets(['all'], full.run)
+  expect(full.calls[1]).toBe('pnpm --filter @metaontic/media-prompts run build')
+  expect(full.calls).toContain('pnpm test:integration')
 })
