@@ -29,7 +29,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 
 ## WorkBuddy 本地验收
 
-分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且 MCP latest 可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部四个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
+分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且其锁定的 MCP 精确版本可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部四个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
 
 ## MCP 与凭证
 
@@ -195,3 +195,9 @@ DSH 图片设计师预设与 WorkBuddy image-design 技能共用专属创作规�
 ## 拒审回归与正式提审关卡
 
 共享图像规则在任何实际生图（包含宿主备用）前核对单图用途与规格、冲突澄清、可见设计方案及预览授权。新增 DSH/WorkBuddy 轨迹回归：公众号封面尺寸冲突与正文 16:9、用户自称沙箱但无真实授权、MetaOntic 专属视频/历史工具 skipped、上传实际本地文件后免费压缩、备用图片不得直接 MetaOntic final。图文混合来源按 slot 追踪真实素材来源，不能伪造原任务、历史或成品。提示词/模拟测试不证明宿主实际遵从。正式 npm 预检校验真实发布 tgz 与精确 npx 启动两者，输出所有缺失/不匹配工具；新增 `release:expert:review` 校验真实宿主人工记录与实际 ZIP、npm integrity、市场 Connector 依赖一致，拒绝 skipped、Mock 或过期归档记录。保留既有四类产物和独立发布版本，不修改根版本、模型接口或锁定版本。
+
+## WorkBuddy 连接器精确依赖恢复
+
+- 两个专家保留各自的市场/内置依赖模式；内置锁定升级至已验证发布版本。正式独立 Connector 先读取 npm 官方 latest，若标签落后于同源内置专家精确锁定，则读取其已登记版本；不追踪 next，不修改 npm 标签，不回退本地候选。无论选择哪条路径，完整 npm 归档、协议、工具及测试凭证验收均不得省略。
+- 新包使用 WorkBuddy v5.0.0 支持的官方 npmRegistry，避免宿主默认镜像未同步的安装失败；历史归档允许保留原有无 registry 字段，不修改历史 ZIP。
+- 隔离真实 tgz、精确 npx、未配置/未替换 Key 与测试 Key 探测；仅透传无凭证网络代理及 CA 配置，不读取真实账户。实际宿主的安全表单、市场审核、连接 skipped 及真实计费媒体交付仍须单独验收，不把工具契约通过等同宿主授权。

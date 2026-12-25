@@ -59,7 +59,7 @@ export function checkConnector(
   assert.equal(meta.source, id)
   const config = unzip('-p', file, 'mcp.json')
   assert(!config.includes('{{'))
-  renderConnectorConfig(config, mcpVersion, id)
+  renderConnectorConfig(config, mcpVersion, id, { allowLegacyRegistry: true })
 }
 
 export function revisionReport(base, version) {

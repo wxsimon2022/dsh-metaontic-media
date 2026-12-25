@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest'
+import { mcpProbeEnvironment } from '../scripts/release/mcp-env.mjs'
 import {
   parsePreflightArgs,
   readPinnedVersion,
@@ -171,4 +172,38 @@ test('一次报告全部缺失工具和契约变化，仅输出安全的注册�
       details: { missingTools: ['a'], schemaMismatches: ['b', 'c'] },
     })
   }
+})
+
+test('真实 npm 探测保留无凭证代理和 CA，不继承真实 Token、npmrc 或代理密钥', () => {
+  const source = {
+    PATH: '/test/bin',
+    HTTP_PROXY: 'http://proxy.example:8080',
+    HTTPS_PROXY: 'https://user:secret@proxy.example/',
+    npm_config_https_proxy: 'https://proxy.example/?token=secret',
+    NO_PROXY: 'localhost,127.0.0.1',
+    NODE_EXTRA_CA_CERTS: '/test/ca.pem',
+    METAONTIC_API_KEY: 'existing-private-key',
+    NPM_TOKEN: 'private-npm-token',
+    npm_config_userconfig: '/private/.npmrc',
+  }
+  const online = mcpProbeEnvironment(
+    '/test/cwd',
+    'test-key',
+    false,
+    undefined,
+    source,
+  )
+  expect(online).toMatchObject({
+    HTTP_PROXY: source.HTTP_PROXY,
+    NODE_EXTRA_CA_CERTS: source.NODE_EXTRA_CA_CERTS,
+    NO_PROXY: source.NO_PROXY,
+    METAONTIC_API_KEY: 'test-key',
+    npm_config_userconfig: '/test/cwd/empty.npmrc',
+    npm_config_registry: 'https://registry.npmjs.org/',
+  })
+  for (const k of ['HTTPS_PROXY', 'npm_config_https_proxy', 'NPM_TOKEN'])
+    expect(online).not.toHaveProperty(k)
+  const offline = mcpProbeEnvironment('/test/cwd', '', true, undefined, source)
+  expect(offline).not.toHaveProperty('HTTP_PROXY')
+  expect(offline.METAONTIC_API_KEY).toBe('')
 })

@@ -1,4 +1,8 @@
-import { defaultConnectorId, connectorDefinition } from '../build/products.mjs'
+import {
+  defaultConnectorId,
+  connectorDefinition,
+  products,
+} from '../build/products.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -24,7 +28,7 @@ import {
   writeConnectorDelivery,
 } from './revisions.mjs'
 import {
-  resolvePublishedMcp,
+  resolveConnectorPublishedMcp,
   downloadPublishedMcp,
 } from './connector-registry.mjs'
 
@@ -50,12 +54,19 @@ assert(options['--version'], '请指定 Connector 自身版本 --version x.y.z')
 const id = options['--id'] ?? defaultConnectorId
 const version = options['--version']
 const override = options['--mcp-version']
+const pins = [...products.experts.values()]
+  .filter(
+    (expert) => expert.connectors.includes(id) && expert.workbuddyMcpVersion,
+  )
+  .map((expert) => expert.workbuddyMcpVersion)
 if (options['--dry-run']) {
   console.log(
     JSON.stringify(
       {
         connectorVersion: version,
-        mcpSelector: override ?? 'npm latest（打包时解析并锁定）',
+        mcpSelector:
+          override ?? 'npm latest（若落后于专家精确依赖则验证该精确版本）',
+        expertPins: pins,
         output: connectorDeliveryPath(version, 'releases', id),
         manifest: connectorManifestPath(version, 'releases', id),
         npmPublish: false,
@@ -68,7 +79,8 @@ if (options['--dry-run']) {
   environment()
   assert(!git('status', '--porcelain'), '正式打包要求干净 Git 工作区')
   await locked(false, async () => {
-    const record = await resolvePublishedMcp(override)
+    const record = await resolveConnectorPublishedMcp(override, { pins })
+    console.log('已解析官方 npm 精确版本', record.version, record.selectedVia)
     const dir = connectorDeliveryDir(version, 'releases', id)
     mkdirSync(dir, { recursive: true })
     const stage = mkdtempSync(join(dir, '.staging-'))
@@ -76,11 +88,12 @@ if (options['--dry-run']) {
       // 先校验实际下载的 tgz，再用冷缓存 npx 启动已锁定的线上精确版本。
       const archive = resolve(stage, 'mcp.tgz')
       writeFileSync(archive, await downloadPublishedMcp(record))
-      execFileSync(
-        process.execPath,
-        ['tests/integration/mcp-npx.mjs', archive, record.version],
-        { stdio: 'inherit' },
-      )
+      for (const flags of [['--published-archive'], []])
+        execFileSync(
+          process.execPath,
+          ['tests/integration/mcp-npx.mjs', archive, record.version, ...flags],
+          { stdio: 'inherit' },
+        )
       const file = `${id}-connector-${version}.zip`
       const zip = resolve(stage, file)
       const dist = resolve(stage, 'dist')
@@ -115,6 +128,7 @@ if (options['--dry-run']) {
         connectorVersion: version,
         mcpDependencyVersion: record.version,
         mcpIntegrity: record.integrity,
+        mcpSelection: record.selectedVia,
         mcpRegistry: 'https://registry.npmjs.org/',
         sourceCommit: git('rev-parse', 'HEAD'),
         npmRemoteVerified: true,

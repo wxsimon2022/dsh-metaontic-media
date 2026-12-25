@@ -114,6 +114,7 @@ test('WorkBuddy Connector 候选 ZIP 保留双语视频介绍、API Key 表单�
     args: ['-y', `metaontic-media-mcp@${mcpVersion}`],
     env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
     timeout: 60000,
+    npmRegistry: 'https://registry.npmjs.org/',
   })
 })
 

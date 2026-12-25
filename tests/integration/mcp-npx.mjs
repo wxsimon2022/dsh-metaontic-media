@@ -1,6 +1,7 @@
 import { compareContracts, published } from '../../scripts/release/contract.mjs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { mcpProbeEnvironment } from '../../scripts/release/mcp-env.mjs'
 import { createRequire } from 'node:module'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -14,6 +15,12 @@ const {
   StdioClientTransport,
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
 const remote = process.argv[3]
+const publishedArchive = process.argv[4] === '--published-archive'
+assert(
+  process.argv.length <= 4 ||
+    (publishedArchive && remote && process.argv.length === 5),
+)
+const online = Boolean(remote && !publishedArchive)
 if (remote) assert.match(remote, /^\d+\.\d\.\d{1,2}$/)
 const archive = resolve(process.argv[2])
 assert(archive.endsWith('.tgz'), '需要本地 npm tgz')
@@ -28,21 +35,11 @@ async function run(apiKey, configured) {
   client.onerror = (error) => errors.push(error.name)
   const transport = new StdioClientTransport({
     command: 'npx',
-    args: remote
+    args: online
       ? ['-y', 'metaontic-media-mcp@' + remote]
       : ['-y', '--offline', '--package=' + archive, 'metaontic-media-mcp'],
     cwd,
-    env: {
-      ...process.env,
-      HOME: cwd,
-      USERPROFILE: cwd,
-      METAONTIC_API_KEY: apiKey,
-      npm_config_cache: join(cwd, '.npm-cache'),
-      NPM_CONFIG_CACHE: join(cwd, '.npm-cache'),
-      npm_config_offline: remote ? 'false' : 'true',
-      npm_config_ignore_scripts: 'true',
-      npm_config_registry: 'https://registry.npmjs.org/',
-    },
+    env: mcpProbeEnvironment(cwd, apiKey, !online),
   })
   try {
     await client.connect(transport, { timeout: 60000 })
@@ -269,9 +266,13 @@ async function run(apiKey, configured) {
 try {
   await run('', false)
   await run('test-key-for-env-injection-only', true)
-  if (!remote) await run('${METAONTIC_API_KEY}', false)
+  if (!online) await run('${METAONTIC_API_KEY}', false)
   console.log(
-    (remote ? 'npm 精确版本 ' : '本地 tgz ') +
+    (online
+      ? 'npm 精确版本 '
+      : publishedArchive
+        ? '已发布 tgz '
+        : '本地 tgz ') +
       'npx MCP 验证通过：启动、initialize、tools/list、tools/call、环境变量、无项目 cwd、关闭',
   )
 } finally {
