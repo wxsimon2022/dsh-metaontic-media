@@ -2,7 +2,7 @@
   "name": "@metaontic/media-sdk",
   "private": true,
   "type": "module",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
