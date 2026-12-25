@@ -5,18 +5,20 @@
   "name": "MetaOntic 教育助手",
   "name_zh": "MetaOntic 教育助手",
   "name_en": "MetaOntic Education",
-  "description": "在本机 Chrome 中辅助教师查找外研课例，按授权整理字幕，导出 Word、可编辑课件和备课资料包。",
-  "description_zh": "在本机 Chrome 中辅助教师查找外研课例，按授权整理字幕，导出 Word、可编辑课件和备课资料包。",
-  "description_en": "Find Unischool lessons in desktop Chrome and export authorized notes, editable slides and lesson kits.",
+  "description": "把教材内容或课堂笔记整理成可编辑的 PPT 课件、Word 教案和分层作业，可单独导出，也可打包成一套备课资料。经授权，还能整理外研教师平台的课例字幕。",
+  "description_zh": "把教材内容或课堂笔记整理成可编辑的 PPT 课件、Word 教案和分层作业，可单独导出，也可打包成一套备课资料。经授权，还能整理外研教师平台的课例字幕。",
+  "description_en": "Export editable slides, lesson plans and tiered assignments. Review authorized Unischool captions.",
   "minWorkbuddyVersion": "5.0.0",
   "examples_zh": [
-    "检查我的电脑能否打开外研教师平台。",
-    "在当前页查找 Hello 课例。",
-    "导出本节课的字幕记录，标出缺失区间。"
+    "根据这份三年级英语教材，制作一套 40 分钟的可编辑课件，把教师讲稿放进每页备注。",
+    "把这份单元练习分成基础、应用和拓展三层，学生题单和教师答案分别导出为 Word。",
+    "把这节课的教案、课件、板书和练习打成一个备课资料包。",
+    "整理我已授权的外研课例字幕，按时间标出课堂提问和缺少字幕的片段。"
   ],
   "examples_en": [
-    "Check whether Chrome can start.",
-    "Find Hello lessons on this page.",
-    "Export caption notes and show gaps."
+    "Turn this third-grade English material into editable slides for a 40-minute lesson. Add speaker notes to each slide.",
+    "Create three levels of practice and export the worksheet and answer key as separate Word files.",
+    "Bundle the lesson plan, slides, board layout and exercises in a ZIP file.",
+    "Review the Unischool captions I authorized you to use. Mark teacher questions and caption gaps with timestamps."
   ]
 }
