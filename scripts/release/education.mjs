@@ -29,7 +29,7 @@ const {
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
 export const educationName = 'metaontic-education-mcp'
 const expected =
-  'environment_check platform_open course_search course_detail lesson_list lesson_view lesson_analyze lesson_status lesson_resume lesson_export document_export slides_export kit_export slide_update platform_close'
+  'environment_check login_status login_open login_wait login_clear lesson_select platform_open course_search course_detail lesson_list lesson_view lesson_analyze lesson_status lesson_resume lesson_export document_export slides_export kit_export slide_update platform_close'
     .split(' ')
     .map((x) => 'education_' + x)
     .sort()
@@ -65,6 +65,16 @@ async function probe(cwd, command, args, version, connector = false) {
       assert.equal(JSON.parse(blocked.content[0].text).code, 'KEY_REQUIRED')
       return
     }
+    const status = await client.callTool({
+      name: 'education_login_status',
+      arguments: {},
+    })
+    assert.equal(JSON.parse(status.content[0].text).state, 'closed')
+    const denied = await client.callTool({
+      name: 'education_login_clear',
+      arguments: {},
+    })
+    assert.equal(JSON.parse(denied.content[0].text).code, 'INVALID_INPUT')
     const slides = await client.callTool({
       name: 'education_slides_export',
       arguments: {

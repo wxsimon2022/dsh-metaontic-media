@@ -36,6 +36,15 @@ test('备课预设与四个独立技能复用同一份规则，不引入付费�
   expect(profile.definition.connectors).toEqual([])
   expect(profile.definition.requiredTools).toEqual([])
   expect(profile.brand).toEqual(lessonPlannerBrand)
+  for (const action of [
+    'login_status',
+    'login_open',
+    'login_wait',
+    'login_clear',
+    'lesson_select',
+  ]) {
+    expect(lessonVideoPrompt).toContain('education_' + action)
+  }
   const common = source('system')
   const check = readFileSync('packages/prompts/src/delivery.md', 'utf8').trim()
   for (const rule of [
