@@ -1,3 +1,11 @@
+import {
+  deckSchema,
+  kitSchema,
+  updateSchema,
+  plan,
+  revise,
+  type DeckFiles,
+} from './deck.js'
 import { z } from 'zod/v4'
 import { LessonNotes, type Classroom } from './lesson.js'
 
@@ -22,7 +30,7 @@ const documentSchema = z.strictObject({
 export function educationTools(
   browser: Classroom,
   save: (json: string) => Promise<string>,
-  files: {
+  files: DeckFiles & {
     load: (id: string) => Promise<unknown>
     word: (data: z.infer<typeof documentSchema>) => Promise<string>
   },
@@ -191,6 +199,24 @@ export function educationTools(
             : {}),
         }
       },
+    ),
+    tool(
+      'slides_export',
+      '本机生成可编辑 PPTX 与演讲备注，自动分页，返回 deckId。',
+      deckSchema,
+      async (input) => files.exportDeck(plan(input)),
+    ),
+    tool(
+      'kit_export',
+      '整套备课 ZIP，含课件、教案、讲稿、板书、练习、分层作业、答案。仅在提供实录证据时附分析。',
+      kitSchema,
+      async (input) => files.exportDeck(plan(input)),
+    ),
+    tool(
+      'slide_update',
+      '按 deckId 与从 1 开始的实际页码修改指定页，生成新版本。插图传 null 可移除。',
+      updateSchema,
+      async (args) => revise(files, args),
     ),
     tool(
       'document_export',

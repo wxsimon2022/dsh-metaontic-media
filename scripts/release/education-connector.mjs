@@ -14,6 +14,7 @@ import {
 } from 'node:fs'
 import {
   assertReleaseVersion,
+  assertTokenPresentation,
   officialNpmRegistry,
 } from '../build/connector-config.mjs'
 import {
@@ -32,12 +33,18 @@ export function connectorFiles(version, mcpVersion) {
     readFileSync(join(dir, 'connector-meta.json'), 'utf8'),
   )
   assert.equal(meta.source, id)
-  assert(!('auth_mode' in meta))
+  assert.equal(meta.auth_mode, 'token')
+  const token = readFileSync(join(dir, 'token-schema.json'))
+  assertTokenPresentation(JSON.parse(token))
   meta.version = assertReleaseVersion(version)
   const server = {
     type: 'stdio',
     command: 'npx',
     args: ['-y', educationName + '@' + assertReleaseVersion(mcpVersion)],
+    env: {
+      METAONTIC_EDUCATION_AUTH: 'token',
+      METAONTIC_API_KEY: '${METAONTIC_API_KEY}',
+    },
     timeout: 60000,
     runtime: { type: 'node', version: '22' },
     npmRegistry: officialNpmRegistry,
@@ -47,6 +54,7 @@ export function connectorFiles(version, mcpVersion) {
     'mcp.json': Buffer.from(
       JSON.stringify({ mcpServers: { [id]: server } }, null, 2),
     ),
+    'token-schema.json': token,
     'icon.svg': readFileSync(join(dir, 'icon.svg')),
   }
 }

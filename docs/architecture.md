@@ -185,7 +185,7 @@ media_deliver 是公共工具：只接收作品类型、assetId 与明确 versio
 
 当前自媒体助手和图片设计师共用图片创作规则及 MetaOntic AI 连接器；图片设计师单独维护视觉角色、品牌及宿主模板，不复制 SDK、Core 或工具，也不改变旧专家的 ID 与技能。
 
-备课助手（`lesson-planner`）只使用宿主能力。公开课视频是备课输入，视频读取、转写、文稿制作和文件展示由实际宿主提供。共享教学规则在 `packages/prompts/teaching`，DSH 在构建时只将当前角色资料和规则写入对应预设入口，WorkBuddy 按需求加载四个技能。每个技能都携带备课原则，完整预设只包含一次。该专家不调用生成视频的工具，不引入转写服务或媒体凭证。
+备课助手（`lesson-planner`）可使用宿主能力和可选教育 MCP。公开课视频是备课输入，视频读取、转写、文稿制作和文件展示由实际宿主提供。共享教学规则在 `packages/prompts/teaching`，DSH 在构建时只将当前角色资料和规则写入对应预设入口，WorkBuddy 按需求加载四个技能。每个技能都携带备课原则，完整预设只包含一次。该专家不调用生成视频的工具，不引入转写服务或媒体凭证。
 
 专家是公共角色、提示词、能力声明和宿主工作流，不是新的业务 Runtime。注册表统一声明稳定产品 ID、品牌、提示词、技能、所需工具和 Connector 依赖。DSH 由注册表生成独立预设入口、npm exports 与 Cordis 插入项；WorkBuddy 从同一注册表和专属模板渲染 Agent、Skill 与市场清单。工具 ID 对照公共契约检查，声明不是工具权限控制。
 
@@ -193,4 +193,6 @@ media_deliver 是公共工具：只接收作品类型、assetId 与明确 versio
 
 ## 可选教育 MCP
 
-教育工具及分段记录在 packages/tools/src/education，独立 stdio 入口与外研浏览器适配器在 apps/mcp/src/education。与媒体服务分进程，不共享凭证或注册表。浏览器只在显式打开时启动，内存记录随会话销毁。playwright-core 仅用于教育入口，复用教师电脑的 Chrome，避免在普通媒体包中分发浏览器。[本地打包和配置](../apps/mcp/education.md)使用独立的 education 发布目标。
+教育工具及分段记录在 packages/tools/src/education，独立 stdio 入口与外研浏览器适配器在 apps/mcp/src/education。与媒体服务分进程，不共享凭证或注册表。外研浏览器只在显式打开时启动，内存记录随会话销毁。playwright-core 仅用于教育入口，复用教师电脑的 Chrome，避免在普通媒体包中分发浏览器。[本地打包和配置](../apps/mcp/education.md)使用独立的 education 发布目标。
+
+课件分页、风格选择和备课资料对应关系由公共教育工具维护。教育入口使用 PptxGenJS 输出可编辑课件、fflate 组装资料包，单独的离线 Chrome 画布绘制板书。市场连接器通过自己的 API Key 表单授权，复用 SDK 只读验密，不共享媒体会话。独立启动不自动使用媒体凭证。

@@ -1,3 +1,4 @@
+import { connectorAuth } from './auth.js'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
@@ -11,6 +12,7 @@ import { lessonFiles } from './files.js'
 
 import { unischool } from './unischool.js'
 import { failure } from './errors.js'
+const authorize = connectorAuth(process.env)
 const browser = unischool()
 const files = lessonFiles(join(homedir(), 'MetaOntic', 'lessons'))
 const tools = educationTools(browser, files.save, files)
@@ -35,6 +37,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   if (!tool || busy) return fail(failure(Error(busy ? 'BUSY' : 'UNKNOWN_TOOL')))
   busy = true
   try {
+    await authorize(tool.name)
     const value = await tool.execute(params.arguments ?? {})
     const { jpeg, ...data } = value as Record<string, unknown>
     return {

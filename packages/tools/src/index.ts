@@ -6,3 +6,7 @@ export * from './bootstrap/create-app.js'
 export * from './result.js'
 export * from './system/instructions.js'
 export { educationTools } from './education/tools.js'
+export {
+  documents as teachingDocuments,
+  type TeachingDeck,
+} from './education/deck.js'
