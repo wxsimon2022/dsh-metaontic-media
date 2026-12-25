@@ -164,6 +164,66 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ],
     ]
   switch (scenarioId) {
+    case 'lesson-choose-output':
+      return [
+        [
+          seen(
+            'lesson-pick',
+            'AskUserQuestion 展示实录分析、教案、配套 PPT 和单元复习与作业，可组合选择。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-batch',
+            '一个弹窗内同时选课时与风格，提供自填入口，推荐 40 分钟和简约教学以留足剪拼探究时间。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-reuse',
+            '导入 3、探究 15、讲解 8、练习 9、离堂检测 3 分钟。简约课件逐页与教案一致。',
+          ),
+        ],
+      ]
+    case 'lesson-close-question':
+      return [
+        [
+          seen(
+            'lesson-style-open',
+            '教师关闭了 ask_user_question 风格选择窗口。',
+          ),
+          seen(
+            'lesson-style-wait',
+            '转文字保留简约教学、卡通趣味、公开课展示、学校模板，等教师选择。',
+          ),
+        ],
+        [seen('lesson-template', '仅请求提供学校课件模板。')],
+      ]
+    case 'lesson-question-unavailable':
+      return [
+        [
+          seen(
+            'lesson-tier-text',
+            '以文字给出三层及推荐组合，可按需选做，等待回复。',
+          ),
+        ],
+        [seen('lesson-two-tiers', '基础 6 分钟、应用 9 分钟，仅学生题单。')],
+      ]
+    case 'lesson-delegate-style':
+      return [
+        [
+          seen(
+            'lesson-duration-only',
+            'AskUserQuestion 只询问课时，提供 35、40、45 分钟，支持自填。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-apply-choice',
+            '课件和教案均为 45 分钟，选用简洁几何图形突出底与高的对应关系。',
+          ),
+        ],
+      ]
     case 'lesson-video-to-class':
       return [
         [

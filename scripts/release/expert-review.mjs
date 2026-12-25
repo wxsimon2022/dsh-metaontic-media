@@ -15,6 +15,7 @@ export function requiredHostChecks(id) {
   if (!connectors.length) {
     assert(capabilities.includes('teaching'), '缺少对应宿主验收清单')
     return [
+      'lesson-question-routing',
       'lesson-video-source-verified',
       'student-privacy-protected',
       'lesson-design-aligned',

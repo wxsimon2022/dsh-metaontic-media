@@ -37,6 +37,15 @@ test('备课预设与四个独立技能复用同一份规则，不引入付费�
   expect(profile.definition.requiredTools).toEqual([])
   expect(profile.brand).toEqual(lessonPlannerBrand)
   const common = source('system')
+  for (const rule of [
+    '必须调用 `AskUserQuestion` 并等待真实回答',
+    '`ask_user_question`',
+    '按实际命名空间和 Schema',
+    '跨技能沿用同一份答案',
+    '工具不可用、调用失败或弹窗关闭时',
+    '不自动采用推荐',
+  ])
+    expect(common).toContain(rule)
   expect(profile.prompt).toBe(
     [common, ...Object.keys(skills).map(source)].join('\n\n'),
   )
@@ -72,6 +81,8 @@ test('WorkBuddy 备课助手独立归档不带连接器，四个技能均可单�
   })
   const agent = unzip('agents/lesson-planner.md')
   expect(agent).toContain(lessonPlannerBrand.roleIdentity)
+  expect(agent).toContain('必须调用 `AskUserQuestion`')
+  expect(agent).toContain('`ask_user_question`')
   expect(load(agent.split('---\n')[1]).skills).toEqual(Object.keys(skills))
   for (const [name, prompt] of Object.entries(skills)) {
     expect(unzip('skills/' + name + '/SKILL.md')).toContain(prompt)

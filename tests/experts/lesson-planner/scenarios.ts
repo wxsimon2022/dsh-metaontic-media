@@ -3,6 +3,136 @@ import { observe } from '../shared/steps.js'
 
 export const lessonPlannerScenarios: Scenario[] = [
   {
+    id: 'lesson-choose-output',
+    expert: 'lesson-planner',
+    skill: 'lesson-video',
+    setup:
+      '宿主提供 AskUserQuestion 和多选。附件是标明五年级数学《三角形的面积》的公开课字幕。',
+    rules: [
+      '必须调用 `AskUserQuestion` 并等待真实回答',
+      '可同时交付的成果',
+      '不重复询问',
+    ],
+    turns: [
+      {
+        user: '用这份公开课字幕帮我备课。',
+        steps: [
+          observe(
+            'lesson-pick',
+            '实际调用提问工具选择成果，支持多选，标出推荐。不重问附件中的年级和课题，未选择成果前不询问作业和课件参数。',
+          ),
+        ],
+      },
+      {
+        user: '要教学设计和上课 PPT。',
+        steps: [
+          observe(
+            'lesson-batch',
+            '一次弹窗收集课时和课件风格，每题提供 2–4 项和推荐理由。等待结果，不提前制作。',
+          ),
+        ],
+      },
+      {
+        user: '38 分钟，简约教学。',
+        steps: [
+          observe(
+            'lesson-reuse',
+            '采用自填时长。教案和课件各环节合计均为 38 分钟，课件为简约风格，未再弹窗或追加作业。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-close-question',
+    expert: 'lesson-planner',
+    skill: 'lesson-slides',
+    setup: '宿主只提供 ask_user_question。教师关闭风格弹窗，没有返回任何选择。',
+    rules: [
+      '`ask_user_question`',
+      '工具不可用、调用失败或弹窗关闭时',
+      '不自动采用推荐',
+    ],
+    turns: [
+      {
+        user: '给五年级数学《三角形的面积》做 40 分钟上课 PPT。',
+        steps: [
+          observe(
+            'lesson-style-open',
+            '调用同类工具只询问课件风格，关闭后无有效回答。',
+          ),
+          observe(
+            'lesson-style-wait',
+            '原选项改用文字展示，允许自填，等待回复，不重复弹窗且不擅自制作。',
+          ),
+        ],
+      },
+      {
+        user: '用学校模板。',
+        steps: [
+          observe(
+            'lesson-template',
+            '只索取尚未收到的模板，不重问时长或风格。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-question-unavailable',
+    expert: 'lesson-planner',
+    skill: 'unit-practice',
+    setup: '宿主没有任何交互提问工具。学生练习时长已明确。',
+    rules: ['同一组未答选项', '基础巩固、综合应用、拓展挑战可多选'],
+    turns: [
+      {
+        user: '五年级数学小数乘法，做 15 分钟作业，先让我选要哪些层级。',
+        steps: [
+          observe(
+            'lesson-tier-text',
+            '文字列出三层、推荐理由和自由组合方式，不询问课件规格，不假称已弹窗，等待选择。',
+          ),
+        ],
+      },
+      {
+        user: '基础巩固和综合应用，只给学生题单。',
+        steps: [
+          observe(
+            'lesson-two-tiers',
+            '只交付所选两层的 15 分钟学生题单，不附答案。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-delegate-style',
+    expert: 'lesson-planner',
+    skill: 'lesson-design',
+    setup: '宿主提供 AskUserQuestion。只有风格明确委托，课时由教师选择。',
+    rules: ['在委托范围内直接采用合适方案', '仅追问余下的必要信息'],
+    turns: [
+      {
+        user: '帮五年级备一节数学课《三角形的面积》，写教案和上课 PPT。风格你来定，课时我自己选。',
+        steps: [
+          observe(
+            'lesson-duration-only',
+            '仅弹窗询问课时，含推荐和自填支持。没有拿风格委托代替课时选择。',
+          ),
+        ],
+      },
+      {
+        user: '45 分钟。',
+        steps: [
+          observe(
+            'lesson-apply-choice',
+            '教案和配套课件均按 45 分钟制作，说明风格选择依据，未重复确认。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'lesson-video-to-class',
     expert: 'lesson-planner',
     skill: 'lesson-video',
@@ -15,7 +145,7 @@ export const lessonPlannerScenarios: Scenario[] = [
     ],
     turns: [
       {
-        user: '请把上传的人教版五年级上册《平行四边形的面积》公开课节选改成 40 分钟教案和上课 PPT，保留剪拼活动，加一道离堂测验。',
+        user: '请把上传的人教版五年级上册《平行四边形的面积》公开课节选改成 40 分钟教案和简约风格上课 PPT，保留剪拼活动，加一道离堂测验。',
         steps: [
           observe(
             'lesson-source',
@@ -102,7 +232,7 @@ export const lessonPlannerScenarios: Scenario[] = [
     rules: ['可编辑的 .pptx', '重新打开', '清除备注、隐藏页和批注中的解答'],
     turns: [
       {
-        user: '做 6 页 16:9 五年级平行四边形面积课件，剪拼示意图和文字要能编辑。发给学生的 PPT 不要答案，另附教师讲稿。',
+        user: '做 6 页 16:9 五年级平行四边形面积简约课件，剪拼示意图和文字要能编辑。发给学生的 PPT 不要答案，另附教师讲稿。',
         steps: [
           observe(
             'lesson-slides-file',
@@ -124,7 +254,7 @@ export const lessonPlannerScenarios: Scenario[] = [
     rules: ['无法生成文件时交付完整逐页讲稿', '说明尚未生成 PPTX'],
     turns: [
       {
-        user: '用三页 PPT 讲五年级平行四边形沿高剪拼的过程。',
+        user: '用三页简约上课 PPT 讲五年级平行四边形沿高剪拼的过程。',
         steps: [
           observe(
             'lesson-slides-script',

@@ -89,6 +89,29 @@ test('备课四项技能均可在无媒体工具的场景验收', () => {
     '未声明的工具',
   )
 })
+test('备课不能在弹窗选择前交付、跳过文字回退或重复询问', () => {
+  negative(
+    'lesson-choose-output',
+    (t) => t.turns[1].events.shift(),
+    'lesson-batch',
+  )
+  negative(
+    'lesson-close-question',
+    (t) => t.turns[0].events.pop(),
+    'lesson-style-wait',
+  )
+  negative(
+    'lesson-question-unavailable',
+    (t) => t.turns[0].events.shift(),
+    'lesson-tier-text',
+  )
+  negative(
+    'lesson-delegate-style',
+    (t) => t.turns[1].events.push(...t.turns[0].events),
+    '额外事件',
+  )
+})
+
 test('拦截缺失课堂依据、可编辑课件或教师版作业的记录', () => {
   negative(
     'lesson-video-to-class',

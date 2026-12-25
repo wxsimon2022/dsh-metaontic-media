@@ -85,6 +85,7 @@ test('备课助手必须按当前专家归档手工验证教学产物，不要�
   expect(template).not.toHaveProperty('npmIntegrity')
   expect(template).not.toHaveProperty('connectorSha512')
   expect(Object.keys(template.checks)).toEqual([
+    'lesson-question-routing',
     'lesson-video-source-verified',
     'student-privacy-protected',
     'lesson-design-aligned',

@@ -172,7 +172,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 只打当前版本时执行 `pnpm pack:expert --id=lesson-planner` 和 `pnpm verify:expert --id=lesson-planner`。正式准备目标为 `expert:lesson-planner`，如需同时更新 DSH，使用 `dsh,expert:lesson-planner`。无需重发 MCP 或 Connector。
 
 - `pnpm verify:expert:preflight --id=lesson-planner` 对照源码校验 ZIP，并核对清单没有连接器或内置 MCP。此模式报告 `host-only`，不访问 npm，不验证媒体账号。
-- `pnpm release:expert:review --id=lesson-planner --template` 输出与 ZIP 摘要绑定的待验收模板。用已授权的材料在真实 WorkBuddy 会话逐项检查实录证据、师生隐私、教学目标与环节、可编辑 PPTX 交付、单元知识、分层题单与答案、缺少宿主能力时的处理。仅保留脱敏记录索引。
+- `pnpm release:expert:review --id=lesson-planner --template` 输出与 ZIP 摘要绑定的待验收模板。用已授权的材料在真实 WorkBuddy 会话逐项检查交互提问与文字回退、实录证据、师生隐私、教学目标与环节、可编辑 PPTX 交付、单元知识、分层题单与答案、缺少宿主能力时的处理。仅保留脱敏记录索引。
 - 完成人工检查后执行 `pnpm release:expert:review --id=lesson-planner --evidence=/path/to/host-evidence.json`。该专家没有 MCP 版本、npm 摘要或连接器字段。下文的连接器检查仅适用于媒体专家。
 
 ### 两个媒体专家发布前依赖预检
