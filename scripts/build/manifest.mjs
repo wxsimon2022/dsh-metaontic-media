@@ -30,6 +30,8 @@ export function manifest(platform) {
     'author',
     'license',
     'repository',
+    'homepage',
+    'bugs',
     'engines',
     'peerDependencies',
     'peerDependenciesMeta',
@@ -77,6 +79,7 @@ export function manifest(platform) {
             'locale/en.json',
             'locale/zh.json',
             'AGENT.md',
+            'README.md',
             'cordis.patch.yml',
           ]
         : ['connector-meta.json', 'token-schema.json', 'icon.png', 'mcp.json'],

@@ -1,12 +1,43 @@
-# MetaOntic 教育 MCP
+# MetaOntic Education MCP · 教学设计、PPTX 课件与分层作业
 
-备课助手可选的本地 stdio 服务，供 DSH 与 WorkBuddy 在支持自定义 MCP 的环境中使用。支持本地 Word 制作和外研教师平台授权课例整理，独立本地模式无需密钥。基础备课和视频附件工作流不变。
+`metaontic-education-mcp` 是备课用的本地 stdio MCP 服务。教师可以让宿主助手整理教材和授权字幕，再导出可编辑的 PowerPoint 课件、Word 教案与配套练习。也可以在本机 Chrome 中查找外研教师平台课例，采集已授权的可见字幕。
 
-## 本地试用
+[GitHub 项目](https://github.com/wxsimon2022/dsh-metaontic-media) · [备课助手](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/apps/workbuddy/experts/lesson-planner/README.md) · [教育工具定义](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/packages/tools/src/education/tools.ts) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)
 
-使用 Node.js 22、pnpm 10.20.0 和本机安装的桌面版 Chrome。仓库根目录执行 pnpm install --frozen-lockfile 和 pnpm pack:education。在单独的本地目录中使用 npm install 加生成的 dist/education 下 tgz 绝对路径安装。不要使用尚未发布的远程包名。安装包只依赖 playwright-core，不包含浏览器。
+## 可以交付哪些文件？
 
-在宿主自定义 MCP 配置中合并下面的服务项，将参数替换为安装目录中的绝对路径。不要覆盖已有服务。
+> 根据这节三年级英语公开课的字幕，设计一堂 40 分钟的课。把教师讲稿对应到课件页码，作业分三层，答案单独给我。
+
+| 目标           | 工具                        | 结果                           |
+| -------------- | --------------------------- | ------------------------------ |
+| 导出教案或题单 | `education_document_export` | 可编辑 DOCX                    |
+| 制作课件       | `education_slides_export`   | 带教师备注的 PPTX              |
+| 只改一页       | `education_slide_update`    | 基于本地课件编号另存新版本     |
+| 整套备课       | `education_kit_export`      | 独立文件与 ZIP，缺件时列出原因 |
+
+**需要 API Key 或 Chrome 吗？** 独立本地模式制作 Word 和 PPTX 无需密钥或浏览器。WorkBuddy 教育连接器在表单中单独验证 API Key。板书 PNG 和外研平台访问需要本机 Chrome。实录分析报告还需提供已核实的课堂证据和分析。
+
+## 如何接入？
+
+使用 Node.js 22。先用 `npm view metaontic-education-mcp version` 确认目标包可用。若已有可用版本，核对后将下方 `X.Y.Z` 替换为精确版本，合并到支持 stdio 的客户端配置中。
+
+```json
+{
+  "mcpServers": {
+    "metaontic-education": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "metaontic-education-mcp@X.Y.Z"]
+    }
+  }
+}
+```
+
+## 从源码本地试用
+
+也可用 pnpm 10.20.0 在仓库根目录执行 `pnpm install --frozen-lockfile` 和 `pnpm pack:education`。在单独目录用 `npm install` 安装 dist/education 下的 tgz。安装包只依赖 playwright-core，不包含浏览器。
+
+选择本地安装时，改用下面的配置，将参数替换为安装目录中的绝对路径。不要覆盖已有服务。
 
 ```json
 {
@@ -49,3 +80,9 @@
 - education_kit_export 另接收 materials，含 board、practice、homework（basic、application、challenge 均为题目和解答列表）与可选 analysis（evidence、findings）。返回独立文件和 ZIP。板书使用单独的离线无头 Chrome。缺少分析或无法生成板书时检查 missing。请只向学生分发检查过的题单。
 - education_slide_update 用 deckId、从 1 开始的实际页码 page 和 changes 局部更新，保留总时长，另存新版本。仅支持本工具保留的源数据，不读取用户在 PowerPoint 中的后续修改。源文件 .deck.json 含讲稿、答案及插图，仅在本机保存，按需清理。
 - 市场连接器设置 METAONTIC_EDUCATION_AUTH=token 和 METAONTIC_API_KEY。首次工具调用通过 MetaOntic AI 的模型列表接口验证密钥，成功结果在进程内保留五分钟。仅验证密钥，不发送课程内容，不代替外研登录或采集同意。验证失败仍可关闭会话。独立本地配置不启用联网验密。
+
+## English
+
+`metaontic-education-mcp` is a local Model Context Protocol server for lesson planning and differentiated instruction. Run the Node.js 22 stdio server with a verified package version or a locally built archive. The host supplies lesson content. The server exports editable PPTX slides with speaker notes, DOCX worksheets, separate teacher answers and a ZIP bundle.
+
+Standalone document export works offline. Chrome is required for blackboard PNG rendering and authorized Unischool caption sampling. The WorkBuddy connector uses a separate API key form. It does not sign teachers into Unischool or grant access to restricted courses.

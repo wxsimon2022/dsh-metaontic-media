@@ -1,6 +1,34 @@
-# MetaOntic Media MCP
+# MetaOntic Media MCP · Seedream 图片编辑与 Seedance 视频生成
 
-为兼容 MCP 的智能助手提供独立媒体创作能力，无需依赖 DSH 或 WorkBuddy。
+`metaontic-media-mcp` 是面向兼容 Model Context Protocol（MCP）的客户端的 stdio 服务。可为文章插入配图、导出独立 HTML，使用 Seedream 生图和改图，或用 Seedance 从文字或首帧图片生成短视频。无需先安装 DSH 插件或 WorkBuddy。
+
+[GitHub 项目](https://github.com/wxsimon2022/dsh-metaontic-media) · [快速开始](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/quickstart.md) · [工具契约](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/tool-contract.json) · [DSH 插件](https://www.npmjs.com/package/dsh-metaontic-media)
+
+## 如何连接 MCP 客户端？
+
+使用 Node.js 22 和 npx。先运行 `npm view metaontic-media-mcp version`，把返回并核准的精确版本替换到下方配置的 `X.Y.Z`，再合并到客户端配置。
+
+```json
+{
+  "mcpServers": {
+    "metaontic-ai": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "metaontic-media-mcp@X.Y.Z"]
+    }
+  }
+}
+```
+
+先调用 `media_health_check` 检查本机服务。需要模型调用时，通过客户端的安全配置注入 `METAONTIC_API_KEY`，再用 `media_connection_test` 验证。参阅 [Codex](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/clients/codex.md)、[Claude Desktop](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/clients/claude-desktop.md) 和 [Cursor](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/clients/cursor.md) 示例。
+
+## 可以怎样使用？
+
+- “把我选中的商品图缩放到 800×800，再压缩到 100000 字节以内。”本地处理不调用图片模型。
+- “用这张产品照做首帧，先给我一个 10 秒的镜头方案。”由宿主完成脚本，确认费用后才提交视频任务。
+- “只换第二张插图，其他位置保持不动。”基于已保存的文章版本替换指定配图。
+
+**任务完成后没有看到图片怎么办？** 先查询原任务并取回已有版本。由客户端展示实际文件，避免重新提交产生额外费用。参阅[交付与错误处理](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/errors.md)。
 
 ## 当前能力
 
@@ -51,10 +79,10 @@
 
 ## 接入与支持
 
-[接入指南](../../docs/mcp/README.md) · [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)
+[接入指南](https://github.com/wxsimon2022/dsh-metaontic-media/blob/master/docs/mcp/README.md) · [MetaOntic AI](https://ai.bileego.com/sign-up?aff=SuxW) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)
 
 实际能力以安装版本为准。客户端图片预览效果取决于宿主；请勿公开密钥。项目声明 UNLICENSED，不代表授予开源许可。
 
 ## English
 
-MetaOntic Media MCP provides image generation and editing, asynchronous task submission and retrieval, preview-first creation with separate HD confirmation, local image processing, article assembly, asset version history, favorites, model preferences and service checks. It supports asynchronous single-clip text-to-video and first-frame image-to-video generation. It does not independently write article text. Model calls may incur charges; model visibility does not guarantee generation permission. See the integration guide above for setup and client-specific limitations.
+Run `metaontic-media-mcp` with Node.js 22 over stdio. Use `media_health_check` before configuring model access. MetaOntic Media MCP provides image generation and editing, asynchronous task submission and retrieval, preview-first creation with separate HD confirmation, local image processing, article assembly, asset version history, favorites, model preferences and service checks. It supports asynchronous single-clip text-to-video and first-frame image-to-video generation. It does not independently write article text. Model calls may incur charges; model visibility does not guarantee generation permission. See the integration guide above for setup and client-specific limitations.
