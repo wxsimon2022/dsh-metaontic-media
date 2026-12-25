@@ -49,6 +49,7 @@ function setup() {
   const close = vi.fn()
   const tools = educationTools(
     {
+      check: vi.fn(async () => ({ ready: true })),
       open: vi.fn(),
       detail: vi.fn(),
       search: vi.fn(),
@@ -64,7 +65,7 @@ function setup() {
 const yes = { authorized: true }
 test('不接受隐式采样授权，默认不传截图，不接收密钥', async () => {
   const { tools, call, lesson } = setup()
-  expect(new Set(tools.map((t) => t.name)).size).toBe(10)
+  expect(new Set(tools.map((t) => t.name)).size).toBe(11)
   await expect(call('lesson_analyze')).rejects.toThrow()
   await expect(
     call('lesson_analyze', { ...yes, token: 'invalid' }),
@@ -137,4 +138,42 @@ test('切换课时或倒退中断，分页不重复写文件', async () => {
     nextOffset: null,
   })
   expect(save).toHaveBeenCalledOnce()
+})
+
+test('Chrome 自检区分缺失与启动失败，不泄露路径', async () => {
+  const { failure } = await import('../src/education/errors.js')
+  for (const [reason, expected] of [
+    ['chrome not found /private', 'CHROME_MISSING'],
+    ['display /private', 'CHROME_START_FAILED'],
+  ]) {
+    const app = unischool(async () => {
+      throw Error(reason)
+    })
+    await expect(app.check()).rejects.toThrow(expected)
+  }
+  expect(failure(Error('unexpected /private'))).not.toContain('/private')
+  expect(JSON.parse(failure(Error('SELECT_LESSON'))).code).toBe('SELECT_LESSON')
+})
+test('连续无字幕时提前暂停，恢复后重新检测', async () => {
+  const { call, r } = setup()
+  expect(await call('environment_check')).toEqual({ ready: true })
+  r.captions = []
+  await call('lesson_analyze', yes)
+  for (let i = 1; i < 15; i++) {
+    r.seconds = i
+    await vi.advanceTimersByTimeAsync(1000)
+  }
+  expect(await call('lesson_status')).toMatchObject({
+    state: 'paused',
+    warning: 'NO_CAPTIONS',
+    entries: 0,
+    remainingMediaSeconds: 136,
+  })
+  r.captions = ['Good morning!']
+  expect(await call('lesson_resume', yes)).toMatchObject({
+    state: 'running',
+    entries: 1,
+    warning: undefined,
+  })
+  await call('platform_close')
 })

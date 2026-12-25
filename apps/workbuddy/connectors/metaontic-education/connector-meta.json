@@ -1,0 +1,21 @@
+{
+  "source": "metaontic-education",
+  "type": "mcp",
+  "name": "MetaOntic 教育助手",
+  "name_zh": "MetaOntic 教育助手",
+  "name_en": "MetaOntic Education",
+  "description": "在本机 Chrome 中辅助教师查找外研课例，按授权整理课堂字幕与时间记录。",
+  "description_zh": "在本机 Chrome 中辅助教师查找外研课例，按授权整理课堂字幕与时间记录。",
+  "description_en": "Find Unischool lessons in desktop Chrome and collect authorized visible captions with timestamps.",
+  "minWorkbuddyVersion": "5.0.0",
+  "examples_zh": [
+    "检查我的电脑能否打开外研教师平台。",
+    "在当前页查找 Hello 课例。",
+    "导出本节课的字幕记录，标出缺失区间。"
+  ],
+  "examples_en": [
+    "Check whether Chrome can start.",
+    "Find Hello lessons on this page.",
+    "Export caption notes and show gaps."
+  ]
+}

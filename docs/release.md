@@ -225,3 +225,14 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ### 专家单独打包的提示词编译
 
 单独执行 `pnpm pack:expert --id=lesson-planner` 和 `pnpm verify:expert --id=lesson-planner` 时，专家命令直接从当前 TypeScript 和 Markdown 源码生成内存模块，不改写共享 dist，不生成 ZIP 不使用的类型声明。验收进程独立编译源码，重新生成参考文件，逐字节比对归档。完整构建仍生成声明，正式发版和 CI 仍须通过类型、源码和产物检查。
+
+## 教育 MCP 与连接器
+
+教育 MCP 是独立的 npm 发布目标，沿用根版本、发版锁、日志、归档、审核摘要和断点恢复。只接受单独的 education 目标，不改变已有 all、npm 或媒体连接器的发布范围。无需同步发布媒体 MCP。
+
+1. 本地运行 pnpm pack:education、pnpm verify:education 和 pnpm pack:education:connector。检查 dist/workbuddy/connector-candidate/metaontic-education 下的候选 ZIP。候选版本可能尚未上架，本地启动请按[本机配置](../apps/mcp/education.md)安装 tgz，禁止提交候选 ZIP。
+2. 在干净主线执行 pnpm release:prepare --targets=education --dry-run 预览。获准后去掉 --dry-run 准备独立版本。首次发布且 npm 明确返回包不存在时，确认名称和发布账号后才设置 EDUCATION_FIRST_PUBLISH=1。对已有包仍校验所有者。
+3. 核对 releases/{version}/manifest.json、Git 来源及 education 的 SHA-512。获准发布后执行 pnpm release:education，按提示核准摘要，非交互环境用 EDUCATION_APPROVED_SHA512。按 next、远端摘要与下载、精确 npx 协议验证、latest 的顺序执行。中断用 pnpm release:resume --dry-run 核对后续发，不重复升版。完成首次发布后清除首次发布标记。
+4. 执行 pnpm release:education:connector --version 1.0.0（示例为独立连接器版本）。从官方 npm 查询教育包的稳定标签，再对照精确版本和下载摘要，隔离验证 tgz 和 npx。ZIP 内只写精确版本。正式 ZIP 位于 releases/workbuddy/connector/metaontic-education/{连接器版本}，同版本不覆盖。
+5. 提审前在桌面 WorkBuddy 验证安装、11 项工具发现、Chrome 自检、跳转登录、当前页选课、有字幕采样、无字幕暂停、恢复、导出和关闭。在 DSH 用自定义 MCP 重测，记录宿主版本、包摘要、脱敏结果和未通过项。停用连接器后确认附件备课仍可继续。禁止把离线通过当作真实课堂通过。
+6. 待连接器审核通过后再按 expert:lesson-planner 或 dsh,expert:lesson-planner 准备备课助手。专家只按需发现工具，不绑定媒体连接器。

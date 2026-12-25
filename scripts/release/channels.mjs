@@ -50,13 +50,17 @@ export async function promote(key, dir, state) {
         '拒绝隐式回退 latest',
       )
   }
-  await verifyRemote(key, dir, state, key === 'mcp')
+  await verifyRemote(key, dir, state, key === 'mcp' || key === 'education')
   guard(state)
   permission([key])
   const doc = readReleaseManifest()
   const item = doc.artifacts[key]
   const approval =
-    key === 'mcp' ? 'MEDIA_MCP_APPROVED_SHA512' : 'MEDIA_APPROVED_SHA512'
+    key === 'education'
+      ? 'EDUCATION_APPROVED_SHA512'
+      : key === 'mcp'
+        ? 'MEDIA_MCP_APPROVED_SHA512'
+        : 'MEDIA_APPROVED_SHA512'
   assert.equal(
     process.env[approval],
     item.sha512,

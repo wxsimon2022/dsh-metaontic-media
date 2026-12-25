@@ -50,7 +50,7 @@ test('恢复跳过成功步骤，拒绝远端摘要冲突', async () => {
     }),
   ).toThrow(/integrity/)
 })
-test.each(['full', 'mcp', 'dsh', 'npm', 'expert'])(
+test.each(['full', 'mcp', 'dsh', 'npm', 'expert', 'education'])(
   '隔离仓库模拟准备、MCP 成功后 DSH 中断、远程冲突、续发与标签 %s',
   (target) => {
     const cwd = mkdtempSync(join(tmpdir(), 'media-release-flow-'))
@@ -126,6 +126,7 @@ case "$1" in
    echo "{\\"latest\\":\\"$v\\",\\"next\\":\\"1.0.99\\"}" > "releases/$name.tags" ;;
  publish)
    case "$2" in
+    dist/education/*) name=metaontic-education-mcp ;;
     dist/mcp/*) name=metaontic-media-mcp ;;
     dist/dsh/*) name=dsh-metaontic-media; if [ ! -f releases/resume ]; then exit 1; fi ;;
     *) exit 2 ;;
@@ -152,10 +153,10 @@ case "$1" in
  pack:workbuddy:expert)
  echo "$1" >> releases/calls
  node mock-build.mjs "$1" ;;
- pack:mcp|pack:dsh|pack:all|pack:targets)
+ pack:education|pack:mcp|pack:dsh|pack:all|pack:targets)
  echo build >> releases/calls
  node mock-build.mjs "$1" "\${2:-}" ;;
- verify:workbuddy:connector|verify:workbuddy:expert|verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
+ verify:workbuddy:connector|verify:workbuddy:expert|verify:education|verify:mcp|verify:dsh) echo "$1" >> releases/calls ;;
  verify:artifacts) node scripts/release/manifest.mjs --verified ;;
  verify:targets)
  echo "$1 $2" >> releases/calls
@@ -166,11 +167,11 @@ esac`,
       )
       put(
         'mock-build.mjs',
-        `import {artifactPaths} from './scripts/release/paths.mjs'
+        `import {artifactPaths,educationPath} from './scripts/release/paths.mjs'
  import {execFileSync} from 'node:child_process'
  import {mkdirSync} from 'node:fs'
  import {dirname} from 'node:path'
- for(const [key,file] of Object.entries(artifactPaths)){
+ for(const [key,file] of Object.entries(process.argv[2]==="pack:education"?{education:educationPath}:artifactPaths)){
  const action=process.argv[2]
  const selected=action==='pack:all'||action==='pack:'+key||
  (action==='pack:targets'&&process.argv[3].slice('--targets='.length).split(',').includes(key))||
@@ -189,6 +190,16 @@ esac`,
  if(process.argv[3]!=='1.0.99')throw Error()
  appendFileSync('releases/calls','npx\\n')`,
       )
+      if (target === 'education') {
+        put(
+          'scripts/release/education.mjs',
+          `import {appendFileSync} from 'node:fs'
+       export function probeNpx(version){
+         if(version!=='1.0.99')throw Error('unexpected version')
+         appendFileSync('releases/calls','education-probe\\n')
+       }`,
+        )
+      }
       call('git', 'init', '-q', '-b', 'main')
       call('git', 'config', 'user.name', 'Test')
       call('git', 'config', 'user.email', 'test@example.org')
@@ -201,6 +212,26 @@ esac`,
         cli('check', '--offline', '--preflight-only', '--targets=expert'),
       ).toContain('尚未完成源码测试和构建')
       expect(existsSync(path(dir))).toBe(false)
+      if (target === 'education') {
+        mkdirSync(path('releases'), { recursive: true })
+        put('releases/metaontic-education-mcp.tags', '{"latest":"1.0.98"}')
+        cli('prepare', '--targets=education')
+        const manifest = JSON.parse(read(dir + 'manifest.json'))
+        expect(Object.keys(manifest.artifacts)).toEqual(['education'])
+        expect(() => cli('mcp')).toThrow()
+        expect(() => cli('education')).toThrow(/核准/)
+        env.EDUCATION_APPROVED_SHA512 = manifest.artifacts.education.sha512
+        cli('resume')
+        expect(JSON.parse(read(dir + 'release-status.json')).complete).toBe(
+          true,
+        )
+        expect(
+          JSON.parse(read('releases/metaontic-education-mcp.tags')).latest,
+        ).toBe('1.0.99')
+        expect(read('releases/calls')).toContain('education-probe')
+        expect(read('releases/calls')).not.toContain('metaontic-media-mcp')
+        return
+      }
       if (target === 'expert') {
         expect(
           JSON.parse(cli('prepare', '--dry-run', '--targets=expert')),

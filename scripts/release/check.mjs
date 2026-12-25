@@ -6,7 +6,11 @@ import { load } from 'js-yaml'
 import { workspace, checkVersions } from '../version/version-utils.mjs'
 
 export const registry = 'https://registry.npmjs.org/'
-export const names = { mcp: 'metaontic-media-mcp', dsh: 'dsh-metaontic-media' }
+export const names = {
+  education: 'metaontic-education-mcp',
+  mcp: 'metaontic-media-mcp',
+  dsh: 'dsh-metaontic-media',
+}
 export const output = (cmd, ...args) =>
   execFileSync(cmd, args, { encoding: 'utf8' }).trim()
 export const git = (...args) => output('git', ...args)
@@ -70,13 +74,26 @@ export async function remote(name, version) {
   assert.equal(record.version, version)
   return record
 }
-export function permission(keys = Object.keys(names)) {
+export function permission(keys = ['mcp', 'dsh']) {
   const npmKeys = keys.filter((key) => Object.hasOwn(names, key))
   if (!npmKeys.length) return
   const flag = '--registry=' + registry
   const user = output('npm', 'whoami', flag)
   assert(user, 'npm 未登录')
   for (const name of npmKeys.map((key) => names[key])) {
+    if (name === names.education) {
+      // 新包在 npm 还没有 owner 列表。仅允许明确的首次发布。
+      try {
+        output('npm', 'view', name, 'name', flag)
+      } catch (error) {
+        if (
+          /E404/.test(String(error.stderr)) &&
+          process.env.EDUCATION_FIRST_PUBLISH === '1'
+        )
+          continue
+        throw error
+      }
+    }
     const owners = output('npm', 'owner', 'ls', name, flag)
     assert(
       owners.split('\n').some((line) => line.split(/\s/)[0] === user),
@@ -84,7 +101,7 @@ export function permission(keys = Object.keys(names)) {
     )
   }
 }
-export async function preflight(version, offline, keys = Object.keys(names)) {
+export async function preflight(version, offline, keys = ['mcp', 'dsh']) {
   environment()
   assert(!git('status', '--porcelain'), 'Git 工作区有改动')
   dependencies()

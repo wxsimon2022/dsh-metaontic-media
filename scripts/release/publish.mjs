@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { releaseDir } from './paths.mjs'
+import { educationPath, releaseDir } from './paths.mjs'
 import { read, locked } from './journal.mjs'
 import { validate } from './archive.mjs'
 import { guard } from './git.mjs'
@@ -13,8 +13,8 @@ import { readReleaseManifest, writeReleaseManifest } from './manifest.mjs'
 
 const kind = process.argv[2]
 assert(
-  ['mcp', 'dsh', 'npm', 'mirror'].includes(kind),
-  '指定 mcp、dsh、npm 或 mirror',
+  ['education', 'mcp', 'dsh', 'npm', 'mirror'].includes(kind),
+  '指定 education、mcp、dsh、npm 或 mirror',
 )
 const dryRun = process.argv.includes('--dry-run')
 const manifest = readReleaseManifest()
@@ -37,12 +37,17 @@ const names =
       ? mirrorNames(manifest)
       : [kind]
 const packages = {
+  education: 'metaontic-education-mcp',
   mcp: 'metaontic-media-mcp',
   dsh: 'dsh-metaontic-media',
 }
 const sha512 = (file) =>
   createHash('sha512').update(readFileSync(file)).digest()
-const paths = { mcp: artifactPaths.mcp, dsh: artifactPaths.dsh }
+const paths = {
+  education: educationPath,
+  mcp: artifactPaths.mcp,
+  dsh: artifactPaths.dsh,
+}
 
 function checkArtifact(name) {
   const record = manifest.artifacts[name]
@@ -276,7 +281,8 @@ if (kind === 'mirror') {
 }
 
 assert(
-  process.argv.includes('--sealed') && ['mcp', 'dsh'].includes(kind),
+  process.argv.includes('--sealed') &&
+    ['education', 'mcp', 'dsh'].includes(kind),
   '请通过 release:npm 使用已验收归档',
 )
 const state = read(join(releaseDir, 'release-status.json'))
@@ -298,7 +304,11 @@ assert.equal(
 )
 for (const name of names) {
   const envName =
-    name === 'mcp' ? 'MEDIA_MCP_APPROVED_SHA512' : 'MEDIA_APPROVED_SHA512'
+    name === 'education'
+      ? 'EDUCATION_APPROVED_SHA512'
+      : name === 'mcp'
+        ? 'MEDIA_MCP_APPROVED_SHA512'
+        : 'MEDIA_APPROVED_SHA512'
   assert(
     process.env[envName] === manifest.artifacts[name].sha512,
     `${name} 发布需要 ${envName} 与清单 SHA-512 完全一致`,

@@ -19,7 +19,7 @@ export function educationTools(
     }, 1000)
   }
   function active() {
-    if (!notes) throw Error('尚无记录')
+    if (!notes) throw Error('NO_SESSION')
     return notes
   }
   const empty = z.strictObject({})
@@ -39,10 +39,20 @@ export function educationTools(
         ...z.toJSONSchema(schema, { target: 'draft-7', io: 'input' }),
         type: 'object' as const,
       },
-      execute: (args: unknown) => run(schema.parse(args)),
+      execute: (args: unknown) => {
+        const parsed = schema.safeParse(args)
+        if (!parsed.success) throw Error('INVALID_INPUT')
+        return run(parsed.data)
+      },
     }
   }
   const tools = [
+    tool(
+      'environment_check',
+      '检查本机桌面 Chrome 能否启动。未打开时短暂启动空白窗口后关闭，不访问外研网站。',
+      empty,
+      () => browser.check(),
+    ),
     tool(
       'platform_open',
       '在专用 Chrome 打开外研小学英语分类或指定课程，教师自行登录。',
@@ -126,6 +136,7 @@ export function educationTools(
           note: report.note,
           state: report.state,
           gapCount: report.gaps.length,
+          gaps: report.gaps.slice(0, 20),
           entries: page,
           nextOffset:
             offset + page.length < entries.length ? offset + page.length : null,
