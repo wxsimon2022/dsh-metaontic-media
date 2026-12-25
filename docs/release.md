@@ -96,7 +96,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
    pnpm release:delivery --version 2.0.1
    ```
 
-   默认读取官方 npm latest 实际版本；`--mcp-version X.Y.Z` 可指定已发布精确版本。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再以隔离缓存 npx 启动并验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest。正式 ZIP 独立保存于 `releases/workbuddy/connector/2.0.1/revisions/rN/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
+   默认读取官方 npm latest 实际版本；若 latest 落后于共享该 Connector 的专家在注册表中锁定的最高精确版本，则仅查询该已登记版本并记录选取原因，不跟随 next 标签。`--mcp-version X.Y.Z` 可显式指定已发布精确版本且优先。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再分别启动下载的真实 tgz 和隔离缓存的精确 npx 命令验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest；明确声明官方 npmRegistry，避免宿主使用滞后镜像。正式 ZIP 独立保存于 `releases/workbuddy/connector/2.0.1/revisions/rN/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
 
 3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。只发 Expert 时使用 `pnpm release:prepare --targets=expert` 或 `pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert`，不要重打 MCP、DSH 或 Connector。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 semver 预发布格式 `{version}-patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。WorkBuddy 平台要求上传版本严格大于当前最新版本，`-patchN` 仅作为仓库内补丁归档，正式上传需递增基础版本。
 4. 本地 ZIP 打包成功不代表审核通过或市场已发布。审核状态须人工更新到 release manifest。
@@ -131,7 +131,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - 只发生一次统一版本递增；恢复流程没有再次 bump。
 - 完整工程 `pnpm verify` 或本次目标对应的验证通过；目标归档均有 SHA-512 和验证记录。
 - MCP/DSH 包无 workspace 依赖、凭证和本机绝对路径。
-- 正式 Connector 构建时解析 npm latest，ZIP 锁定实际精确版本，Expert 依赖 Connector source。
+- 正式 Connector 构建时解析 npm latest 或专家注册表已锁定的更新精确版本，ZIP 锁定实际精确版本，Expert 依赖 Connector source。
 - 归档 Git commit、文件哈希和 release manifest 一致。
 
 ## 发布后清单
@@ -176,7 +176,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 | 自媒体助手 | `pnpm verify:expert:preflight --id=copywriter --connector-zip=/path/to/formal-connector.zip` |
 | 图片设计师 | `pnpm verify:expert:preflight --id=image-designer`                                           |
 
-自媒体助手必须提供拟使用的实际正式 Connector ZIP；从其 `mcp.json` 读取 npm 精确版本，不读取 latest、不假设它等于 Expert/Connector 版本。图片设计师直接读取专家 ZIP 的内置配置。预检验证归档及安全凭证表单、npm 精确版本及下载 integrity、隔离 npx 初始化与实际服务版本、声明所需工具的输入 Schema（忽略说明性字段）、无 Key 的结构化 CONFIG_MISSING 与测试 Key 本地注入。只检查本地健康，不提交生成任务、不请求真实账户、不打印原始诊断或凭证。失败返回非零退出码和结构化阶段/code；正式模式绝不回退到候选包。所需工具契约不一致时应复核新版 MCP 与 Expert 能力清单，不能只改版本号掩盖问题。
+自媒体助手必须提供拟使用的实际正式 Connector ZIP；从其 `mcp.json` 读取 npm 精确版本，不读取 latest、不假设它等于 Expert/Connector 版本。图片设计师直接读取专家 ZIP 的内置配置。预检验证归档及安全凭证表单、npm 精确版本及下载 integrity、隔离 npx 初始化与实际服务版本、声明所需工具的输入 Schema（忽略说明性字段）、无 Key 或未替换占位符的结构化 CONFIG_MISSING 与测试 Key 本地注入。只检查本地健康，不提交生成任务、不请求真实账户、不打印原始诊断或凭证。失败返回非零退出码和结构化阶段/code；正式模式绝不回退到候选包。所需工具契约不一致时应复核新版 MCP 与 Expert 能力清单，不能只改版本号掩盖问题。
 
 本地开发先执行 `pnpm pack:all`，再对上述两个 ID 执行 `pnpm verify:expert:preflight --id=... --local`（外部依赖自动读取离线 Connector 候选）。本地候选及其测试版本与 ZIP 声明锁定版本分别记录，`publishedDependencyVerified=false`，不能代替正式预检。`pnpm verify` 已包含双专家离线集成验收。预检通过不代表市场审核、真实宿主连接/安全表单、真实账户或生成交付验证通过；JSON 中保留 `not-tested` 与 `reviewReady=false`。正式预检后仍须在 WorkBuddy 中实测对应依赖及真实工具交付。
 

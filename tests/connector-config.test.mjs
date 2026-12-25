@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderConnectorConfig } from '../scripts/build/connector-config.mjs'
 
-const template = `{"mcpServers":{"metaontic-ai":{"type":"stdio","command":"npx","args":["-y","metaontic-media-mcp@{{MCP_VERSION}}"],"timeout":60000,"runtime":{"type":"node","version":"22"},"env":{"METAONTIC_API_KEY":"\u0024{METAONTIC_API_KEY}"}}}}`
+const template = `{"mcpServers":{"metaontic-ai":{"type":"stdio","command":"npx","args":["-y","metaontic-media-mcp@{{MCP_VERSION}}"],"timeout":60000,"runtime":{"type":"node","version":"22"},"npmRegistry":"https://registry.npmjs.org/","env":{"METAONTIC_API_KEY":"\u0024{METAONTIC_API_KEY}"}}}}`
 
 describe('Connector MCP 精确版本配置', () => {
   it('渲染精确版本并保留环境变量占位符', () => {
@@ -22,6 +22,7 @@ describe('Connector MCP 精确版本配置', () => {
         'metaontic-ai': {
           env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
           runtime: { version: '22', type: 'node' },
+          npmRegistry: 'https://registry.npmjs.org/',
           timeout: 60000,
           args: ['-y', 'metaontic-media-mcp@{{MCP_VERSION}}'],
           command: 'npx',
@@ -35,6 +36,27 @@ describe('Connector MCP 精确版本配置', () => {
         template.replace('"timeout":60000', '"extra":true,"timeout":60000'),
         '1.0.7',
       ),
+    ).toThrow()
+  })
+  it('仅历史归档允许缺少 registry，新包不依赖默认镜像且拒绝任意 registry', () => {
+    const old = template.replace(
+      '"npmRegistry":"https://registry.npmjs.org/",',
+      '',
+    )
+    expect(() => renderConnectorConfig(old, '1.0.7')).toThrow()
+    expect(() =>
+      renderConnectorConfig(old, '1.0.7', 'metaontic-ai', {
+        allowLegacyRegistry: true,
+      }),
+    ).not.toThrow()
+    const bad = template.replace(
+      'https://registry.npmjs.org/',
+      'https://example.invalid/',
+    )
+    expect(() =>
+      renderConnectorConfig(bad, '1.0.7', 'metaontic-ai', {
+        allowLegacyRegistry: true,
+      }),
     ).toThrow()
   })
 })

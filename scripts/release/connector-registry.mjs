@@ -66,6 +66,36 @@ export async function resolvePublishedMcp(override, request = fetch) {
   }
 }
 
+// 默认仍查询官方 latest；若稳定标签落后于仓库中已明确锁定的专家依赖，
+// 选择该精确版本（不跟随 next 标签），且仍须下载校验并通过全部工具验收。
+function compareVersion(a, b) {
+  const left = assertReleaseVersion(a).split('.').map(Number)
+  const right = assertReleaseVersion(b).split('.').map(Number)
+  for (let i = 0; i < left.length; i++) {
+    if (left[i] !== right[i]) return left[i] - right[i]
+  }
+  return 0
+}
+
+export async function resolveConnectorPublishedMcp(
+  override,
+  { pins = [], request = fetch } = {},
+) {
+  if (override !== undefined)
+    return {
+      ...(await resolvePublishedMcp(override, request)),
+      selectedVia: 'explicit',
+    }
+  const latest = await resolvePublishedMcp(undefined, request)
+  const pin = pins.map(assertReleaseVersion).sort(compareVersion).at(-1)
+  if (pin && compareVersion(pin, latest.version) > 0)
+    return {
+      ...(await resolvePublishedMcp(pin, request)),
+      selectedVia: 'expert-pin',
+    }
+  return { ...latest, selectedVia: 'latest' }
+}
+
 export async function downloadPublishedMcp(record, request = fetch) {
   const response = await request(record.tarball, {
     redirect: 'error',

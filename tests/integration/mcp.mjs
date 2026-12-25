@@ -23,6 +23,7 @@ assert.deepEqual(config.mcpServers['metaontic-ai'], {
   ],
   timeout: 60000,
   runtime: { type: 'node', version: '22' },
+  npmRegistry: 'https://registry.npmjs.org/',
   env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
 })
 const archive = resolve(

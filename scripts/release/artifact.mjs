@@ -173,14 +173,7 @@ function checkDist() {
     assert(icon.equals(readFileSync(join(source, 'icon.png'))))
     const config = JSON.parse(read('mcp.json'))
     assert.deepEqual(Object.keys(config.mcpServers), [id])
-    assert.deepEqual(config.mcpServers[id], {
-      type: 'stdio',
-      command: 'npx',
-      args: ['-y', `metaontic-media-mcp@${versions.mcpVersion}`],
-      timeout: 60000,
-      runtime: { type: 'node', version: '22' },
-      env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
-    })
+    renderConnectorConfig(JSON.stringify(config), versions.mcpVersion, id)
   }
   if (dsh)
     assert.deepEqual(

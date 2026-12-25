@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   resolvePublishedMcp,
+  resolveConnectorPublishedMcp,
   downloadPublishedMcp,
 } from '../scripts/release/connector-registry.mjs'
 import { buildConnector } from '../scripts/build/connector.mjs'
@@ -43,6 +44,7 @@ test('npm latest 仅解析一次，后续固定精确版本，独立于 Connecto
     expect(read('connector-meta.json').version).toBe('2.0.1')
     const server = read('mcp.json').mcpServers['metaontic-ai']
     expect(server.command).toBe('npx')
+    expect(server.npmRegistry).toBe('https://registry.npmjs.org/')
     expect(server.args).toEqual(['-y', 'metaontic-media-mcp@1.2.3'])
     expect(server.args.join(' ')).not.toMatch(/@(?:latest|next)\b|[\^~*]/)
     expect(server.args).not.toContain('--prefer-online')
@@ -106,6 +108,59 @@ test('Connector 双语展示说明上游服务与用户 API Key，并覆盖图�
   expect(token.fields[0].description).toMatch(
     /media_connection_test.*图片或视频/,
   )
+})
+
+test('latest 落后于专家精确依赖时只解析已登记精确版本，不读取 next 标签', async () => {
+  const request = vi.fn(async (url) =>
+    Response.json({
+      ...metadata,
+      version: url.endsWith('/1.0.19') ? '1.0.19' : '1.0.15',
+    }),
+  )
+  await expect(
+    resolveConnectorPublishedMcp(undefined, { pins: ['1.0.19'], request }),
+  ).resolves.toMatchObject({
+    version: '1.0.19',
+    selectedVia: 'expert-pin',
+  })
+  expect(request.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+    'latest',
+    '1.0.15',
+    '1.0.19',
+  ])
+  request.mockClear()
+  await expect(
+    resolveConnectorPublishedMcp('1.0.15', { pins: ['1.0.19'], request }),
+  ).resolves.toMatchObject({
+    version: '1.0.15',
+    selectedVia: 'explicit',
+  })
+  expect(request.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+    '1.0.15',
+  ])
+})
+
+test('latest 更新后仍选择官方 latest，登记版本缺失则拒绝打包而非回退', async () => {
+  const request = vi.fn(async (url) => {
+    if (url.endsWith('/1.0.19')) return new Response(null, { status: 404 })
+    return Response.json({ ...metadata, version: '1.0.18' })
+  })
+  await expect(
+    resolveConnectorPublishedMcp(undefined, { pins: ['1.0.19'], request }),
+  ).rejects.toMatchObject({
+    code: 'MCP_VERSION_NOT_FOUND',
+  })
+  request.mockClear()
+  await expect(
+    resolveConnectorPublishedMcp(undefined, { pins: ['1.0.9'], request }),
+  ).resolves.toMatchObject({
+    version: '1.0.18',
+    selectedVia: 'latest',
+  })
+  expect(request.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+    'latest',
+    '1.0.18',
+  ])
 })
 
 test('显式版本只查询精确版本，不跟随 latest，禁止回退到本地版本', async () => {

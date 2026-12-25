@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 
+export const officialNpmRegistry = 'https://registry.npmjs.org/'
+
 export function assertReleaseVersion(version) {
   assert.match(version, /^(0|[1-9]\d*)\.\d\.(0|[1-9]\d?)$/)
   return version
@@ -9,6 +11,7 @@ export function renderConnectorConfig(
   template,
   mcpVersion,
   id = 'metaontic-ai',
+  { allowLegacyRegistry = false } = {},
 ) {
   assertReleaseVersion(mcpVersion)
   const rendered = template.replaceAll('{{MCP_VERSION}}', mcpVersion)
@@ -22,6 +25,10 @@ export function renderConnectorConfig(
     args: ['-y', `metaontic-media-mcp@${mcpVersion}`],
     timeout: 60000,
     runtime: { type: 'node', version: '22' },
+    // 仅历史归档可缺此字段。新包固定官方 registry，避免宿主默认镜像滞后。
+    ...(allowLegacyRegistry && !Object.hasOwn(server, 'npmRegistry')
+      ? {}
+      : { npmRegistry: officialNpmRegistry }),
     env: { METAONTIC_API_KEY: '${METAONTIC_API_KEY}' },
   })
   assert(!/@(?:latest|next|beta)|--prefer-online|[*^~]/.test(rendered))

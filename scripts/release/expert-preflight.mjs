@@ -8,7 +8,11 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import { expertDefinition, productId } from '../build/products.mjs'
-import { assertReleaseVersion } from '../build/connector-config.mjs'
+import {
+  assertReleaseVersion,
+  officialNpmRegistry,
+} from '../build/connector-config.mjs'
+import { mcpProbeEnvironment } from './mcp-env.mjs'
 import {
   inlineMcpFile,
   inlineExpertMcpConfig,
@@ -184,43 +188,12 @@ export function assertMissingKey(result) {
   )
 }
 
-function launchEnvironment(cwd, configured, local) {
-  // Never forward user API keys, registry tokens, proxy credentials or custom npmrc.
-  const env = {}
-  for (const key of [
-    'PATH',
-    'SystemRoot',
-    'SYSTEMROOT',
-    'WINDIR',
-    'COMSPEC',
-    'PATHEXT',
-  ]) {
-    if (process.env[key] !== undefined) env[key] = process.env[key]
-  }
-  return {
-    ...env,
-    HOME: cwd,
-    USERPROFILE: cwd,
-    APPDATA: cwd,
-    LOCALAPPDATA: cwd,
-    XDG_CONFIG_HOME: cwd,
-    XDG_DATA_HOME: cwd,
-    METAONTIC_API_KEY: configured ? 'test-key-for-env-injection-only' : '',
-    npm_config_cache: join(cwd, '.npm-cache'),
-    npm_config_userconfig: join(cwd, 'empty.npmrc'),
-    npm_config_globalconfig: join(cwd, 'empty-global.npmrc'),
-    npm_config_offline: local ? 'true' : 'false',
-    npm_config_ignore_scripts: 'true',
-    npm_config_registry: 'https://registry.npmjs.org/',
-    npm_config_fetch_retries: '0',
-  }
-}
-
 async function probe({
   server,
   launchArgs,
   cwd,
   configured,
+  placeholder = false,
   local,
   version,
   requiredTools,
@@ -234,7 +207,16 @@ async function probe({
     args: launchArgs,
     cwd,
     stderr: 'ignore',
-    env: launchEnvironment(cwd, configured, local),
+    env: mcpProbeEnvironment(
+      cwd,
+      configured
+        ? 'test-key-for-env-injection-only'
+        : placeholder
+          ? server.env.METAONTIC_API_KEY
+          : '',
+      local,
+      server.npmRegistry ?? officialNpmRegistry,
+    ),
   })
   try {
     try {
@@ -349,6 +331,7 @@ export async function runExpertPreflight(
       report.connectorSha512 = sha512File(file)
       report.declaredMcpVersion = version
     }
+    report.npmRegistry = server.npmRegistry ?? 'host-default (legacy archive)'
     pass()
 
     stage = 'npm-package'
@@ -401,14 +384,19 @@ export async function runExpertPreflight(
     }
     pass()
 
-    for (const configured of [false, true]) {
-      stage = configured ? 'test-key-env' : 'no-key-env'
+    for (const [configured, placeholder, id] of [
+      [false, false, 'no-key-env'],
+      [false, true, 'unsubstituted-key-env'],
+      [true, false, 'test-key-env'],
+    ]) {
+      stage = id
       failureCode = 'MCP_PROTOCOL_PROBE_FAILED'
       await launchProbe({
         server,
         launchArgs,
         cwd,
         configured,
+        placeholder,
         local,
         version,
         requiredTools: definition.requiredTools,
