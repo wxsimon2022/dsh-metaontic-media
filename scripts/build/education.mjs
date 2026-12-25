@@ -11,7 +11,9 @@ await build({
   bundle: true,
   format: 'esm',
   external: ['playwright-core'],
-  banner: { js: '#!/usr/bin/env node' },
+  banner: {
+    js: '#!/usr/bin/env node\nimport {createRequire as educationRequire} from "node:module"; const require=educationRequire(import.meta.url)',
+  },
   outfile: out + '/index.js',
   tsconfig: 'tsconfig.json',
   loader: { '.md': 'text' },

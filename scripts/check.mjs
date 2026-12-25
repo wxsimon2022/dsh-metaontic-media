@@ -101,8 +101,17 @@ for (const manifest of globSync([
       )
         return
       if (
-        file === 'apps/mcp/src/education/unischool.ts' &&
+        [
+          'apps/mcp/src/education/unischool.ts',
+          'apps/mcp/src/education/board.ts',
+        ].includes(file) &&
         path === 'playwright-core' &&
+        pkg.dependencies?.[path]
+      )
+        return
+      if (
+        file === 'apps/mcp/src/education/deck.ts' &&
+        ['fflate', 'pptxgenjs'].includes(path) &&
         pkg.dependencies?.[path]
       )
         return

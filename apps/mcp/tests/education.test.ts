@@ -57,7 +57,7 @@ function setup() {
       close,
     },
     save,
-    { load: vi.fn(), word: vi.fn() },
+    { load: vi.fn(), word: vi.fn(), loadDeck: vi.fn(), exportDeck: vi.fn() },
   )
   const call = async (name: string, args: object = {}) =>
     tools.find((t) => t.name === 'education_' + name)!.execute(args)
@@ -66,7 +66,7 @@ function setup() {
 const yes = { authorized: true }
 test('不接受隐式采样授权，默认不传截图，不接收密钥', async () => {
   const { tools, call, lesson } = setup()
-  expect(new Set(tools.map((t) => t.name)).size).toBe(12)
+  expect(new Set(tools.map((t) => t.name)).size).toBe(15)
   await expect(call('lesson_analyze')).rejects.toThrow()
   await expect(
     call('lesson_analyze', { ...yes, token: 'invalid' }),
