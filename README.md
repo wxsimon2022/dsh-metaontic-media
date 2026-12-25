@@ -1,54 +1,69 @@
-# MetaOntic 创作与备课助手
+# MetaOntic Media · WorkBuddy 与 DeepSeek Harness 的 AI 创作与备课助手
 
-为创作者和教师提供三个独立角色，支持文章、图片、短视频创作和课堂备课。
+[English](README.en.md) · [媒体 MCP 快速开始](docs/mcp/quickstart.md) · [教育 MCP](apps/mcp/education.md) · [AI 文档索引](llms.txt)
 
-[MetaOntic AI 官网](https://ai.bileego.com/) · [申请 API Key](https://ai.bileego.com/sign-up?aff=SuxW)
+**MetaOntic Media**（`dsh-metaontic-media`）为腾讯 WorkBuddy 和 DeepSeek Harness（DSH）提供三个 AI 助手。创作者可以写公众号文章、生成配图、排版并导出图文 HTML，也可以用 Seedream 编辑图片、用 Seedance 制作短视频。教师可以从公开课字幕或教材出发，制作可编辑的 PPTX 课件、Word 教案和分层作业。
 
-## 专家
+## 我该选哪个专家？
 
-- **MetaOntic自媒体助手**：内容策划、文章写作、图片创作、图文排版及短视频创作。
-- **MetaOntic图片设计师**：专注海报、商品图、插画、品牌视觉和参考改图，提供专业设计方案及分阶段预览确认。
-- **[MetaOntic备课助手](apps/workbuddy/experts/lesson-planner/README.md)** 结合公开课、字幕或教材准备教案和 PPT，逐单元梳理知识，编写分层作业和教师解析。
+| 我想做什么                       | WorkBuddy 专家与对应的 DSH 预设                                                             | 可以得到什么                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 写公众号、小红书笔记或制作短视频 | [AI自媒体创作专家 · MetaOntic自媒体助手](apps/workbuddy/experts/copywriter/README.md)       | 带真实配图的 Markdown、素材目录、内嵌图片的独立 HTML，或单段 MP4         |
+| 做海报、商品主图、改图或压缩图片 | [AI专业视觉设计师 · MetaOntic图片设计师](apps/workbuddy/experts/image-designer/README.md)   | 可比较的设计方案、预览图、按授权生成的高清图，或满足尺寸和体积要求的文件 |
+| 备公开课、梳理单元知识或出题     | [AI教学设计与备课助手 · MetaOntic备课助手](apps/workbuddy/experts/lesson-planner/README.md) | 教学设计、逐页讲稿、课件、课堂练习、分层作业和独立教师答案               |
 
-自媒体助手和图片设计师共用 MetaOntic AI 媒体能力。基础备课可直接使用附件。教育连接器通过 API Key 授权，支持可编辑 PPTX、Word、板书和整套备课 ZIP。视频读取由宿主提供，受限时可用逐字稿备课并交付逐页讲稿。
+## 从哪里开始？
 
-## 创作能力
+- **[腾讯 WorkBuddy](apps/workbuddy/README.md)**。按上表查找专家。自媒体助手使用 MetaOntic AI 连接器，图片设计师内置媒体 MCP 启动配置。基础备课可以直接提供获准使用的教材或字幕。
+- **[DeepSeek Harness](apps/dsh/README.md)**。使用 [dsh-metaontic-media 插件](https://www.npmjs.com/package/dsh-metaontic-media)，按任务选择创作、图片设计或备课预设。
+- **[其他 MCP 客户端](docs/mcp/quickstart.md)**。准备 Node.js 22 和 npx，按客户端指南配置 [metaontic-media-mcp](https://www.npmjs.com/package/metaontic-media-mcp)，先用 `media_health_check` 检查本地启动，再按需验证账户。可查看 [Codex](docs/mcp/clients/codex.md)、[Claude Code](docs/mcp/clients/claude-code.md)、[Claude Desktop](docs/mcp/clients/claude-desktop.md) 和 [Cursor](docs/mcp/clients/cursor.md) 的配置示例。
 
-- **文章与文案**：公众号文章、小红书笔记、品牌介绍、产品推广、标题优化、改写润色
-- **图片创作**：封面、插画、摄影风格图片、产品宣传图、社交媒体视觉
-- **预览确认**：先生成 1K 原生图片及最长边 768px 的本地预览，确认构图后再单独确认是否生成 2K 高清图
-- **短视频创作**：镜头脚本、Seedance 单段文生视频和首帧图生视频，确认时长、画幅、清晰度和费用后异步生成。
-- **连续改图**：基于原图修改局部内容、多图参考、延续人物与系列风格
-- **图片处理**：检查尺寸、调整比例、精确像素输出、压缩文件
-- **图文排版**：规划封面和正文配图，整体预览确认后升级高清，输出 Markdown、素材目录与可独立打开的内嵌图片 HTML
-- **作品管理**：查询历史、收藏、标签、版本查看与恢复
-- **模型选择**：默认 Seedream 5.5，可选 Seedream 5.0 Pro，支持偏好保存和账户模型可见性查询
+[MetaOntic AI 官网](https://ai.bileego.com/) · [申请 API Key](https://ai.bileego.com/sign-up?aff=SuxW) · [凭证与本地文件说明](docs/mcp/authentication.md)
 
-## 创作示例
+## 可以直接试的任务
 
-- 根据这节公开课的字幕，设计 40 分钟的教案和配套课件，标出学生容易卡住的地方。
-- 写一篇介绍民勤蜜瓜的公众号文章，语气真实自然。
-- 为文章设计封面和两张风格统一的正文配图。
-- 将上一张图片的背景改为秋天的戈壁，保留人物特征。
-- 找到上周收藏的作品，从第二版继续创作。
-- 只替换文章第二张插图，保留其他内容。
+### 公众号图文排版
 
-## 使用平台
+> 写一篇介绍民勤蜜瓜的公众号文章，给出封面和两张正文插图方案。我确认后再配图，最后交付能离线打开的 HTML。
 
-- [DeepSeek Harness](apps/dsh/README.md)：原生创作与备课预设。
-- [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家、图片设计师、备课助手与 MetaOntic AI Connector。
-- [教育 MCP](apps/mcp/education.md)：可选的外研教师平台选课与课堂字幕分段整理工具，支持本地试用。
-- [通用 MCP](apps/mcp/README.md)：为兼容 MCP 的智能助手提供媒体能力。
-- [独立 HTTP MCP（Python）](apps/mcp-http/README.md)：基于 Streamable HTTP 的独立服务，提供 `system_ping`、`media_connection_test` 和 `media_model_list`。
+正文由宿主模型撰写。图片就位后可以只替换第二张插图，保留其他配图和正文。需要继续修改时，可以按标题或标签搜索历史作品，查看和恢复版本。历史搜索不识别图片画面。
 
-## 技术架构
+### 商品海报与多尺寸改图
 
-仓库采用 TypeScript + Python 混合架构。DSH、stdio MCP、WorkBuddy 及公共模块继续使用 TypeScript strict、ESM 和 pnpm workspace；`apps/mcp-http` 使用 Python、官方 FastMCP 和独立 `uv` 依赖管理，不纳入 pnpm workspace，不影响现有构建、测试和发布流程。HTTP MCP 当前提供探活、模型连接测试和模型列表查询，不实现图片、文章或视频生成，也不代理现有 22 个媒体工具。
+> 用这张羊肉商品照设计一张竖版海报，只写“民勤羊肉”。给我两种构图方向，先不出图。
 
-## 使用边界
+默认图片模型为 Seedream 5.5，也可选择 Seedream 5.0 Pro。确认方案和费用后，先用 1K 原生档生成图片，再在本地制作最长边 768px 的预览。看到预览并确认构图后，另行决定是否付费生成 2K 高清图。模型编辑无法保证未修改区域逐像素一致。
 
-文章写作和提示词设计由宿主模型完成，不额外消耗 MetaOntic 图片额度。实际生图与模型编辑可能收费；本地尺寸调整、压缩和版本恢复不调用图片模型。模型可见不代表实际调用权限。历史搜索匹配标题、标签、模型和作品编号，不识别图片画面。模型不能保证未修改区域像素完全一致。
+### 文生视频与首帧图生视频
 
-短视频采用独立异步任务；长视频续拍、拼接和独立音频创作尚未开放。仓库能力与已安装版本可能不同，请以实际可用功能为准。请勿公开 API Key，发布前核对事实和素材使用权。
+> 用这张瓜田照片做首帧，设计一段 10 秒、16:9 的丰收短视频。镜头从瓜叶推向果实，先给我看镜头脚本。
 
-接入与维护资料见 [MCP 文档](docs/mcp/README.md)、[HTTP MCP 开发说明](apps/mcp-http/DEVELOPMENT.md)、[发布手册](docs/release.md)。
+Seedance 支持单段 4–15 秒、480p 或 720p 视频。确认画幅、时长、清晰度与费用后异步提交，按原任务查询并取回 MP4。当前不提供长视频续拍、拼接或独立音频创作。
+
+### 从公开课字幕生成整套备课资料
+
+> 根据这节三年级英语公开课的字幕设计一堂 40 分钟的课。把教案环节对应到 PPT 页码，学生题单和教师答案分开发。
+
+[教育 MCP](apps/mcp/education.md) 可在本机导出可编辑课件、Word 文档和资料包。提供实录证据与分析后可附公开课分析报告，板书 PNG 依赖本机 Chrome。没有实录时可以用教材备课。外研教师平台登录、课例访问和字幕采集需要相应授权。
+
+## 常见问题
+
+### 哪些操作需要 API Key？
+
+写作和提示词设计由宿主模型完成。媒体 MCP 的本地缩放、压缩和版本恢复不调用图片模型。实际生图、模型改图和视频生成需要可用的模型权限，可能收费。模型可见性不保证调用权限。WorkBuddy 教育连接器通过独立表单验证 API Key，独立本地教育 MCP 可离线导出文件。请勿在聊天或仓库中公开密钥。
+
+### 图片已生成但看不到，应该重新生成吗？
+
+先查询原任务，取回已生成的图片版本，再由宿主展示附件。文件路径和任务编号不能证明用户已经看到图片。参阅[本地文件交付](docs/mcp/README.md)及[错误码](docs/mcp/errors.md)。
+
+### 媒体 MCP、教育 MCP 和 HTTP MCP 有什么区别？
+
+| 服务                                                 | 适用场景                                       | 能力依据                                                       |
+| ---------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
+| [媒体 MCP](apps/mcp/README.md) · TypeScript stdio    | 图片生成与编辑、文章配图排版、短视频、作品管理 | [26 项公开工具契约](docs/mcp/tool-contract.json)               |
+| [教育 MCP](apps/mcp/education.md) · TypeScript stdio | 外研课例、字幕记录、Word、PPTX、备课 ZIP       | [教育工具定义](packages/tools/src/education/tools.ts)          |
+| [HTTP MCP](apps/mcp-http/README.md) · Python FastMCP | Streamable HTTP 探活、连接测试和模型列表       | [开发说明](apps/mcp-http/DEVELOPMENT.md)，当前不生成图片或视频 |
+
+本文介绍主线源码能力。实际可用功能取决于安装版本、宿主、授权与模型权限。发布前请核对事实和素材使用权。
+
+[技术架构](docs/architecture.md) · [双端兼容性](docs/compatibility.md) · [MCP 工具说明](docs/mcp/tools.md) · [发布手册](docs/release.md) · [更新记录](CHANGELOG.md)
