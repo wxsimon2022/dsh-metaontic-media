@@ -37,6 +37,7 @@ test('备课预设与四个独立技能复用同一份规则，不引入付费�
   expect(profile.definition.requiredTools).toEqual([])
   expect(profile.brand).toEqual(lessonPlannerBrand)
   const common = source('system')
+  const check = readFileSync('packages/prompts/src/delivery.md', 'utf8').trim()
   for (const rule of [
     '必须调用 `AskUserQuestion` 并等待真实回答',
     '`ask_user_question`',
@@ -47,13 +48,13 @@ test('备课预设与四个独立技能复用同一份规则，不引入付费�
   ])
     expect(common).toContain(rule)
   expect(profile.prompt).toBe(
-    [common, ...Object.keys(skills).map(source)].join('\n\n'),
+    [common, ...Object.keys(skills).map(source), check].join('\n\n'),
   )
   expect(profile.prompt).not.toMatch(
     /metaontic-ai|image_task_submit|video_task_submit|aff=/,
   )
   for (const [name, prompt] of Object.entries(skills)) {
-    expect(prompt).toBe(common + '\n\n' + source(name))
+    expect(prompt).toBe([common, source(name), check].join('\n\n'))
   }
 })
 

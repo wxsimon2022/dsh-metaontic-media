@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { load, JSON_SCHEMA } from 'js-yaml'
 import {
   defaultExpertId,
@@ -135,14 +135,34 @@ function renderSkill(template, prompt, version) {
   return rendered
 }
 
+// 专家 ZIP 不消费类型声明。每次独立命令从源码生成内存快照，不清空共享 dist。
+export async function loadExpertPrompts() {
+  const { build } = await import('esbuild')
+  const { outputFiles } = await build({
+    entryPoints: [
+      fileURLToPath(
+        new URL('../../packages/prompts/src/index.ts', import.meta.url),
+      ),
+    ],
+    format: 'esm',
+    platform: 'node',
+    target: 'node22',
+    loader: { '.md': 'text' },
+    bundle: true,
+    write: false,
+  })
+  const source = Buffer.from(outputFiles[0].contents).toString('base64')
+  return import('data:text/javascript;base64,' + source)
+}
+
 export async function buildExpert(
   output,
-  { version, id = defaultExpertId } = {},
+  { version, id = defaultExpertId, prompts } = {},
 ) {
   const { definition, agentFile, skillSpecs, skillPaths } = expertLayout(id)
   output ??= expertOutput(id)
   const source = expertSource(id)
-  const prompts = await import('../../packages/prompts/dist/index.js')
+  prompts ??= await import('../../packages/prompts/dist/index.js')
   const brand = prompts[definition.brand]
   assert(
     brand && typeof prompts[definition.prompt] === 'string',
@@ -214,5 +234,6 @@ if (
 ) {
   await buildExpert(undefined, {
     id: productId(process.argv.slice(2), 'expert'),
+    prompts: await loadExpertPrompts(),
   })
 }

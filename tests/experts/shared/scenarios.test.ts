@@ -18,6 +18,19 @@ const scenarios = [
 ]
 const byId = new Map(scenarios.map((s) => [s.id, s]))
 
+test('所有预设和可单独加载的技能均只注入一次交付核对规则', () => {
+  const check = readFileSync('packages/prompts/src/delivery.md', 'utf8').trim()
+  expect(check).toContain('只修复失败项')
+  for (const expert of prompts.expertDefinitions) {
+    const parts = [expert.prompt, ...expert.skills.map((s) => s.prompt)]
+    for (const key of parts) {
+      const content = prompts[key as keyof typeof prompts]
+      expect(typeof content).toBe('string')
+      expect(String(content).split(check)).toHaveLength(2)
+    }
+  }
+})
+
 test('专家场景 ID 唯一，覆盖注册专家且全部有模拟样本', () => {
   expect(byId.size).toBe(scenarios.length)
   expect(new Set(scenarios.map((s) => s.expert))).toEqual(

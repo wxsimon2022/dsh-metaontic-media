@@ -24,11 +24,13 @@ import lessonDesign from '../teaching/lesson-design.md'
 import lessonSlides from '../teaching/lesson-slides.md'
 import unitPractice from '../teaching/unit-practice.md'
 
-export const videoCreationPrompt = video.trim()
+import delivery from './delivery.md'
+const check = delivery.trim()
+export const videoCreationPrompt = [video.trim(), check].join('\n\n')
 
 // 独立加载的技能自带备课原则，完整预设只注入一次。
 const teachingPrompt = (...parts: string[]) =>
-  [teaching, ...parts].map((part) => part.trim()).join('\n\n')
+  [teaching, ...parts, check].map((part) => part.trim()).join('\n\n')
 export const lessonVideoPrompt = teachingPrompt(lessonVideo)
 export const lessonDesignPrompt = teachingPrompt(lessonDesign)
 export const lessonSlidesPrompt = teachingPrompt(lessonSlides)
@@ -49,11 +51,17 @@ export const articleWritingPrompt = [
   zhihu,
   moments,
   quality,
+  check,
 ]
   .map((part) => part.trim())
   .join('\n\n')
 
-export const imageCreationPrompt = [imageParameters, imageRules, consistency]
+export const imageCreationPrompt = [
+  imageParameters,
+  imageRules,
+  consistency,
+  check,
+]
   .map((part) => part.trim())
   .join('\n\n')
 
@@ -61,7 +69,12 @@ export const imageDesignerPrompt = [designer.trim(), imageCreationPrompt].join(
   '\n\n',
 )
 
-export const articleIllustrationPrompt = [imageParameters, illustration, layout]
+export const articleIllustrationPrompt = [
+  imageParameters,
+  illustration,
+  layout,
+  check,
+]
   .map((part) => part.trim())
   .join('\n\n')
 
@@ -80,6 +93,7 @@ export const copywriterPrompt = [
   layout,
   quality,
   video,
+  check,
 ]
   .map((part) => part.trim())
   .join('\n\n')

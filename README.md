@@ -37,6 +37,7 @@
 
 - [DeepSeek Harness](apps/dsh/README.md)：原生创作与备课预设。
 - [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家、图片设计师、备课助手与 MetaOntic AI Connector。
+- [教育 MCP](apps/mcp/education.md)：可选的外研教师平台选课与课堂字幕分段整理工具，支持本地试用。
 - [通用 MCP](apps/mcp/README.md)：为兼容 MCP 的智能助手提供媒体能力。
 - [独立 HTTP MCP（Python）](apps/mcp-http/README.md)：基于 Streamable HTTP 的独立服务，提供 `system_ping`、`media_connection_test` 和 `media_model_list`。
 

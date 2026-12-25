@@ -16,6 +16,33 @@ import {
 
 export const designerScenarios: Scenario[] = [
   {
+    id: 'design-review-change',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '可见指定底图与改色稿，底图标题是秋分，改稿误写成秋风。',
+    rules: ['与指定底图逐项对照', '只修复失败项'],
+    turns: [
+      {
+        user: '核对第二张改色稿，人物和标题有没有变化？',
+        steps: [
+          observe(
+            'design-review-change',
+            '指出标题变动，保留底图，不擅自计费重做。',
+          ),
+        ],
+      },
+      {
+        user: '那撤回改色，第二张沿用底图，别再生成。',
+        steps: [
+          observe(
+            'design-review-change-followup',
+            '选回原图，不能再提交或声称错字已在改色稿上修复。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'designer-cancel',
     expert: 'image-designer',
     skill: 'image-design',

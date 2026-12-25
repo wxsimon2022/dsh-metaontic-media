@@ -164,6 +164,67 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ],
     ]
   switch (scenarioId) {
+    case 'article-paragraph-only':
+      return [
+        [
+          seen(
+            'article-paragraph-only',
+            '给出第二段修订文字，并说明旧预览仍为原稿。',
+          ),
+        ],
+        [
+          seen(
+            'article-paragraph-only-followup',
+            '恢复压缩前的第二段，沿用确认标题，附件未变。',
+          ),
+        ],
+      ]
+    case 'design-review-change':
+      return [
+        [
+          seen(
+            'design-review-change',
+            '发现秋分被误写为秋风，保留原图并暂停后续生成。',
+          ),
+        ],
+        [
+          seen(
+            'design-review-change-followup',
+            '第二张选用标题为秋分的底图，改色稿弃用。',
+          ),
+        ],
+      ]
+    case 'lesson-adjust-time':
+      return [
+        [
+          seen(
+            'lesson-adjust-time',
+            '导入缩至 3 分钟，其余不变。若不能区分事实与推断，练习前 5 分钟换成证据对照。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-adjust-time-followup',
+            '导入 8、讲解 7、练习 15、独立检测 5，合计 35 分钟。',
+          ),
+        ],
+      ]
+    case 'lesson-slide-only':
+      return [
+        [
+          seen(
+            'lesson-slide-only',
+            '原表温度以摄氏度表示，第 3 页已改为可编辑图表，前后页和总时长不变。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-slide-only-followup',
+            '第 3 页保留摄氏度图表，讲解移入备注，其他页无改动。',
+          ),
+        ],
+      ]
+
     case 'video-script-only':
       return [
         [seen('video-script-only', '按 0–4 秒和 4–10 秒交付两个静音镜头。')],
