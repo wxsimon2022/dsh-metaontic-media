@@ -1,5 +1,55 @@
 # 更新日志
 
+## v1.0.23
+
+### Added 新增
+
+- feat(npm): 完善三个发行包的中英文说明、搜索元数据和打包验收 (3d5633d)
+- feat(image-designer): 优化系列图授权、多尺寸限重与原版本重交付 (d97c7f1)
+- feat(education): 导出可编辑课件与整套备课资料，补齐教育连接器 API Key 授权 (18778b8)
+- feat: 支持课堂快照跨进程恢复、可选登录保留与本地 Word 导出 (2be1f66)
+- feat: 接入教育 MCP 独立发版和 WorkBuddy 连接器，完善课堂诊断与双端备课引导 (42e487f)
+- feat: 为备课助手增加可选外研选课、课堂字幕分段记录和教育 MCP (bd8d2c8)
+- feat: 完善三个专家的局部修改、交付核验和备课流程，加快专家独立打包 (0cba8e8)
+- feat: 备课助手按需调用 AskUserQuestion 并在缺少弹窗时回退文字选择 (41be1bc)
+- feat: 新增双端 MetaOntic备课助手及独立教学验收流程 (4bee010)
+
+### Changed 调整
+
+- Merge branch 'master' of https://github.com/wxsimon2022/dsh-metaontic-media (fd7e3b6)
+- Merge pull request #41 from wxsimon2022/docs/education-connector-copy (8854f83)
+- docs(workbuddy): 优化教育连接器的备课场景介绍、示例与授权提示 (8d0522d)
+- Merge pull request #40 from wxsimon2022/feat/npm-discovery (8dc559c)
+- Merge branch 'master' of https://github.com/wxsimon2022/dsh-metaontic-media (b7ed284)
+- Merge pull request #39 from wxsimon2022/docs/discovery (5b4b413)
+- docs: 完善中英文首页、专家检索入口和面向 AI 的文档索引 (cad16d2)
+- Merge remote-tracking branch 'origin/master' (a6cbcc7)
+- Merge pull request #38 from wxsimon2022/feat/visual-designer-delivery (65e9da7)
+- chore(release): v1.0.22 (d8641ac)
+- Merge remote-tracking branch 'origin/master' (8418a6b)
+- Merge pull request #37 from wxsimon2022/feat/education-deck-kit (2bd2d7e)
+- chore(release): v1.0.21 (c899723)
+- Merge pull request #36 from wxsimon2022/feat/education-continuity (7ccb223)
+- Merge remote-tracking branch 'origin/master' (a70c0bd)
+- Merge pull request #35 from wxsimon2022/feat/education-release (08b2191)
+- Merge remote-tracking branch 'origin/master' (0e9d61d)
+- Merge pull request #34 from wxsimon2022/feat/education-unischool (757b7bb)
+- Merge pull request #33 from wxsimon2022/feat/expert-quality-pack (80820dc)
+- Merge remote-tracking branch 'origin/master' (815fdb6)
+- Merge pull request #32 from wxsimon2022/fix/expert-revised-instructions (1218325)
+- Merge pull request #31 from wxsimon2022/feat/lesson-planner-expert (16b1b03)
+- init (1e4b333)
+
+### Fixed 修复
+
+- fix: 三个专家按最新指令处理过期授权、取消与交付范围 (4825f90)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.22
 
 ### Added 新增
