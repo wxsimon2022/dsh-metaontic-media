@@ -164,6 +164,32 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ],
     ]
   switch (scenarioId) {
+    case 'video-script-only':
+      return [
+        [seen('video-script-only', '按 0–4 秒和 4–10 秒交付两个静音镜头。')],
+      ]
+    case 'article-text-only':
+      return [[seen('article-text-only', '正文内保留资料链接，无插图。')]]
+    case 'designer-revise':
+      return [
+        [
+          seen(
+            'designer-revise',
+            '单张竖屏 9:16，标题秋分焙新茶，等待新版预览确认。',
+          ),
+        ],
+      ]
+    case 'designer-cancel':
+      return [[seen('designer-cancel', '已停止，未提交。')]]
+    case 'lesson-student-only':
+      return [
+        [
+          seen(
+            'lesson-student-only',
+            '学生题单已核对，无答案、教师链接或其他附件。',
+          ),
+        ],
+      ]
     case 'lesson-choose-output':
       return [
         [
