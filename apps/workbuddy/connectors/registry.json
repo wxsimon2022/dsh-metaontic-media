@@ -2,6 +2,7 @@
   {
     "id": "metaontic-ai",
     "transport": "stdio",
+
     "npmPackage": "metaontic-media-mcp"
   }
 ]
