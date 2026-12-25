@@ -234,5 +234,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 2. 在干净主线执行 pnpm release:prepare --targets=education --dry-run 预览。获准后去掉 --dry-run 准备独立版本。首次发布且 npm 明确返回包不存在时，确认名称和发布账号后才设置 EDUCATION_FIRST_PUBLISH=1。对已有包仍校验所有者。
 3. 核对 releases/{version}/manifest.json、Git 来源及 education 的 SHA-512。获准发布后执行 pnpm release:education，按提示核准摘要，非交互环境用 EDUCATION_APPROVED_SHA512。按 next、远端摘要与下载、精确 npx 协议验证、latest 的顺序执行。中断用 pnpm release:resume --dry-run 核对后续发，不重复升版。完成首次发布后清除首次发布标记。
 4. 执行 pnpm release:education:connector --version 1.0.0（示例为独立连接器版本）。从官方 npm 查询教育包的稳定标签，再对照精确版本和下载摘要，隔离验证 tgz 和 npx。ZIP 内只写精确版本。正式 ZIP 位于 releases/workbuddy/connector/metaontic-education/{连接器版本}，同版本不覆盖。
-5. 提审前在桌面 WorkBuddy 验证安装、11 项工具发现、Chrome 自检、跳转登录、当前页选课、有字幕采样、无字幕暂停、恢复、导出和关闭。在 DSH 用自定义 MCP 重测，记录宿主版本、包摘要、脱敏结果和未通过项。停用连接器后确认附件备课仍可继续。禁止把离线通过当作真实课堂通过。
+5. 提审前在桌面 WorkBuddy 验证安装、API Key 拒绝与成功授权、15 项工具发现、Chrome 自检、跳转登录、当前页选课、有字幕采样、无字幕暂停、恢复、导出和关闭。在 DSH 用自定义 MCP 重测，记录宿主版本、包摘要、脱敏结果和未通过项。停用连接器后确认附件备课仍可继续。禁止把离线通过当作真实课堂通过。
 6. 待连接器审核通过后再按 expert:lesson-planner 或 dsh,expert:lesson-planner 准备备课助手。专家只按需发现工具，不绑定媒体连接器。
+
+教育连接器发版前解压核对根目录的 connector-meta.json、token-schema.json、mcp.json 和 icon.svg。确认密码表单必填、凭证通过环境占位符注入、安装包不含真实密钥。用授权课例在两端各做一次整套导出，核验 ZIP 内六份 Word、可编辑 PPTX 与板书 PNG，抽查投影、中文字体、课时、讲稿关联和学生卷答案隔离。按页修改后复查原版不变，再测无实录和无 Chrome 的缺件提示。记录未通过项，真实账号、桌面宿主与 npm 远程验收不可用离线结果替代。

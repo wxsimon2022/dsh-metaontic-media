@@ -1,0 +1,16 @@
+{
+  "title": "连接 MetaOntic 教育助手",
+  "description": "使用 MetaOntic AI API Key 验证连接器权限。课堂资料在本机处理，外研教师平台另行登录。",
+  "docUrl": "https://ai.bileego.com/",
+  "docLabel": "MetaOntic AI 官网",
+  "fields": [
+    {
+      "key": "METAONTIC_API_KEY",
+      "label": "API Key",
+      "type": "password",
+      "required": true,
+      "placeholder": "请输入 MetaOntic AI API Key",
+      "description": "只填写密钥，不要填写外研账号、密码或验证码。"
+    }
+  ]
+}

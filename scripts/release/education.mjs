@@ -28,18 +28,22 @@ const {
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
 export const educationName = 'metaontic-education-mcp'
 const expected =
-  'environment_check platform_open course_search course_detail lesson_list lesson_view lesson_analyze lesson_status lesson_resume lesson_export platform_close'
+  'environment_check platform_open course_search course_detail lesson_list lesson_view lesson_analyze lesson_status lesson_resume lesson_export document_export slides_export kit_export slide_update platform_close'
     .split(' ')
     .map((x) => 'education_' + x)
     .sort()
 
-async function probe(cwd, command, args, version) {
+async function probe(cwd, command, args, version, connector = false) {
   const client = new Client({ name: 'education-check', version: '1.0.0' })
   const transport = new StdioClientTransport({
     command,
     args,
     cwd,
     env: {
+      HOME: cwd,
+      USERPROFILE: cwd,
+      METAONTIC_EDUCATION_AUTH: connector ? 'token' : '',
+      METAONTIC_API_KEY: '',
       npm_config_registry: officialNpmRegistry,
       npm_config_ignore_scripts: 'true',
       npm_config_cache: join(cwd, 'cache'),
@@ -51,6 +55,40 @@ async function probe(cwd, command, args, version) {
     assert.equal(client.getServerVersion().version, version)
     const { tools } = await client.listTools()
     assert.deepEqual(tools.map((tool) => tool.name).sort(), expected)
+    if (connector) {
+      const blocked = await client.callTool({
+        name: 'education_environment_check',
+        arguments: {},
+      })
+      assert.equal(blocked.isError, true)
+      assert.equal(JSON.parse(blocked.content[0].text).code, 'KEY_REQUIRED')
+      return
+    }
+    const slides = await client.callTool({
+      name: 'education_slides_export',
+      arguments: {
+        title: '备课验收',
+        grade: '三年级',
+        subject: '英语',
+        goal: '能问好',
+        slides: [
+          {
+            heading: '热身',
+            screen: 'Hello!',
+            notes: '教师示范',
+            activity: '同桌问好',
+            minutes: 3,
+          },
+        ],
+      },
+    })
+    assert(!slides.isError, slides.content[0].text)
+    const output = JSON.parse(slides.content[0].text)
+    assert.equal(output.pages, 1)
+    assert.equal(
+      readFileSync(output.files['授课课件.pptx']).readUInt32BE(),
+      0x504b0304,
+    )
     const result = await client.callTool({
       name: 'education_lesson_analyze',
       arguments: {},
@@ -114,6 +152,7 @@ export async function verifyEducation(file, version, local = true) {
       'junction',
     )
     await probe(temp, process.execPath, ['index.js'], version)
+    await probe(temp, process.execPath, ['index.js'], version, true)
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

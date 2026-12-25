@@ -1,9 +1,39 @@
+import {
+  deckSchema,
+  kitSchema,
+  updateSchema,
+  plan,
+  revise,
+  type DeckFiles,
+} from './deck.js'
 import { z } from 'zod/v4'
 import { LessonNotes, type Classroom } from './lesson.js'
 
+const documentSchema = z.strictObject({
+  title: z.string().trim().min(1).max(120),
+  sections: z
+    .array(
+      z.strictObject({
+        heading: z.string().trim().min(1).max(120),
+        body: z.string().trim().min(1).max(12000),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .refine(
+      (items) =>
+        items.reduce((sum, s) => sum + s.body.length, 0) <= 120000 &&
+        items.reduce((sum, s) => sum + s.body.split(/\r\n?|\n/).length, 0) <=
+          3000,
+    ),
+})
 export function educationTools(
   browser: Classroom,
   save: (json: string) => Promise<string>,
+  files: DeckFiles & {
+    load: (id: string) => Promise<unknown>
+    word: (data: z.infer<typeof documentSchema>) => Promise<string>
+  },
 ) {
   let notes: LessonNotes | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -55,11 +85,14 @@ export function educationTools(
     ),
     tool(
       'platform_open',
-      '在专用 Chrome 打开外研小学英语分类或指定课程，教师自行登录。',
-      z.strictObject({ url: z.string().max(512).optional() }),
-      async ({ url }) => {
+      '在专用 Chrome 打开外研小学英语分类或指定课程，教师自行登录。仅经教师明确同意且使用个人电脑时设置 rememberLogin=true，复用本机专用配置。',
+      z.strictObject({
+        url: z.string().max(512).optional(),
+        rememberLogin: z.boolean().optional(),
+      }),
+      async ({ url, rememberLogin = false }) => {
         if (notes?.running) throw Error('请先暂停')
-        return { url: await browser.open(url) }
+        return { url: await browser.open(url, rememberLogin), rememberLogin }
       },
     ),
     tool(
@@ -98,7 +131,7 @@ export function educationTools(
       '授权后从当前播放位置每秒采样字幕。暂停时停止。已有记录须先导出并关闭。',
       consent,
       async () => {
-        if (notes) throw Error('已有记录，请续用或关闭')
+        if (notes) throw Error('SESSION_EXISTS')
         const job = new LessonNotes(await browser.current())
         const status = await job.read()
         notes = job
@@ -114,9 +147,22 @@ export function educationTools(
     ),
     tool(
       'lesson_resume',
-      '在本会话原播放器恢复播放后继续采样。不会自动跳转。',
-      consent,
-      async () => {
+      '原会话直接恢复。跨进程时由教师确认同一课时并手动定位进度，提供已导出 JSON 的 snapshotId 和 sameLessonConfirmed=true。',
+      consent.extend({
+        snapshotId: z.uuid().optional(),
+        sameLessonConfirmed: z.literal(true).optional(),
+      }),
+      async ({ snapshotId, sameLessonConfirmed }) => {
+        if (snapshotId) {
+          if (!sameLessonConfirmed) throw Error('INVALID_INPUT')
+          if (notes) throw Error('SESSION_EXISTS')
+          const data = await files.load(snapshotId)
+          const job = LessonNotes.restore(await browser.current(), data)
+          const status = await job.read()
+          notes = job
+          schedule(job)
+          return status
+        }
         const job = active()
         if (job.running) return job.status()
         const status = await job.read()
@@ -132,6 +178,8 @@ export function educationTools(
         const report = active().report()
         const entries = report.segments.flatMap((s) => s.entries)
         const page = entries.slice(offset, offset + 20)
+        const path =
+          offset === 0 ? await save(JSON.stringify(report, null, 2)) : undefined
         return {
           note: report.note,
           state: report.state,
@@ -140,11 +188,44 @@ export function educationTools(
           entries: page,
           nextOffset:
             offset + page.length < entries.length ? offset + page.length : null,
-          ...(offset === 0
-            ? { path: await save(JSON.stringify(report, null, 2)) }
+          ...(path
+            ? {
+                path,
+                snapshotId: path
+                  .split(/[\\/]/)
+                  .at(-1)
+                  ?.replace(/\.json$/, ''),
+              }
             : {}),
         }
       },
+    ),
+    tool(
+      'slides_export',
+      '本机生成可编辑 PPTX 与演讲备注，自动分页，返回 deckId。',
+      deckSchema,
+      async (input) => files.exportDeck(plan(input)),
+    ),
+    tool(
+      'kit_export',
+      '整套备课 ZIP，含课件、教案、讲稿、板书、练习、分层作业、答案。仅在提供实录证据时附分析。',
+      kitSchema,
+      async (input) => files.exportDeck(plan(input)),
+    ),
+    tool(
+      'slide_update',
+      '按 deckId 与从 1 开始的实际页码修改指定页，生成新版本。插图传 null 可移除。',
+      updateSchema,
+      async (args) => revise(files, args),
+    ),
+    tool(
+      'document_export',
+      '本机生成可编辑 Word 教案、课堂报告、逐字稿或作业。传入脱敏的标题和章节，学生卷与答案分别生成。无需打开浏览器。',
+      documentSchema,
+      async (data) => ({
+        path: await files.word(data),
+        sections: data.sections.length,
+      }),
     ),
     tool(
       'platform_close',

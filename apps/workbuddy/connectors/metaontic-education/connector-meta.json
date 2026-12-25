@@ -1,12 +1,13 @@
 {
   "source": "metaontic-education",
   "type": "mcp",
+  "auth_mode": "token",
   "name": "MetaOntic 教育助手",
   "name_zh": "MetaOntic 教育助手",
   "name_en": "MetaOntic Education",
-  "description": "在本机 Chrome 中辅助教师查找外研课例，按授权整理课堂字幕与时间记录。",
-  "description_zh": "在本机 Chrome 中辅助教师查找外研课例，按授权整理课堂字幕与时间记录。",
-  "description_en": "Find Unischool lessons in desktop Chrome and collect authorized visible captions with timestamps.",
+  "description": "在本机 Chrome 中辅助教师查找外研课例，按授权整理字幕，导出 Word、可编辑课件和备课资料包。",
+  "description_zh": "在本机 Chrome 中辅助教师查找外研课例，按授权整理字幕，导出 Word、可编辑课件和备课资料包。",
+  "description_en": "Find Unischool lessons in desktop Chrome and export authorized notes, editable slides and lesson kits.",
   "minWorkbuddyVersion": "5.0.0",
   "examples_zh": [
     "检查我的电脑能否打开外研教师平台。",
