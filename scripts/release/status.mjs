@@ -36,11 +36,15 @@ const rows = artifactKeys.map((key) => {
     verified: item?.verifyStatus ?? 'unknown',
     npm:
       item?.publishStatus ??
-      (key === 'mcp' || key === 'dsh' ? 'unknown' : 'n/a'),
+      (key === 'education' || key === 'mcp' || key === 'dsh'
+        ? 'unknown'
+        : 'n/a'),
     registry: item?.registryStatus ?? 'unknown',
     mirror:
       item?.mirrorStatus ??
-      (key === 'mcp' || key === 'dsh' ? 'unknown' : 'n/a'),
+      (key === 'education' || key === 'mcp' || key === 'dsh'
+        ? 'unknown'
+        : 'n/a'),
     review:
       item?.reviewStatus ??
       (['connector', 'expert'].includes(targetType(key)) ? 'unknown' : 'n/a'),
@@ -144,7 +148,7 @@ if (patches.length) {
 
 if (args.includes('--remote')) {
   const rows = await Promise.all(
-    ['mcp', 'dsh'].map((key) =>
+    ['mcp', 'dsh', 'education'].map((key) =>
       registryStatus(
         key,
         projectVersion,

@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { unischool } from './unischool.js'
+import { failure } from './errors.js'
 const browser = unischool()
 const tools = educationTools(browser, async (json) => {
   const dir = join(homedir(), 'MetaOntic', 'lessons')
@@ -36,7 +37,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     isError: true,
     content: [{ type: 'text' as const, text }],
   })
-  if (!tool || busy) return fail('未知工具或上次操作尚未结束。')
+  if (!tool || busy) return fail(failure(Error(busy ? 'BUSY' : 'UNKNOWN_TOOL')))
   busy = true
   try {
     const value = await tool.execute(params.arguments ?? {})
@@ -49,10 +50,8 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
           : []),
       ],
     }
-  } catch {
-    return fail(
-      '请核对参数、Chrome 安装、登录及当前课程。已有采样请查状态，切换前导出并关闭。无字幕可改用附件。',
-    )
+  } catch (error) {
+    return fail(failure(error))
   } finally {
     busy = false
   }

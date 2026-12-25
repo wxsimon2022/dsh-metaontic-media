@@ -78,6 +78,8 @@ export async function buildTargets(targets, run = runCommand) {
     await run(pnpm('version:check'))
   }
   const commands = []
+  if (targets.includes('education'))
+    commands.push(node('scripts/build/education.mjs'))
   if (targets.includes('mcp')) commands.push(node('scripts/build/mcp.mjs'))
   if (targets.includes('dsh'))
     commands.push(pnpm('--filter', 'dsh-metaontic-media', 'run', 'build'))
@@ -107,7 +109,7 @@ export async function buildTargets(targets, run = runCommand) {
 function artifactCommand(key, action) {
   const type = targetType(key)
   const idArg = key.includes(':') ? ['--id=' + targetId(key)] : []
-  if (key === 'mcp' || type === 'expert')
+  if (key === 'education' || key === 'mcp' || type === 'expert')
     return node('scripts/release/' + type + '.mjs', action, ...idArg)
   return node(
     'scripts/release/artifact.mjs',

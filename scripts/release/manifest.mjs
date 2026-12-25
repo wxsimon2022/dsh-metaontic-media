@@ -10,7 +10,12 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { artifactPaths, projectVersion, releaseDir } from './paths.mjs'
+import {
+  educationPath,
+  artifactPaths,
+  projectVersion,
+  releaseDir,
+} from './paths.mjs'
 import { parseTargets, targetType } from './targets.mjs'
 
 export const manifestPath = join(releaseDir, 'release-manifest.json')
@@ -52,9 +57,15 @@ export function writeReleaseManifest(manifest) {
   }
 }
 
-export function createManifest({ status = 'PACKED', prior = null } = {}) {
+export function createManifest({
+  status = 'PACKED',
+  prior = null,
+  education = false,
+} = {}) {
   const artifacts = Object.fromEntries(
-    Object.entries(artifactPaths).map(([key, path]) => {
+    Object.entries(
+      education ? { education: educationPath } : artifactPaths,
+    ).map(([key, path]) => {
       const exists = existsSync(path)
       const relativePath = path.slice(releaseDir.length + 1)
       const record = prior?.artifacts?.[key]
@@ -177,9 +188,13 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       ? 'PREPARED'
       : 'VERIFIED'
     : 'PACKED'
-  const manifest = createManifest({ status, prior })
   const targetArg = process.argv.find((a) => a.startsWith('--targets='))
   const targets = targetArg ? parseTargets(targetArg.slice(10)) : undefined
+  const manifest = createManifest({
+    status,
+    prior,
+    education: targets?.includes('education'),
+  })
   if (targets) {
     manifest.artifacts = Object.fromEntries(
       targets.map((k) => [k, manifest.artifacts[k]]),

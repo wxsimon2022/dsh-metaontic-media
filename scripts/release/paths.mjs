@@ -41,6 +41,11 @@ export const connectorCandidatePath = (id = defaultConnectorId) =>
     ...(id === defaultConnectorId ? [] : [id]),
     connectorDefinition(id).id + '-connector-' + projectVersion + '.zip',
   )
+export const educationPath = join(
+  releaseDir,
+  'education',
+  'metaontic-education-mcp-' + projectVersion + '.tgz',
+)
 export const artifactPaths = {
   mcp: join(releaseDir, 'mcp', `metaontic-media-mcp-${projectVersion}.tgz`),
   dsh: join(releaseDir, 'dsh', `dsh-metaontic-media-${projectVersion}.tgz`),

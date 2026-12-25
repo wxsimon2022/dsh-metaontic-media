@@ -34,6 +34,7 @@ const remoteChecks =
   !process.argv.includes('--dry-run') && process.argv.includes('--remote')
 if (remoteChecks) {
   for (const [key, name] of [
+    ['education', 'metaontic-education-mcp'],
     ['mcp', 'metaontic-media-mcp'],
     ['dsh', 'dsh-metaontic-media'],
   ]) {

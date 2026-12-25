@@ -193,4 +193,4 @@ media_deliver 是公共工具：只接收作品类型、assetId 与明确 versio
 
 ## 可选教育 MCP
 
-教育工具及分段记录在 packages/tools/src/education，独立 stdio 入口与外研浏览器适配器在 apps/mcp/src/education。与媒体服务分进程，不共享凭证或注册表。浏览器只在显式打开时启动，内存记录随会话销毁。playwright-core 仅用于教育入口，复用教师电脑的 Chrome，避免在普通媒体包中分发浏览器。[本地打包和配置](../apps/mcp/education.md)独立于现有四类正式发布产物。
+教育工具及分段记录在 packages/tools/src/education，独立 stdio 入口与外研浏览器适配器在 apps/mcp/src/education。与媒体服务分进程，不共享凭证或注册表。浏览器只在显式打开时启动，内存记录随会话销毁。playwright-core 仅用于教育入口，复用教师电脑的 Chrome，避免在普通媒体包中分发浏览器。[本地打包和配置](../apps/mcp/education.md)使用独立的 education 发布目标。

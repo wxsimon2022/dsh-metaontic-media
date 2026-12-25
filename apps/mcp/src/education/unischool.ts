@@ -27,17 +27,28 @@ export function unischool(
 ) {
   let browser: Browser | undefined
   let main: Page | undefined
+  async function start() {
+    try {
+      return await launch()
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        /not found|doesn.t exist|executable.*missing/i.test(error.message)
+      )
+        throw Error('CHROME_MISSING')
+      throw Error('CHROME_START_FAILED')
+    }
+  }
   function page(course = false) {
     const p = main?.context().pages().at(-1)
+    if (!p || p.isClosed()) throw Error('BROWSER_CLOSED')
+    if (!allowed(p.url(), true)) throw Error('LOGIN_OR_REDIRECT')
     if (
-      !p ||
-      p.isClosed() ||
-      !allowed(p.url(), true) ||
       (course &&
         !/^\/(course|course_set|task)\//.test(new URL(p.url()).pathname)) ||
       (course && p.url() === category)
     )
-      throw Error('请在外研平台登录并选择课时')
+      throw Error('SELECT_LESSON')
     return p
   }
   async function links(p: Page, task: boolean, keyword = '') {
@@ -69,15 +80,22 @@ export function unischool(
     return Array.from(found, ([url, title]) => ({ title, url }))
   }
   return {
+    async check() {
+      if (browser?.isConnected()) return { ready: true }
+      const test = await start()
+      await test.close()
+      return { ready: true }
+    },
     async open(url = category) {
       if (!allowed(url)) throw Error('只支持外研首页、小学英语分类及课程详情')
       if (!browser?.isConnected()) {
-        browser = await launch()
+        browser = await start()
         main = await browser.newPage()
       }
       const p = main!.context().pages().at(-1)
       if (!p) throw Error('请关闭并重新打开')
       await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 })
+      page()
       return url
     },
     search: (keyword: string) => links(page(), false, keyword),
@@ -92,6 +110,8 @@ export function unischool(
     async current() {
       const p = page(true)
       const url = p.url()
+      if (await p.locator('input[type=password]:visible').count())
+        throw Error('LOGIN_OR_REDIRECT')
       for (const frame of p.frames()) {
         const locator = frame.locator('video:visible').first()
         if (!(await locator.count())) continue
@@ -102,7 +122,7 @@ export function unischool(
           (el) => (el as HTMLVideoElement).currentSrc,
         )
         function check() {
-          if (page(true) !== p || p.url() !== url) throw Error('课时已切换')
+          if (page(true) !== p || p.url() !== url) throw Error('LESSON_CHANGED')
         }
         async function sample() {
           check()
@@ -114,14 +134,23 @@ export function unischool(
               !v.getClientRects().length ||
               getComputedStyle(v).visibility !== 'visible'
             )
-              throw Error('播放器已切换')
+              throw Error('LESSON_CHANGED')
             return {
               seconds: v.currentTime,
               duration: v.duration,
               paused: v.paused,
               ended: v.ended,
+              visibleTrack: Array.from(v.textTracks).some(
+                (t) =>
+                  t.mode === 'showing' &&
+                  ['captions', 'subtitles'].includes(t.kind),
+              ),
               captions: Array.from(v.textTracks)
-                .filter((t) => t.mode === 'showing')
+                .filter(
+                  (t) =>
+                    t.mode === 'showing' &&
+                    ['captions', 'subtitles'].includes(t.kind),
+                )
                 .flatMap((t) =>
                   Array.from(t.activeCues ?? [], (c) => (c as VTTCue).text),
                 )
@@ -148,7 +177,7 @@ export function unischool(
           },
         }
       }
-      throw Error('未发现可见播放器')
+      throw Error('NO_VIDEO')
     },
     async close() {
       const old = browser

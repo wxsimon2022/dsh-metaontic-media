@@ -27,6 +27,7 @@ export const ARTIFACT_TARGETS = [
 ]
 
 export const PACK_SCRIPTS = {
+  education: 'pack:education',
   mcp: 'pack:mcp',
   dsh: 'pack:dsh',
   connector: 'pack:workbuddy:connector:local',
@@ -34,6 +35,7 @@ export const PACK_SCRIPTS = {
 }
 
 export const VERIFY_SCRIPTS = {
+  education: 'verify:education',
   mcp: 'verify:mcp',
   dsh: 'verify:dsh',
   connector: 'verify:workbuddy:connector',
@@ -44,6 +46,8 @@ export function parseTargets(value) {
   assert.equal(typeof value, 'string', '--targets 必须是逗号分隔的模块列表')
   const raw = value.trim()
   assert(raw, '--targets 不能为空')
+  // 教育包独立发版，不改变已有 all 任务的产物和发布顺序。
+  if (raw === 'education') return ['education']
   if (raw === 'all') return [...ARTIFACT_TARGETS]
   const requested = raw.split(',').map((item) => {
     const key = item.trim()
@@ -73,6 +77,7 @@ export function isFullTargets(targets) {
 }
 
 export function commandTargets(command) {
+  if (command === 'education') return [command]
   if (command === 'mcp' || command === 'dsh') return [command]
   if (command === 'npm') return ['mcp', 'dsh']
   return undefined
