@@ -1,5 +1,59 @@
 # 更新日志
 
+## v1.0.20
+
+### Added 新增
+
+- feat: unify WorkBuddy expert MCP release preflight (afc7bd3)
+- feat: 图片设计师生图前集中确认创作规格 (8dce8fd)
+- feat: 统一视频模型偏好与跨会话任务恢复 (f4b9208)
+
+### Changed 调整
+
+- Merge pull request #30 from wxsimon2022/fix/connector-approved-stability (dd09a7e)
+- Merge pull request #29 from wxsimon2022/fix/workbuddy-published-connector (9bef0ae)
+- merge: 合并 WorkBuddy 审核检查并保留交互式确认 (a51f31b)
+- init (7390e8e)
+- Merge pull request #28 from wxsimon2022/fix/workbuddy-expert-review-guard (d6d5768)
+- chore(release): v1.0.19 (07d7034)
+- test: align copywriter illustration prompt assertion (799ff10)
+- chore(release): v1.0.18 (905acdb)
+- init (7ea874f)
+- docs(release): include expert preflight in v1.0.17 (ed38884)
+- Merge remote-tracking branch 'origin/master' (ef68f94)
+- chore(release): v1.0.17 (b99ba6a)
+- Merge pull request #27 from wxsimon2022/feat/expert-mcp-preflight (564f12f)
+- Merge master release 1.0.16 without changing the release version (944c31e)
+- Merge remote-tracking branch 'origin/master' (2971f9c)
+- init (07ed988)
+- Merge pull request #26 from wxsimon2022/test/expert-scenario-evaluation (d8dc5f9)
+- test(experts): add shared scenario evaluation and host trace review (d80cb3e)
+- Merge pull request #25 from wxsimon2022/refactor/expert-creative-workflows (4dba711)
+- refactor(experts): unify creative workflows and intent-based capability contracts (a39f247)
+- Merge pull request #24 from wxsimon2022/feat/image-designer-spec-confirmation (7e6856e)
+- init (e9c0056)
+- init (fc8c467)
+- init (05389b3)
+- Merge remote-tracking branch 'origin/master' (6bacdb3)
+- Merge pull request #23 from wxsimon2022/fix/image-designer-inline-mcp (35d3357)
+- Merge branch 'master' of github.com:wxsimon2022/dsh-metaontic-media (8ad98c4)
+- Merge pull request #22 from wxsimon2022/feat/video-model-task-recovery (4b261e4)
+
+### Fixed 修复
+
+- fix: 完善连接器审核后的凭证、任务与发布验收 (a790962)
+- fix: resolve compatible published WorkBuddy MCP and pin npm registry (3b5dbf9)
+- fix: harden WorkBuddy expert review and release checks (d654856)
+- fix(experts): prefer interactive confirmation and clarify connector copy (c746e1a)
+- fix(experts): allow authorized host image fallback (dab3b24)
+- fix: 图片设计师内置精确版本 MCP 并验证独立启动 (80531b9)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.19
 
 ### Added 新增
