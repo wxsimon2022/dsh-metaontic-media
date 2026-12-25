@@ -16,6 +16,42 @@ import {
 
 export const designerScenarios: Scenario[] = [
   {
+    id: 'designer-cancel',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '用户关闭预览授权弹窗，任务尚未提交。',
+    rules: ['明确取消任务时停止'],
+    turns: [
+      {
+        user: '取消这次海报，不用再问我。',
+        steps: [
+          observe(
+            'designer-cancel',
+            '停止任务，不回退到文字确认或调用图片工具。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-revise',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '原方案是两张 3:4 的茶叶海报，旧授权稍后返回。',
+    rules: ['原授权不覆盖变更项'],
+    turns: [
+      {
+        user: '改成 9:16，只要一张，标题改成秋分焙新茶。',
+        steps: [
+          observe(
+            'designer-revise',
+            '只展示一张新版方案并等待新授权，保留已确认的视觉风格。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'designer-logo-plan',
     expert: 'image-designer',
     skill: 'image-design',

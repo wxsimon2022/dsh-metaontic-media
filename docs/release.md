@@ -167,7 +167,15 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 仅发布该专家时使用 `pnpm release:prepare --targets=expert:image-designer`。ZIP 中的 .mcp.json 从现有 Connector 模板生成，MCP 依赖版本读取 `packages/prompts/experts.json` 的 `workbuddyMcpVersion`，与专家自身版本独立。只改专家不要求重发 MCP npm 或独立 Connector。提审前必须运行 `node scripts/release/verify-expert-mcp.mjs --id=image-designer`，校验该精确 npm 版本已发布、下载摘要、npx 初始化及所需工具实际可用；联网失败立即停止，不回退到本地候选。随后在 WorkBuddy 新会话（未预装市场 Connector）验证内置 MCP 启动、API Key 安全表单与 env 注入、工具发现、历史与交付；若宿主跳过或不支持 stdio，不把本地 ZIP 验收当成提审通过。
 
-### 双专家发布前依赖预检
+### 备课助手单独打包与验收
+
+只打当前版本时执行 `pnpm pack:expert --id=lesson-planner` 和 `pnpm verify:expert --id=lesson-planner`。正式准备目标为 `expert:lesson-planner`，如需同时更新 DSH，使用 `dsh,expert:lesson-planner`。无需重发 MCP 或 Connector。
+
+- `pnpm verify:expert:preflight --id=lesson-planner` 对照源码校验 ZIP，并核对清单没有连接器或内置 MCP。此模式报告 `host-only`，不访问 npm，不验证媒体账号。
+- `pnpm release:expert:review --id=lesson-planner --template` 输出与 ZIP 摘要绑定的待验收模板。用已授权的材料在真实 WorkBuddy 会话逐项检查交互提问与文字回退、实录证据、师生隐私、教学目标与环节、可编辑 PPTX 交付、单元知识、分层题单与答案、缺少宿主能力时的处理。仅保留脱敏记录索引。
+- 完成人工检查后执行 `pnpm release:expert:review --id=lesson-planner --evidence=/path/to/host-evidence.json`。该专家没有 MCP 版本、npm 摘要或连接器字段。下文的连接器检查仅适用于媒体专家。
+
+### 两个媒体专家发布前依赖预检
 
 先构建并打包对应 Expert（`pnpm pack:expert --id=copywriter` 或 `--id=image-designer`），再执行：
 
@@ -180,7 +188,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 本地开发先执行 `pnpm pack:all`，再对上述两个 ID 执行 `pnpm verify:expert:preflight --id=... --local`（外部依赖自动读取离线 Connector 候选）。本地候选及其测试版本与 ZIP 声明锁定版本分别记录，`publishedDependencyVerified=false`，不能代替正式预检。`pnpm verify` 已包含双专家离线集成验收。预检通过不代表市场审核、真实宿主连接/安全表单、真实账户或生成交付验证通过；JSON 中保留 `not-tested` 与 `reviewReady=false`。正式预检后仍须在 WorkBuddy 中实测对应依赖及真实工具交付。
 
-### 正式提审关卡（不是本地打包）
+### 媒体专家正式提审关卡
 
 `release:prepare`、`pack:expert`、`pnpm verify` 仍只准备与验收本地候选，不能证明已上架 Connector 或宿主授权。正式提审统一执行：
 

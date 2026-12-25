@@ -44,6 +44,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       'packages/prompts/copywriter',
       'packages/prompts/image',
       'packages/prompts/video',
+      'packages/prompts/teaching',
       'apps/dsh/src/agents',
     ])
       cpSync(dir, path(dir), { recursive: true })
@@ -65,6 +66,43 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
     const expertsFile = 'packages/prompts/experts.json'
     const connectors = read(connectorsFile)
     const experts = read(expertsFile)
+    const teaching = experts.find(({ id }) => id === 'lesson-planner')
+    for (const [changes, reason] of [
+      [{ connectors: ['metaontic-ai'] }, '不绑定媒体连接器'],
+      [{ workbuddyMcpVersion: '1.0.19' }, '不得内置 MCP'],
+      [{ requiredTools: ['image_generate'] }, '不依赖媒体工具'],
+      [{ capabilities: ['teaching', 'image'] }, '未知 capabilities'],
+    ]) {
+      json(
+        expertsFile,
+        experts.map((e) => (e === teaching ? { ...e, ...changes } : e)),
+      )
+      expect(() => readProducts(cwd)).toThrow(reason)
+    }
+    for (const media of experts.filter((e) => e !== teaching)) {
+      json(
+        expertsFile,
+        experts.map((e) => (e === media ? { ...e, connectors: [] } : e)),
+      )
+      expect(() => readProducts(cwd)).toThrow('无效声明 connectors')
+      json(
+        expertsFile,
+        experts.map((e) =>
+          e === media
+            ? {
+                ...e,
+                capabilities: ['teaching'],
+                connectors: [],
+                requiredTools: [],
+                workbuddyMcpVersion: undefined,
+                toolGroups: { 'text-only': [] },
+              }
+            : e,
+        ),
+      )
+      expect(() => readProducts(cwd)).toThrow('保留')
+    }
+    json(expertsFile, experts)
     cpSync(
       path('apps/workbuddy/connectors/metaontic-ai'),
       path('apps/workbuddy/connectors/' + connectorId),
@@ -184,7 +222,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
         "import { parseTargets } from './scripts/release/targets.mjs'; console.log(parseTargets('all').join(','))",
       ),
     ).toContain(
-      'connector:fixture-connector,expert,expert:image-designer,expert:fixture-expert',
+      'connector:fixture-connector,expert,expert:image-designer,expert:lesson-planner,expert:fixture-expert',
     )
     // 在隔离副本构建新注册表的公共提示词及 DSH 通用预设，不读旧 dist。
     run(

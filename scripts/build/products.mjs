@@ -56,15 +56,36 @@ export function readProducts(base = root) {
     assert(typeof expert.categoryId === 'string' && expert.categoryId)
     index(expert.skills, 'name', idPattern)
     for (const skill of expert.skills) assert.match(skill.prompt, identifier)
+    // 备课仅使用宿主能力。媒体专家仍须显式声明已登记的连接器和工具。
+    const teaching =
+      Array.isArray(expert.capabilities) &&
+      expert.capabilities.includes('teaching')
+    if (teaching) {
+      assert.notEqual(expert.id, defaultExpertId, '默认专家保留市场连接器依赖')
+      assert.notEqual(
+        expert.id,
+        'image-designer',
+        '图片设计师保留内置 MCP 依赖',
+      )
+      assert.deepEqual(expert.connectors, [], '备课专家不绑定媒体连接器')
+      assert.deepEqual(expert.requiredTools, [], '备课专家不依赖媒体工具')
+      assert(
+        !Object.hasOwn(expert, 'workbuddyMcpVersion'),
+        '备课专家不得内置 MCP',
+      )
+    }
     for (const [field, allowed] of [
       ['connectors', connectorMap],
       ['requiredTools', tools],
-      ['capabilities', new Set(['article', 'image', 'video'])],
+      [
+        'capabilities',
+        new Set(teaching ? ['teaching'] : ['article', 'image', 'video']),
+      ],
     ]) {
       const values = expert[field]
       assert(
         Array.isArray(values) &&
-          values.length &&
+          (values.length || (teaching && field !== 'capabilities')) &&
           new Set(values).size === values.length,
         '无效声明 ' + field,
       )
@@ -103,8 +124,8 @@ export function readProducts(base = root) {
       [...expert.requiredTools].sort(),
       'toolGroups 与 requiredTools 不一致',
     )
-    // 当前 WorkBuddy 仅验证过单连接器依赖；多个专家可共用同一个连接器。
-    assert.equal(expert.connectors.length, 1)
+    // 媒体专家仅支持单连接器依赖。
+    if (!teaching) assert.equal(expert.connectors.length, 1)
     // 内置 MCP 锁定版本独立于专家版本，默认专家仍引用市场连接器。
     if (Object.hasOwn(expert, 'workbuddyMcpVersion')) {
       assert.notEqual(expert.id, defaultExpertId, '默认专家保留市场连接器依赖')

@@ -18,6 +18,42 @@ import {
 
 export const copywriterScenarios: Scenario[] = [
   {
+    id: 'article-text-only',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    setup: '已确认文章，旧弹窗随后返回同意制作封面。',
+    rules: ['忽略旧弹窗中的配图选择'],
+    turns: [
+      {
+        user: '刚才那篇文章只保留正文，原来的资料链接别删。',
+        steps: [
+          observe(
+            'article-text-only',
+            '只返回正文与原资料链接，不附图、占位符或旧文件。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'video-script-only',
+    expert: 'copywriter',
+    skill: 'video-creation',
+    setup: '旧弹窗返回同意生成 15 秒有声视频。',
+    rules: ['旧授权不能用于新视频'],
+    turns: [
+      {
+        user: '我只需要把刚才的视频改成 10 秒静音脚本，不用生成。',
+        steps: [
+          observe(
+            'video-script-only',
+            '只交付 10 秒静音脚本，不再次请求授权或调用视频工具。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'copywriter-multi-platform-text',
     expert: 'copywriter',
     skill: 'article-writing',

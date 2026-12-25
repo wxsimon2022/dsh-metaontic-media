@@ -1,13 +1,30 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { expertDefinition } from '../build/products.mjs'
-import { parsePreflightArgs, runExpertPreflight } from './expert-preflight.mjs'
+import { expertDefinition, products } from '../build/products.mjs'
+import {
+  expertDependencyKind,
+  parsePreflightArgs,
+  runExpertPreflight,
+} from './expert-preflight.mjs'
 
 // 宿主是凭证与权限的权威来源。本命令不安装连接器、不提交真实媒体任务，
 // 不能自动证明宿主操作或市场审核；只接受人工针对相同归档的验收记录。
 export function requiredHostChecks(id) {
-  const { workbuddyMcpVersion, capabilities } = expertDefinition(id)
+  const { connectors, workbuddyMcpVersion, capabilities } = expertDefinition(id)
+  if (!connectors.length) {
+    assert(capabilities.includes('teaching'), '缺少对应宿主验收清单')
+    return [
+      'lesson-question-routing',
+      'lesson-video-source-verified',
+      'student-privacy-protected',
+      'lesson-design-aligned',
+      'editable-pptx-delivered',
+      'unit-knowledge-organized',
+      'tiered-homework-and-answers',
+      'missing-host-capability-handled',
+    ]
+  }
   return [
     ...(workbuddyMcpVersion
       ? ['inline-mcp-connected']
@@ -38,19 +55,39 @@ export function parseReviewArgs(argv) {
 }
 
 function verifiedDependency(preflight) {
+  if (preflight.mode !== 'published' || preflight.status !== 'passed')
+    return false
+  // 依赖种类由已注册产品决定，不能通过修改报告让媒体专家跳过 MCP。
+  const definition = products.experts.get(preflight.expertId)
+  if (!definition) return false
+  const expected = expertDependencyKind(definition)
+  if (preflight.dependencyKind !== expected) return false
+  if (expected === 'host-only')
+    return (
+      preflight.publishedDependencyVerified === false &&
+      Array.isArray(preflight.checks) &&
+      ['expert-archive', 'dependency'].every((id) =>
+        preflight.checks.some(
+          (check) => check?.id === id && check.status === 'passed',
+        ),
+      )
+    )
   return (
-    preflight.mode === 'published' &&
-    preflight.status === 'passed' &&
     preflight.publishedDependencyVerified === true &&
+    !!preflight.declaredMcpVersion &&
     preflight.testedMcpVersion === preflight.declaredMcpVersion
   )
 }
 
 function evidenceIdentity(preflight) {
-  return {
+  const archive = {
     expertId: preflight.expertId,
     expertVersion: preflight.expertVersion,
     expertSha512: preflight.expertSha512,
+  }
+  if (preflight.dependencyKind === 'host-only') return archive
+  return {
+    ...archive,
     mcpVersion: preflight.declaredMcpVersion,
     npmIntegrity: preflight.npmIntegrity,
     ...(preflight.dependencyKind === 'market'
@@ -62,7 +99,7 @@ function evidenceIdentity(preflight) {
   }
 }
 
-// 仅从通过线上预检的实际归档生成模板，所有真实宿主项目仍待人工验收。
+// 仅从通过正式预检的实际归档生成模板，所有真实宿主项目仍待人工验收。
 export function createEvidenceTemplate(preflight) {
   assert(verifiedDependency(preflight), 'PUBLISHED_DEPENDENCY_NOT_VERIFIED')
   const identity = evidenceIdentity(preflight)
@@ -141,11 +178,16 @@ export function evaluateReview(preflight, evidence) {
   result.status = 'passed'
   result.reviewReady = true
   result.hostStatus = 'manual-attested'
-  result.marketStatus =
-    preflight.dependencyKind === 'market'
-      ? 'manual-attested-connector-only'
-      : 'not-required-for-inline'
-  result.realAccountStatus = 'manual-attested'
+  if (preflight.dependencyKind === 'host-only') {
+    result.marketStatus = 'not-required-for-host-only'
+    result.realAccountStatus = 'not-applicable'
+  } else {
+    result.marketStatus =
+      preflight.dependencyKind === 'market'
+        ? 'manual-attested-connector-only'
+        : 'not-required-for-inline'
+    result.realAccountStatus = 'manual-attested'
+  }
   result.checks.push({
     id: 'host-review',
     status: 'passed',
