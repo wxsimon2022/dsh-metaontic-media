@@ -30,6 +30,7 @@ test('发版目标只接受明确模块，并保持规范顺序', () => {
     'connector',
     'expert',
     'expert:image-designer',
+    'expert:lesson-planner',
   ])
   expect(isFullTargets(parseTargets('all'))).toBe(true)
   expect(isFullTargets(parseTargets('expert'))).toBe(false)
@@ -55,13 +56,21 @@ test('release prepare dry-run 只预览，不改版本或创建归档', () => {
       action: 'prepare-only',
       currentVersion: '1.0.6',
       targetVersion: '1.0.7',
-      targets: ['mcp', 'dsh', 'connector', 'expert', 'expert:image-designer'],
+      targets: [
+        'mcp',
+        'dsh',
+        'connector',
+        'expert',
+        'expert:image-designer',
+        'expert:lesson-planner',
+      ],
       artifactTargets: [
         'mcp',
         'dsh',
         'connector',
         'expert',
         'expert:image-designer',
+        'expert:lesson-planner',
       ],
       packCommands: ['pack:all'],
       verifyCommands: ['verify:artifacts'],

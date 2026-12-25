@@ -1,15 +1,16 @@
-# MetaOntic自媒体助手
+# MetaOntic 创作与备课助手
 
-让文章、图片和图文作品的创作更简单。面向个人博主、自媒体创作者、品牌及内容运营人员，通过自然语言完成从创意到交付的工作。
+为创作者和教师提供三个独立角色，支持文章、图片、短视频创作和课堂备课。
 
 [MetaOntic AI 官网](https://ai.bileego.com/) · [申请 API Key](https://ai.bileego.com/sign-up?aff=SuxW)
 
-## 创作专家
+## 专家
 
 - **MetaOntic自媒体助手**：内容策划、文章写作、图片创作、图文排版及短视频创作。
 - **MetaOntic图片设计师**：专注海报、商品图、插画、品牌视觉和参考改图，提供专业设计方案及分阶段预览确认。
+- **[MetaOntic备课助手](apps/workbuddy/experts/lesson-planner/README.md)** 结合公开课、字幕或教材准备教案和 PPT，逐单元梳理知识，编写分层作业和教师解析。
 
-两个专家共用 MetaOntic AI 媒体能力。
+自媒体助手和图片设计师共用 MetaOntic AI 媒体能力。备课助手无需媒体 API Key。视频读取与可编辑课件导出由宿主提供，受限时可用逐字稿备课并交付逐页讲稿。
 
 ## 创作能力
 
@@ -25,6 +26,7 @@
 
 ## 创作示例
 
+- 根据这节公开课的字幕，设计 40 分钟的教案和配套课件，标出学生容易卡住的地方。
 - 写一篇介绍民勤蜜瓜的公众号文章，语气真实自然。
 - 为文章设计封面和两张风格统一的正文配图。
 - 将上一张图片的背景改为秋天的戈壁，保留人物特征。
@@ -33,8 +35,8 @@
 
 ## 使用平台
 
-- [DeepSeek Harness](apps/dsh/README.md)：原生创作助手。
-- [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家、图片设计师与 MetaOntic AI Connector。
+- [DeepSeek Harness](apps/dsh/README.md)：原生创作与备课预设。
+- [腾讯 WorkBuddy](apps/workbuddy/README.md)：自媒体专家、图片设计师、备课助手与 MetaOntic AI Connector。
 - [通用 MCP](apps/mcp/README.md)：为兼容 MCP 的智能助手提供媒体能力。
 - [独立 HTTP MCP（Python）](apps/mcp-http/README.md)：基于 Streamable HTTP 的独立服务，提供 `system_ping`、`media_connection_test` 和 `media_model_list`。
 

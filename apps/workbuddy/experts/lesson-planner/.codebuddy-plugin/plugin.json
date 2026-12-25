@@ -1,0 +1,65 @@
+{
+  "name": "metaontic-lesson-planner",
+  "version": "{{VERSION}}",
+  "description": "Turn classroom recordings or transcripts into lesson plans and slide decks, map each unit and prepare tiered practice with separate answer keys.",
+  "author": {
+    "name": "MetaOntic",
+    "email": "metaonticai@bileego.com"
+  },
+  "agents": ["./agents/lesson-planner.md"],
+  "skills": [
+    "./skills/lesson-video",
+    "./skills/lesson-design",
+    "./skills/lesson-slides",
+    "./skills/unit-practice"
+  ],
+  "expertType": "agent",
+  "agentName": "lesson-planner",
+  "displayName": {
+    "zh": "MetaOntic备课助手",
+    "en": "MetaOntic Teach"
+  },
+  "profession": {
+    "zh": "AI教学设计与备课助手",
+    "en": "AI Lesson Planner"
+  },
+  "displayDescription": {
+    "zh": "从公开课视频或字幕提炼教学环节，设计教案与课件，逐单元梳理知识和易错点，编排分层作业与解析。",
+    "en": "Turn classroom recordings or transcripts into lesson plans and slide decks, map each unit and prepare tiered practice with separate answer keys."
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "15-Education",
+  "defaultInitPrompt": {
+    "zh": "根据这段五年级数学公开课视频，把《三角形的面积》改编成一节 40 分钟的课，配一份有讲稿的 PPT。",
+    "en": "Adapt this Grade 5 recording on the area of a triangle into a 40-minute lesson and a slide deck with speaker notes."
+  },
+  "plugin": "metaontic-lesson-planner",
+  "tags": [
+    {
+      "zh": "教学设计",
+      "en": "Lesson Planning"
+    },
+    {
+      "zh": "课件制作",
+      "en": "Teaching Slides"
+    },
+    {
+      "zh": "分层作业",
+      "en": "Tiered Practice"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "根据这段五年级数学公开课视频，把《三角形的面积》改编成一节 40 分钟的课，配一份有讲稿的 PPT。",
+      "en": "Adapt this Grade 5 recording on the area of a triangle into a 40-minute lesson and a slide deck with speaker notes."
+    },
+    {
+      "zh": "按我上传的语文教材目录，逐单元列出核心知识、阅读方法、易错点和复习自测题。",
+      "en": "Use my Chinese textbook contents to map key ideas, reading strategies, misconceptions and self-checks for each unit."
+    },
+    {
+      "zh": "围绕分数大小比较，出一份 15 分钟的分层作业，学生题单和教师答案解析分开。",
+      "en": "Prepare 15 minutes of tiered practice on comparing fractions. Separate the student worksheet from the annotated answer key."
+    }
+  ]
+}

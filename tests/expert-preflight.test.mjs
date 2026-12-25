@@ -1,7 +1,9 @@
 import { test, expect } from 'vitest'
 import { assertTokenPresentation } from '../scripts/build/connector-config.mjs'
+import { expertDefinition } from '../scripts/build/products.mjs'
 import { mcpProbeEnvironment } from '../scripts/release/mcp-env.mjs'
 import {
+  expertDependencyKind,
   parsePreflightArgs,
   readPinnedVersion,
   assertTokenSchema,
@@ -13,6 +15,27 @@ import {
   resolvePublishedMcp,
   downloadPublishedMcp,
 } from '../scripts/release/connector-registry.mjs'
+
+test('备课助手正式、离线均无媒体连接器，拒绝额外 Connector ZIP', () => {
+  for (const local of [true, false]) {
+    const args = ['--id=lesson-planner', ...(local ? ['--local'] : [])]
+    expect(parsePreflightArgs(args)).toEqual({
+      id: 'lesson-planner',
+      local,
+      connectorZip: undefined,
+    })
+    expect(() =>
+      parsePreflightArgs([...args, '--connector-zip=other.zip']),
+    ).toThrow()
+  }
+  expect(expertDependencyKind(expertDefinition('lesson-planner'))).toBe(
+    'host-only',
+  )
+  expect(expertDependencyKind(expertDefinition('copywriter'))).toBe('market')
+  expect(expertDependencyKind(expertDefinition('image-designer'))).toBe(
+    'inline',
+  )
+})
 
 test('默认正式模式，内置专家禁止传入独立 ZIP，离线模式禁止混入正式 ZIP', () => {
   expect(parsePreflightArgs(['--id=copywriter'])).toMatchObject({

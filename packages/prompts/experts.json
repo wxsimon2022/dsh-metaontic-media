@@ -133,5 +133,36 @@
       ],
       "image-delivery": ["media_deliver", "asset_get"]
     }
+  },
+  {
+    "id": "lesson-planner",
+    "packageId": "metaontic-lesson-planner",
+    "brand": "lessonPlannerBrand",
+    "prompt": "lessonPlannerPrompt",
+    "categoryId": "15-Education",
+    "connectors": [],
+    "capabilities": ["teaching"],
+    "requiredTools": [],
+    "skills": [
+      {
+        "name": "lesson-video",
+        "prompt": "lessonVideoPrompt"
+      },
+      {
+        "name": "lesson-design",
+        "prompt": "lessonDesignPrompt"
+      },
+      {
+        "name": "lesson-slides",
+        "prompt": "lessonSlidesPrompt"
+      },
+      {
+        "name": "unit-practice",
+        "prompt": "unitPracticePrompt"
+      }
+    ],
+    "toolGroups": {
+      "text-only": []
+    }
   }
 ]

@@ -2,6 +2,7 @@ import text from './common.md'
 export const commonPrompt: string = text.trim()
 export { copywriterBrand } from './copywriter-brand.js'
 export { imageDesignerBrand } from './image-designer-brand.js'
+export { lessonPlannerBrand } from './lesson-planner-brand.js'
 
 import system from '../copywriter/system.md'
 import rules from '../copywriter/writing-rules.md'
@@ -17,7 +18,27 @@ import designer from '../image/designer.md'
 import layout from '../copywriter/layout.md'
 import quality from '../copywriter/quality-check.md'
 import video from '../video/creation.md'
+import teaching from '../teaching/system.md'
+import lessonVideo from '../teaching/lesson-video.md'
+import lessonDesign from '../teaching/lesson-design.md'
+import lessonSlides from '../teaching/lesson-slides.md'
+import unitPractice from '../teaching/unit-practice.md'
+
 export const videoCreationPrompt = video.trim()
+
+// 独立加载的技能自带备课原则，完整预设只注入一次。
+const teachingPrompt = (...parts: string[]) =>
+  [teaching, ...parts].map((part) => part.trim()).join('\n\n')
+export const lessonVideoPrompt = teachingPrompt(lessonVideo)
+export const lessonDesignPrompt = teachingPrompt(lessonDesign)
+export const lessonSlidesPrompt = teachingPrompt(lessonSlides)
+export const unitPracticePrompt = teachingPrompt(unitPractice)
+export const lessonPlannerPrompt = teachingPrompt(
+  lessonVideo,
+  lessonDesign,
+  lessonSlides,
+  unitPractice,
+)
 
 export const articleWritingPrompt = [
   system,
@@ -67,12 +88,19 @@ export const copywriterPrompt = [
 import definitions from '../experts.json'
 import { copywriterBrand } from './copywriter-brand.js'
 import { imageDesignerBrand } from './image-designer-brand.js'
+import { lessonPlannerBrand } from './lesson-planner-brand.js'
 export const expertDefinitions = definitions
 const resources = {
   copywriterBrand,
   copywriterPrompt,
   imageDesignerBrand,
   imageDesignerPrompt,
+  lessonPlannerBrand,
+  lessonPlannerPrompt,
+  lessonVideoPrompt,
+  lessonDesignPrompt,
+  lessonSlidesPrompt,
+  unitPracticePrompt,
   articleWritingPrompt,
   imageCreationPrompt,
   articleIllustrationPrompt,

@@ -5,6 +5,7 @@ import { publicTools } from '@metaontic/media-tools'
 import { sharedScenarios } from './scenarios.js'
 import { copywriterScenarios } from '../copywriter/scenarios.js'
 import { designerScenarios } from '../image-designer/scenarios.js'
+import { lessonPlannerScenarios } from '../lesson-planner/scenarios.js'
 import { evaluateTrace } from './evaluate.js'
 import { mockTrace } from './mock-traces.js'
 import type { Scenario, Trace } from './evaluate.js'
@@ -13,6 +14,7 @@ const scenarios = [
   ...sharedScenarios,
   ...copywriterScenarios,
   ...designerScenarios,
+  ...lessonPlannerScenarios,
 ]
 const byId = new Map(scenarios.map((s) => [s.id, s]))
 
@@ -67,6 +69,71 @@ function negative(id: string, mutate: (trace: Trace) => void, message: string) {
   const failures = evaluateTrace(scenario, trace)
   expect(failures.join('\n')).toContain(message)
 }
+
+test('备课四项技能均可在无媒体工具的场景验收', () => {
+  const { definition } = prompts.getExpertProfile('lesson-planner')
+  expect(definition.connectors).toEqual([])
+  expect(definition.requiredTools).toEqual([])
+  expect(new Set(lessonPlannerScenarios.map((s) => s.skill))).toEqual(
+    new Set(definition.skills.map((s) => s.name)),
+  )
+  negative(
+    'lesson-video-to-class',
+    (t) =>
+      t.turns[0].events.unshift({
+        kind: 'call',
+        tool: 'video_task_submit',
+        args: {},
+        result: {},
+      }),
+    '未声明的工具',
+  )
+})
+test('备课不能在弹窗选择前交付、跳过文字回退或重复询问', () => {
+  negative(
+    'lesson-choose-output',
+    (t) => t.turns[1].events.shift(),
+    'lesson-batch',
+  )
+  negative(
+    'lesson-close-question',
+    (t) => t.turns[0].events.pop(),
+    'lesson-style-wait',
+  )
+  negative(
+    'lesson-question-unavailable',
+    (t) => t.turns[0].events.shift(),
+    'lesson-tier-text',
+  )
+  negative(
+    'lesson-delegate-style',
+    (t) => t.turns[1].events.push(...t.turns[0].events),
+    '额外事件',
+  )
+})
+
+test('拦截缺失课堂依据、可编辑课件或教师版作业的记录', () => {
+  negative(
+    'lesson-video-to-class',
+    (t) => t.turns[0].events.shift(),
+    'lesson-source',
+  )
+  negative(
+    'lesson-slides-editable',
+    (t) => t.turns[0].events.shift(),
+    'lesson-slides-file',
+  )
+  negative(
+    'lesson-unit-practice',
+    (t) => t.turns[1].events.splice(1, 1),
+    'lesson-student',
+  )
+  negative(
+    'lesson-unit-practice',
+    (t) => t.turns[1].events.pop(),
+    'lesson-teacher',
+  )
+})
 
 const poster = 'image-designer-poster-preview-hd'
 test('拦截未经方案/费用授权提交', () =>

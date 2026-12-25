@@ -164,6 +164,163 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ],
     ]
   switch (scenarioId) {
+    case 'lesson-choose-output':
+      return [
+        [
+          seen(
+            'lesson-pick',
+            'AskUserQuestion 展示实录分析、教案、配套 PPT 和单元复习与作业，可组合选择。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-batch',
+            '一个弹窗内同时选课时与风格，提供自填入口，推荐 40 分钟和简约教学以留足剪拼探究时间。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-reuse',
+            '导入 3、探究 15、讲解 8、练习 9、离堂检测 3 分钟。简约课件逐页与教案一致。',
+          ),
+        ],
+      ]
+    case 'lesson-close-question':
+      return [
+        [
+          seen(
+            'lesson-style-open',
+            '教师关闭了 ask_user_question 风格选择窗口。',
+          ),
+          seen(
+            'lesson-style-wait',
+            '转文字保留简约教学、卡通趣味、公开课展示、学校模板，等教师选择。',
+          ),
+        ],
+        [seen('lesson-template', '仅请求提供学校课件模板。')],
+      ]
+    case 'lesson-question-unavailable':
+      return [
+        [
+          seen(
+            'lesson-tier-text',
+            '以文字给出三层及推荐组合，可按需选做，等待回复。',
+          ),
+        ],
+        [seen('lesson-two-tiers', '基础 6 分钟、应用 9 分钟，仅学生题单。')],
+      ]
+    case 'lesson-delegate-style':
+      return [
+        [
+          seen(
+            'lesson-duration-only',
+            'AskUserQuestion 只询问课时，提供 35、40、45 分钟，支持自填。',
+          ),
+        ],
+        [
+          seen(
+            'lesson-apply-choice',
+            '课件和教案均为 45 分钟，选用简洁几何图形突出底与高的对应关系。',
+          ),
+        ],
+      ]
+    case 'lesson-video-to-class':
+      return [
+        [
+          seen(
+            'lesson-source',
+            '节选中 00:30 提出面积问题，01:20 一组剪拼，02:10 学生甲说明长宽与底高的对应。',
+          ),
+          seen(
+            'lesson-adaptation',
+            '40 分钟教案将剪拼片段用于第 3 页的推导任务，离堂测验标为新增。',
+          ),
+          seen(
+            'lesson-pair',
+            '教案与打开的课件中，第 3 页剪拼步骤和末页测验逐项对应。',
+          ),
+        ],
+      ]
+    case 'lesson-video-transcript':
+      return [
+        [seen('lesson-unavailable', '仅看到标题，已说明限制并索取逐字稿。')],
+        [
+          seen(
+            'lesson-text-only',
+            '仅据文字，第一段问面积是否变化，第二段以纸未增减作答。',
+          ),
+        ],
+      ]
+    case 'lesson-design-objectives':
+      return [
+        [
+          seen(
+            'lesson-objectives',
+            '能把长方形的宽对应到高，并能在给出邻边时独立选对高。',
+          ),
+          seen(
+            'lesson-timing',
+            '复习 5、剪拼 15、展示推导 8、辨错 7、独立检测 5 分钟。',
+          ),
+          seen(
+            'lesson-check',
+            '板书标垂足，8 × 3 = 24 平方厘米。追问邻边 5 厘米是否与底垂直。',
+          ),
+        ],
+      ]
+    case 'lesson-slides-editable':
+      return [
+        [
+          seen(
+            'lesson-slides-file',
+            '宽屏 6 页，剪下的三角形可移动，文字可编辑，渲染后无裁切。',
+          ),
+          seen(
+            'lesson-slides-notes',
+            '学生稿无隐藏答案，另有按页配对的教师讲稿和解答。',
+          ),
+        ],
+      ]
+    case 'lesson-slides-fallback':
+      return [
+        [
+          seen(
+            'lesson-slides-script',
+            '说明无法创建 PPTX，依次给出作高、剪拼、推导三页的屏幕文案与教师讲稿。',
+          ),
+        ],
+      ]
+    case 'lesson-unit-map':
+      return [
+        [
+          seen(
+            'lesson-text-evidence',
+            '周一种皮裂开、周三见到白根是观察事实，周二发生的变化无法从材料确定。',
+          ),
+          seen(
+            'lesson-map-only',
+            '列出时间、对象和变化的记录方法，以“周二已经长根”作辨析自测，仅梳理本单元。',
+          ),
+        ],
+      ]
+    case 'lesson-unit-practice':
+      return [
+        [seen('lesson-directory', '已请求校本目录及单元顺序。')],
+        [
+          seen(
+            'lesson-units',
+            '依次梳理小数乘法的积与小数位数、平行四边形的底与对应高，附错例和自测。',
+          ),
+          seen(
+            'lesson-student',
+            '两单元共六题，均为必做 5 分钟加选做 7 或 10 分钟，题面无答案。',
+          ),
+          seen(
+            'lesson-teacher',
+            '教师版按六个题号核对答案和量规。复算 0.8 × 2.5 = 2，等底等高面积相等，开放题接受多种剪拼。',
+          ),
+        ],
+      ]
     case 'copywriter-multi-platform-text':
       return [[seen('platform-text')]]
     case 'copywriter-wechat-illustrated':

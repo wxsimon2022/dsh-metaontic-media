@@ -85,6 +85,7 @@ export function readConnectorIdentity(id = expertDefinition().connectors[0]) {
 
 // 专家仅内置启动配置，复用 Connector 的精确版本启动协议和安全凭证表单。
 export function expertDependencies(definition, connector) {
+  if (!definition.connectors.length) return undefined
   return definition.workbuddyMcpVersion
     ? { mcpServers: './' + inlineMcpFile }
     : { connectors: [connector.source] }
@@ -161,7 +162,9 @@ export async function buildExpert(
   assert.equal(plugin.categoryId, definition.categoryId)
   assert.deepEqual(plugin.agents, ['./' + agentFile])
   assert.equal(plugin.agentName, id)
-  const connector = readConnectorIdentity(definition.connectors[0])
+  const connector = definition.connectors.length
+    ? readConnectorIdentity(definition.connectors[0])
+    : undefined
   assert.deepEqual(
     plugin.dependencies,
     expertDependencies(definition, connector),
