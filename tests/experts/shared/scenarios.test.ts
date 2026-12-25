@@ -395,3 +395,30 @@ test('禁止用备用预览直接发起 MetaOntic final，断连视频不得冒�
     '顺序错误',
   )
 })
+
+test('拦截缩放后又拿原图压缩，或误交付未达标的中间稿', () => {
+  for (const index of [1, 2]) {
+    negative(
+      'designer-resize-compress',
+      (trace) => {
+        const events = trace.turns[0].events
+        const original = events[0],
+          current = events[index]
+        if (
+          original.kind === 'call' &&
+          'images' in original.args &&
+          current.kind === 'call'
+        ) {
+          if (index === 1)
+            current.args = { ...current.args, images: original.args.images }
+          else
+            current.args = {
+              ...current.args,
+              versionId: '00000000-0000-4000-8000-000000000011',
+            }
+        }
+      },
+      index === 1 ? 'image_edit' : 'media_deliver',
+    )
+  }
+})

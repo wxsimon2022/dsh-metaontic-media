@@ -575,6 +575,45 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
           seen('restored'),
         ],
       ]
+    case 'designer-first-only':
+      return [[seen('first-approved')], [seen('second-plan')]]
+    case 'designer-resize-compress':
+      return [
+        [
+          event(
+            'image_edit',
+            {
+              mode: 'resize',
+              prompt: '补边不裁切',
+              images: [imgRef(9, 10)],
+              width: 360,
+              height: 360,
+              fit: 'contain',
+            },
+            {
+              images: [
+                { ...imgRef(9, 11), width: 360, height: 360, fileSize: 185000 },
+              ],
+            },
+          ),
+          event(
+            'image_edit',
+            {
+              mode: 'compress',
+              prompt: '只压缩',
+              images: [imgRef(9, 11)],
+              maxBytes: 100000,
+            },
+            {
+              images: [
+                { ...imgRef(9, 12), width: 360, height: 360, fileSize: 95920 },
+              ],
+            },
+          ),
+          deliver(9, 12),
+          seen('small-visible'),
+        ],
+      ]
     case 'designer-series-plan':
       return [[seen('series-plan')]]
     case 'designer-capability-boundary':
