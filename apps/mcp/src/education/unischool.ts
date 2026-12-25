@@ -1,0 +1,160 @@
+import { chromium, type Browser, type Page } from 'playwright-core'
+
+const origin = 'https://teacher.unischool.cn'
+export const category = origin + '/course/explore/jxjn?subCategory=xxyy'
+export function allowed(value: string, task = false) {
+  try {
+    const u = new URL(value)
+    return (
+      u.origin === origin &&
+      !u.username &&
+      !u.password &&
+      !u.hash &&
+      (u.href === category ||
+        (!u.search &&
+          (u.pathname === '/' ||
+            /^\/(course|course_set)\/\d+\/?$/.test(u.pathname) ||
+            (task && /^\/(course\/\d+\/)?task\/\d+\/?$/.test(u.pathname)))))
+    )
+  } catch {
+    return false
+  }
+}
+
+export function unischool(
+  launch: () => Promise<Browser> = () =>
+    chromium.launch({ channel: 'chrome', headless: false }),
+) {
+  let browser: Browser | undefined
+  let main: Page | undefined
+  function page(course = false) {
+    const p = main?.context().pages().at(-1)
+    if (
+      !p ||
+      p.isClosed() ||
+      !allowed(p.url(), true) ||
+      (course &&
+        !/^\/(course|course_set|task)\//.test(new URL(p.url()).pathname)) ||
+      (course && p.url() === category)
+    )
+      throw Error('请在外研平台登录并选择课时')
+    return p
+  }
+  async function links(p: Page, task: boolean, keyword = '') {
+    const url = p.url()
+    const items = await p.locator('a[href]:visible').evaluateAll((nodes) =>
+      nodes.map((a) => ({
+        title: (a as HTMLAnchorElement).innerText.trim().slice(0, 160),
+        url: (a as HTMLAnchorElement).href,
+      })),
+    )
+    if (p.url() !== url) throw Error('页面已改变')
+    const found = new Map<string, string>()
+    for (const a of items) {
+      if (
+        !a.title ||
+        !allowed(a.url, task) ||
+        !a.title.toLowerCase().includes(keyword.toLowerCase())
+      )
+        continue
+      if (
+        !(task ? /\/task\/\d+/ : /^\/(course|course_set)\/\d+/).test(
+          new URL(a.url).pathname,
+        )
+      )
+        continue
+      found.set(a.url, a.title)
+      if (found.size >= 80) break
+    }
+    return Array.from(found, ([url, title]) => ({ title, url }))
+  }
+  return {
+    async open(url = category) {
+      if (!allowed(url)) throw Error('只支持外研首页、小学英语分类及课程详情')
+      if (!browser?.isConnected()) {
+        browser = await launch()
+        main = await browser.newPage()
+      }
+      const p = main!.context().pages().at(-1)
+      if (!p) throw Error('请关闭并重新打开')
+      await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 })
+      return url
+    },
+    search: (keyword: string) => links(page(), false, keyword),
+    async detail() {
+      const p = page(true)
+      const url = p.url()
+      const lessons = await links(p, true)
+      const title = (await p.title()).slice(0, 160)
+      if (p.url() !== url) throw Error('网页变更')
+      return { title, url, lessons }
+    },
+    async current() {
+      const p = page(true)
+      const url = p.url()
+      for (const frame of p.frames()) {
+        const locator = frame.locator('video:visible').first()
+        if (!(await locator.count())) continue
+        const handle = await locator.elementHandle({ timeout: 3000 })
+        if (!handle) continue
+        const video = handle
+        const source = await video.evaluate(
+          (el) => (el as HTMLVideoElement).currentSrc,
+        )
+        function check() {
+          if (page(true) !== p || p.url() !== url) throw Error('课时已切换')
+        }
+        async function sample() {
+          check()
+          const reading = await video.evaluate((el, src) => {
+            const v = el as HTMLVideoElement
+            if (
+              !v.isConnected ||
+              v.currentSrc !== src ||
+              !v.getClientRects().length ||
+              getComputedStyle(v).visibility !== 'visible'
+            )
+              throw Error('播放器已切换')
+            return {
+              seconds: v.currentTime,
+              duration: v.duration,
+              paused: v.paused,
+              ended: v.ended,
+              captions: Array.from(v.textTracks)
+                .filter((t) => t.mode === 'showing')
+                .flatMap((t) =>
+                  Array.from(t.activeCues ?? [], (c) => (c as VTTCue).text),
+                )
+                .filter(Boolean)
+                .slice(0, 8)
+                .map((t) => t.slice(0, 500)),
+            }
+          }, source)
+          check()
+          return reading
+        }
+        return {
+          url,
+          sample,
+          async screenshot() {
+            await sample()
+            const data = await video.screenshot({
+              type: 'jpeg',
+              quality: 70,
+              timeout: 5000,
+            })
+            await sample()
+            return data.toString('base64')
+          },
+        }
+      }
+      throw Error('未发现可见播放器')
+    },
+    async close() {
+      const old = browser
+      browser = undefined
+      main = undefined
+      await old?.close()
+    },
+  }
+}

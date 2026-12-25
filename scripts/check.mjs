@@ -100,6 +100,12 @@ for (const manifest of globSync([
         pkg.dependencies?.[path]
       )
         return
+      if (
+        file === 'apps/mcp/src/education/unischool.ts' &&
+        path === 'playwright-core' &&
+        pkg.dependencies?.[path]
+      )
+        return
       if (path === 'zod/v4' && pkg.dependencies?.zod) return
       if (dir === 'apps/dsh' && path === 'react' && file.endsWith('.tsx'))
         return

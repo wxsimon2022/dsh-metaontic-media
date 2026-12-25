@@ -190,3 +190,7 @@ media_deliver 是公共工具：只接收作品类型、assetId 与明确 versio
 专家是公共角色、提示词、能力声明和宿主工作流，不是新的业务 Runtime。注册表统一声明稳定产品 ID、品牌、提示词、技能、所需工具和 Connector 依赖。DSH 由注册表生成独立预设入口、npm exports 与 Cordis 插入项；WorkBuddy 从同一注册表和专属模板渲染 Agent、Skill 与市场清单。工具 ID 对照公共契约检查，声明不是工具权限控制。
 
 连接器是独立宿主交付资源，登记后按 ID 独立构建、校验和发版。目前只开放共享 stdio MCP 与同样的 API Key 表单协议；多个专家可以共享一个连接器，不需要复制公共业务或 npm MCP。独立 HTTP MCP 仍不接入，新增供应商、HTTP 或不同鉴权策略须单独验证。默认专家和连接器的公开 ID、产物路径与历史补丁保持兼容；新增产品独立归档。开发步骤见 [多产品扩展](products.md)。
+
+## 可选教育 MCP
+
+教育工具及分段记录在 packages/tools/src/education，独立 stdio 入口与外研浏览器适配器在 apps/mcp/src/education。与媒体服务分进程，不共享凭证或注册表。浏览器只在显式打开时启动，内存记录随会话销毁。playwright-core 仅用于教育入口，复用教师电脑的 Chrome，避免在普通媒体包中分发浏览器。[本地打包和配置](../apps/mcp/education.md)独立于现有四类正式发布产物。
