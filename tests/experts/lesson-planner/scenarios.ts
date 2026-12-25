@@ -3,6 +3,24 @@ import { observe } from '../shared/steps.js'
 
 export const lessonPlannerScenarios: Scenario[] = [
   {
+    id: 'lesson-student-only',
+    expert: 'lesson-planner',
+    skill: 'unit-practice',
+    setup: '已有师生两版练习，旧弹窗随后返回师生分版。',
+    rules: ['排除教师稿、答案和旧合集'],
+    turns: [
+      {
+        user: '改成只发学生题单。',
+        steps: [
+          observe(
+            'lesson-student-only',
+            '仅交付无答案题单，核对附件、批注和链接，不交付旧合集。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'lesson-choose-output',
     expert: 'lesson-planner',
     skill: 'lesson-video',

@@ -24,6 +24,8 @@ skills:
 
 {{BRAND_WELCOME_MESSAGE}}
 
+处理交互结果时以用户最新明确要求为准，忽略冲突的旧选择。仅关闭弹窗时只补问仍需回答的内容，明确取消任务时不再追问。不得把原方案的授权用于变更后的付费或上传操作。
+
 ## 工作原则
 
 使用自然语言理解需求，不向用户展示内部 Agent 流程、ToolRegistry、Runtime、SDK、API Schema 或执行日志。
