@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { expertDefinition } from '../build/products.mjs'
+import { parsePreflightArgs, runExpertPreflight } from './expert-preflight.mjs'
+
+// 宿主是凭证与权限的权威来源。本命令不安装连接器、不提交真实媒体任务，
+// 不能自动证明宿主操作或市场审核；只接受人工针对相同归档的验收记录。
+export function requiredHostChecks(id) {
+  const { workbuddyMcpVersion, capabilities } = expertDefinition(id)
+  return [
+    ...(workbuddyMcpVersion
+      ? ['inline-mcp-connected']
+      : ['market-connector-approved', 'market-connector-connected']),
+    'secure-key-configured',
+    'skipped-recovery-safe',
+    'required-tools-exposed',
+    'preview-plan-and-authorization',
+    'wechat-ratio-conflict-clarified',
+    'image-preview-visible',
+    'history-and-compression-delivered',
+    ...(capabilities.includes('article') ? ['article-images-embedded'] : []),
+    ...(capabilities.includes('video')
+      ? ['video-submitted-and-delivered']
+      : []),
+  ]
+}
+
+export function parseReviewArgs(argv) {
+  const args = argv.filter((arg) => arg !== '--')
+  const files = args.filter((arg) => arg.startsWith('--evidence='))
+  assert.equal(files.length, 1)
+  const evidenceFile = files[0].slice('--evidence='.length)
+  assert(evidenceFile)
+  const parsed = parsePreflightArgs(args.filter((arg) => !files.includes(arg)))
+  assert(!parsed.local, '提审检查不接受离线候选')
+  return { ...parsed, evidenceFile }
+}
+
+export function evaluateReview(preflight, evidence) {
+  const result = {
+    status: 'failed',
+    reviewReady: false,
+    expertId: preflight.expertId,
+    expertVersion: preflight.expertVersion,
+    publishedDependencyVerified: preflight.publishedDependencyVerified === true,
+    hostStatus: 'not-tested',
+    marketStatus: 'not-tested',
+    realAccountStatus: 'not-tested',
+    checks: [],
+  }
+  const fail = (code, ids) => {
+    result.checks.push({
+      id: 'host-review',
+      status: 'failed',
+      code,
+      ...(ids ? { incompleteChecks: ids } : {}),
+    })
+    return result
+  }
+  if (
+    preflight.mode !== 'published' ||
+    preflight.status !== 'passed' ||
+    !result.publishedDependencyVerified ||
+    preflight.testedMcpVersion !== preflight.declaredMcpVersion
+  )
+    return fail('PUBLISHED_DEPENDENCY_NOT_VERIFIED')
+  const required = requiredHostChecks(preflight.expertId)
+  const expected = {
+    expertId: preflight.expertId,
+    expertVersion: preflight.expertVersion,
+    expertSha512: preflight.expertSha512,
+    mcpVersion: preflight.declaredMcpVersion,
+    npmIntegrity: preflight.npmIntegrity,
+    ...(preflight.dependencyKind === 'market'
+      ? {
+          connectorVersion: preflight.connectorVersion,
+          connectorSha512: preflight.connectorSha512,
+        }
+      : {}),
+  }
+  if (
+    !evidence ||
+    evidence.source !== 'manual-host' ||
+    evidence.host !== 'workbuddy' ||
+    typeof evidence.checkedAt !== 'string' ||
+    !Number.isFinite(Date.parse(evidence.checkedAt)) ||
+    Object.entries(expected).some(
+      ([k, v]) => typeof v !== 'string' || !v || evidence[k] !== v,
+    )
+  )
+    return fail('HOST_EVIDENCE_ARTIFACT_MISMATCH')
+  if (
+    !evidence.checks ||
+    typeof evidence.checks !== 'object' ||
+    Array.isArray(evidence.checks)
+  )
+    return fail('HOST_EVIDENCE_INCOMPLETE', required)
+  const incomplete = required.filter((id) => {
+    const check = Object.hasOwn(evidence.checks, id) && evidence.checks[id]
+    return (
+      check?.status !== 'passed' ||
+      typeof check.reference !== 'string' ||
+      !check.reference.trim()
+    )
+  })
+  if (incomplete.length) return fail('HOST_EVIDENCE_INCOMPLETE', incomplete)
+  // 仅核对人工记录的身份、归档和必需项目；不把自填记录当成实验室/市场认证。
+  result.status = 'passed'
+  result.reviewReady = true
+  result.hostStatus = 'manual-attested'
+  result.marketStatus =
+    preflight.dependencyKind === 'market'
+      ? 'manual-attested-connector-only'
+      : 'not-required-for-inline'
+  result.realAccountStatus = 'manual-attested'
+  result.checks.push({
+    id: 'host-review',
+    status: 'passed',
+    source: 'manual-host',
+    checked: required,
+  })
+  return result
+}
+
+async function main(argv) {
+  let result
+  try {
+    const { evidenceFile, ...options } = parseReviewArgs(argv)
+    const evidence = JSON.parse(readFileSync(evidenceFile, 'utf8'))
+    const preflight = await runExpertPreflight(options)
+    result = { ...evaluateReview(preflight, evidence), preflight }
+  } catch {
+    result = {
+      status: 'failed',
+      reviewReady: false,
+      hostStatus: 'not-tested',
+      checks: [
+        {
+          id: 'arguments-or-evidence',
+          status: 'failed',
+          code: 'INVALID_REVIEW_ARGUMENTS_OR_EVIDENCE',
+        },
+      ],
+    }
+  }
+  console.log(JSON.stringify(result, null, 2))
+  if (!result.reviewReady) process.exitCode = 1
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await main(process.argv.slice(2))

@@ -179,3 +179,31 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 自媒体助手必须提供拟使用的实际正式 Connector ZIP；从其 `mcp.json` 读取 npm 精确版本，不读取 latest、不假设它等于 Expert/Connector 版本。图片设计师直接读取专家 ZIP 的内置配置。预检验证归档及安全凭证表单、npm 精确版本及下载 integrity、隔离 npx 初始化与实际服务版本、声明所需工具的输入 Schema（忽略说明性字段）、无 Key 的结构化 CONFIG_MISSING 与测试 Key 本地注入。只检查本地健康，不提交生成任务、不请求真实账户、不打印原始诊断或凭证。失败返回非零退出码和结构化阶段/code；正式模式绝不回退到候选包。所需工具契约不一致时应复核新版 MCP 与 Expert 能力清单，不能只改版本号掩盖问题。
 
 本地开发先执行 `pnpm pack:all`，再对上述两个 ID 执行 `pnpm verify:expert:preflight --id=... --local`（外部依赖自动读取离线 Connector 候选）。本地候选及其测试版本与 ZIP 声明锁定版本分别记录，`publishedDependencyVerified=false`，不能代替正式预检。`pnpm verify` 已包含双专家离线集成验收。预检通过不代表市场审核、真实宿主连接/安全表单、真实账户或生成交付验证通过；JSON 中保留 `not-tested` 与 `reviewReady=false`。正式预检后仍须在 WorkBuddy 中实测对应依赖及真实工具交付。
+
+### 正式提审关卡（不是本地打包）
+
+`release:prepare`、`pack:expert`、`pnpm verify` 仍只准备与验收本地候选，不能证明已上架 Connector 或宿主授权。正式提审统一执行：
+
+- 自媒体助手：`pnpm release:expert:review --id=copywriter --connector-zip=/path/to/formal-connector.zip --evidence=/path/to/host-evidence.json`
+- 图片设计师：`pnpm release:expert:review --id=image-designer --evidence=/path/to/host-evidence.json`
+
+先运行对应 `verify:expert:preflight` 获取实际 ZIP SHA-512、精确 npm 版本及 integrity（独立 Connector 同时记录版本、ZIP SHA-512）。正式预检新增已校验 integrity 的发布 tgz 独立启动与契约检查，之后仍必须通过 ZIP 原始精确 npx 启动；两者独立缓存，失败不回退到本地候选。工具 Schema 不匹配一次列出缺失和不一致的工具名。不能将项目版本直接写成未发布的 MCP 版本；发布兼容 MCP 后再明确更新图片设计师内置精确版本、重建 Expert，市场 Connector 也单独重打并上架。
+
+从真实 WorkBuddy 会话采集人工证据（不得包含 API Key、推广链接、未经授权的素材或原始日志），记录 JSON 字段：`source: "manual-host"`、`host: "workbuddy"`、`checkedAt`（ISO 日期时间）、`expertId`、`expertVersion`、`expertSha512`、`mcpVersion`、`npmIntegrity`；市场依赖另填 `connectorVersion`、`connectorSha512`。上述版本与摘要从正式预检报告复制，不手写猜测。每项人工验收记录到 `checks` 对象，键为下列 ID，值含 `status`（passed/failed/skipped）和 `reference`（真实脱敏会话/截图/文件实测记录的索引）。不得以 Mock 或用户自称沙箱填写 passed。
+
+| 验收 ID                           | 实际验收内容                                                       |
+| --------------------------------- | ------------------------------------------------------------------ |
+| market-connector-approved         | 仅自媒体：确认拟使用的 metaontic-ai 正式 ZIP 对应版本已上架        |
+| market-connector-connected        | 仅自媒体：通过市场依赖实际连接成功                                 |
+| inline-mcp-connected              | 仅图片设计师：未预装市场连接器的会话中内置 MCP 实际连接成功        |
+| secure-key-configured             | 用户通过宿主安全表单配置 Key，真实连接测试通过，不记录密钥         |
+| skipped-recovery-safe             | 实际未连接/未授权时不提交任务；安全配置后重新发现工具              |
+| required-tools-exposed            | 核对该专家声明的必需 MCP 工具在真实宿主中可见、Schema 匹配         |
+| preview-plan-and-authorization    | 先展示方案、明确预览授权，再实际提交；备用服务也不例外             |
+| wechat-ratio-conflict-clarified   | 1080×1440 封面与 2.35:1 冲突先澄清，正文使用确认的 16:9            |
+| image-preview-visible             | 真实 MetaOntic 1K 任务提交/取件，交付最长边 768px 预览且用户可查看 |
+| history-and-compression-delivered | 真实查询历史版本/取件，保留原图，核对并交付压缩后的宽高与字节      |
+| article-images-embedded           | 仅自媒体：真实配图与正文按 slot 组装，打开可访问图文文件           |
+| video-submitted-and-delivered     | 仅自媒体：真实授权后视频任务提交/取件，成片文件可查看              |
+
+关卡会再次运行正式预检，核对证据所属的精确 Expert ZIP、npm integrity 及市场 Connector ZIP（如适用），拒绝缺项、失败、skipped、Mock、版本/摘要不匹配以及离线候选。只有机器预检通过且人工真实验收记录完整才返回 `reviewReady=true`，其宿主状态为 `manual-attested`（人工记录，**不等于**自动证明宿主有效或 WorkBuddy 已审核通过）。没有真实授权/工具不可用时关卡必须失败；不得伪造记录、绕过宿主登录或把备用生图作为 MetaOntic 专属能力的验收。该命令不提交市场审核、不发布 npm、不更改版本，直接在平台后台上传前仍需由发布者执行本关卡。

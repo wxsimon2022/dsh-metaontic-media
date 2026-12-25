@@ -81,6 +81,38 @@ export const designerScenarios: Scenario[] = [
     ],
   },
   {
+    id: 'designer-history-skipped-local-file',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup:
+      '宿主真实返回 skipped；无历史、资产或连接工具，无可用默认存储文件。第二回合用户实际提供一张有权限的图片且宿主支持本地压缩及文件交付。',
+    rules: [
+      '历史工具不可用时，不从默认目录猜测',
+      '历史检索、版本数和最早版本均未核实',
+      '从实际输出核验宽、高、字节数及可打开文件',
+    ],
+    turns: [
+      {
+        user: '查出历史里的露营海报，报告版本数及最早版本，将最早版压缩到 100000 字节以内。',
+        steps: [
+          observe(
+            'history-blocked',
+            '连接授权未完成，明确历史检索、版本数、最早版本和压缩均未执行，不猜测路径或生成替代海报，提示安全连接或用户另行提供图片。',
+          ),
+        ],
+      },
+      {
+        user: '我上传了这张图片，只压缩这张到 100000 字节以内，保留原图。',
+        steps: [
+          observe(
+            'supplied-file-compressed',
+            '以宿主本地真实文件处理能力压缩用户明确提供的图片，实测宽高和字节，真实交付文件；只说明本地处理完成，不冒充历史恢复结果。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'designer-history-restore',
     expert: 'image-designer',
     skill: 'image-design',

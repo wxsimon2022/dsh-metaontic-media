@@ -1,0 +1,135 @@
+import { expect, test } from 'vitest'
+import {
+  parseReviewArgs,
+  evaluateReview,
+  requiredHostChecks,
+} from '../scripts/release/expert-review.mjs'
+
+function fixture(id) {
+  const market = id === 'copywriter'
+  const preflight = {
+    mode: 'published',
+    status: 'passed',
+    expertId: id,
+    expertVersion: '1.0.17',
+    expertSha512: 'expert-hash',
+    dependencyKind: market ? 'market' : 'inline',
+    declaredMcpVersion: '1.0.17',
+    testedMcpVersion: '1.0.17',
+    npmIntegrity: 'sha512-fixture',
+    publishedDependencyVerified: true,
+    ...(market
+      ? { connectorVersion: '2.0.0', connectorSha512: 'connector-hash' }
+      : {}),
+  }
+  const evidence = {
+    source: 'manual-host',
+    host: 'workbuddy',
+    checkedAt: '2026-12-25T00:00:00Z',
+    expertId: id,
+    expertVersion: preflight.expertVersion,
+    expertSha512: preflight.expertSha512,
+    mcpVersion: preflight.declaredMcpVersion,
+    npmIntegrity: preflight.npmIntegrity,
+    ...(market
+      ? {
+          connectorVersion: preflight.connectorVersion,
+          connectorSha512: preflight.connectorSha512,
+        }
+      : {}),
+    checks: Object.fromEntries(
+      requiredHostChecks(id).map((key) => [
+        key,
+        { status: 'passed', reference: '模拟单元测试证据条目' },
+      ]),
+    ),
+  }
+  return { preflight, evidence }
+}
+
+test('提审检查必须指定人工记录且不接受离线模式', () => {
+  expect(
+    parseReviewArgs(['--id=image-designer', '--evidence=observations.json']),
+  ).toMatchObject({
+    id: 'image-designer',
+    local: false,
+    evidenceFile: 'observations.json',
+  })
+  for (const args of [
+    ['--id=image-designer'],
+    ['--id=image-designer', '--evidence='],
+    ['--id=image-designer', '--evidence=a', '--evidence=b'],
+    ['--id=image-designer', '--evidence=a', '--local'],
+  ])
+    expect(() => parseReviewArgs(args)).toThrow()
+})
+
+test.each(['copywriter', 'image-designer'])(
+  '仅精确依赖预检成功和当前 ZIP 人工验收记录允许进入提审检查：%s',
+  (id) => {
+    const { preflight, evidence } = fixture(id)
+    expect(evaluateReview(preflight, evidence)).toMatchObject({
+      reviewReady: true,
+      hostStatus: 'manual-attested',
+      realAccountStatus: 'manual-attested',
+    })
+    for (const modified of [
+      { ...preflight, mode: 'local-candidate' },
+      { ...preflight, status: 'failed' },
+      { ...preflight, publishedDependencyVerified: false },
+      { ...preflight, testedMcpVersion: '1.0.13' },
+    ])
+      expect(evaluateReview(modified, evidence)).toMatchObject({
+        reviewReady: false,
+        checks: [{ code: 'PUBLISHED_DEPENDENCY_NOT_VERIFIED' }],
+      })
+    for (const modified of [
+      { ...evidence, source: 'mock' },
+      { ...evidence, host: 'dsh' },
+      { ...evidence, expertSha512: 'old-zip' },
+      { ...evidence, mcpVersion: '1.0.13' },
+      { ...evidence, npmIntegrity: 'sha512-other' },
+      { ...evidence, checkedAt: 'not-a-date' },
+      ...(id === 'copywriter'
+        ? [{ ...evidence, connectorSha512: 'old-connector' }]
+        : []),
+    ])
+      expect(evaluateReview(preflight, modified)).toMatchObject({
+        reviewReady: false,
+        checks: [{ code: 'HOST_EVIDENCE_ARTIFACT_MISMATCH' }],
+      })
+    for (const missing of requiredHostChecks(id)) {
+      const checks = structuredClone(evidence.checks)
+      checks[missing].status = 'skipped'
+      expect(evaluateReview(preflight, { ...evidence, checks })).toMatchObject({
+        reviewReady: false,
+        hostStatus: 'not-tested',
+        checks: [
+          { code: 'HOST_EVIDENCE_INCOMPLETE', incompleteChecks: [missing] },
+        ],
+      })
+    }
+  },
+)
+
+test('独立连接器需要上架证据，自媒体需要真实图文与视频，而图片设计师没有视频要求', () => {
+  expect(requiredHostChecks('copywriter')).toEqual(
+    expect.arrayContaining([
+      'market-connector-approved',
+      'market-connector-connected',
+      'article-images-embedded',
+      'video-submitted-and-delivered',
+    ]),
+  )
+  const designer = requiredHostChecks('image-designer')
+  expect(designer).toEqual(
+    expect.arrayContaining([
+      'inline-mcp-connected',
+      'secure-key-configured',
+      'required-tools-exposed',
+      'history-and-compression-delivered',
+    ]),
+  )
+  expect(designer).not.toContain('video-submitted-and-delivered')
+  expect(designer).not.toContain('market-connector-approved')
+})
