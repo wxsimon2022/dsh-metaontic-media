@@ -12,8 +12,8 @@ export class McpRegistryError extends Error {
   }
 }
 
-async function fetchMetadata(selector, request) {
-  const response = await request(`${registry}/${name}/${selector}`, {
+async function fetchMetadata(selector, request, packageName = name) {
+  const response = await request(`${registry}/${packageName}/${selector}`, {
     redirect: 'error',
     signal: AbortSignal.timeout(20000),
   })
@@ -25,7 +25,7 @@ async function fetchMetadata(selector, request) {
       '查询 npm MCP 失败：' + response.status,
     )
   const record = await response.json()
-  assert.equal(record.name, name)
+  assert.equal(record.name, packageName)
   assertReleaseVersion(record.version)
   if (record.deprecated)
     throw new McpRegistryError(
@@ -40,13 +40,17 @@ async function fetchMetadata(selector, request) {
 }
 
 // latest 只在构建前查询一次；后续全部按精确版本验证，不跟随浮动标签。
-export async function resolvePublishedMcp(override, request = fetch) {
+export async function resolvePublishedMcp(
+  override,
+  request = fetch,
+  packageName = name,
+) {
   const selected =
     override === undefined ? 'latest' : assertReleaseVersion(override)
-  const record = await fetchMetadata(selected, request)
+  const record = await fetchMetadata(selected, request, packageName)
   if (override !== undefined) assert.equal(record.version, override)
   else {
-    const exact = await fetchMetadata(record.version, request)
+    const exact = await fetchMetadata(record.version, request, packageName)
     assert.equal(exact.version, record.version)
     assert.equal(
       exact.dist.integrity,

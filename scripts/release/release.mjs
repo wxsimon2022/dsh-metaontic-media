@@ -12,6 +12,7 @@ import {
   newState,
   executeSteps,
   save,
+  educationStages,
   stages,
   read,
 } from './journal.mjs'
@@ -33,6 +34,7 @@ const goals = {
   build: 'manifest',
   all: 'handoff',
   npm: 'dshVerify',
+  education: 'educationVerify',
   mcp: 'mcpVerify',
   dsh: 'dshVerify',
   tag: 'handoff',
@@ -124,6 +126,8 @@ export async function release(command, args) {
       for (const key of required)
         assert(prior.targets.includes(key), '本次发布任务不包含 ' + key)
   }
+  const education = targets?.includes('education')
+  if (command === 'education') assert(education, '请先准备教育 MCP')
   const target =
     prior?.targetVersion ??
     (command === 'build' ? current : nextVersion(current, change))
@@ -168,7 +172,9 @@ export async function release(command, args) {
           artifactTargets: artifacts,
           channel:
             selectedTargets &&
-            !selectedTargets.some((key) => key === 'mcp' || key === 'dsh')
+            !selectedTargets.some(
+              (key) => key === 'education' || key === 'mcp' || key === 'dsh',
+            )
               ? 'local'
               : 'next → 精确验证 → latest',
           targetVersion: target,
@@ -186,8 +192,11 @@ export async function release(command, args) {
                 ? preflightOnly
                   ? ['preflight']
                   : ['preflight', 'verify:source', 'build']
-                : stages
-                    .slice(0, stages.indexOf(goal) + 1)
+                : (education ? educationStages : stages)
+                    .slice(
+                      0,
+                      (education ? educationStages : stages).indexOf(goal) + 1,
+                    )
                     .filter(
                       (s) =>
                         !done(prior?.steps[s]) &&
@@ -262,6 +271,10 @@ export async function release(command, args) {
     const task =
       state ?? newState(target, current, git('rev-parse', 'HEAD'), goal)
     if (!state) {
+      if (education)
+        task.steps = Object.fromEntries(
+          educationStages.map((k) => [k, 'pending']),
+        )
       task.artifactTargets = artifacts
       if (
         !selectedTargets ||
@@ -272,12 +285,17 @@ export async function release(command, args) {
         task.command = command
         task.targets = selectedTargets
         task.artifactTargets = selectedArtifacts
-        if (!selectedTargets.some((key) => key === 'mcp' || key === 'dsh'))
+        if (
+          !selectedTargets.some(
+            (key) => key === 'education' || key === 'mcp' || key === 'dsh',
+          )
+        )
           task.steps.commit = 'skipped'
-        for (const k of ['mcp', 'dsh'])
-          if (!selectedTargets.includes(k))
-            task.steps[k] = task.steps[k + 'Verify'] = 'skipped'
-        task.steps.tag = task.steps.handoff = 'skipped'
+        if (!education)
+          for (const k of ['mcp', 'dsh'])
+            if (!selectedTargets.includes(k))
+              task.steps[k] = task.steps[k + 'Verify'] = 'skipped'
+        if (!education) task.steps.tag = task.steps.handoff = 'skipped'
       }
       task.steps.check = 'success'
       persist(task)
@@ -296,7 +314,7 @@ export async function release(command, args) {
         commit(task, dir)
       validate(dir, task)
     }
-    for (const key of ['mcp', 'dsh'])
+    for (const key of education ? ['education'] : ['mcp', 'dsh'])
       if (
         (!selectedTargets || selectedTargets.includes(key)) &&
         done(task.steps[key])
@@ -337,6 +355,8 @@ export async function release(command, args) {
           validate(dir, task)
           commit(task, dir)
         },
+        education: () => publish('education', dir, task),
+        educationVerify: () => promote('education', dir, task),
         mcp: () => publish('mcp', dir, task),
         mcpVerify: () => promote('mcp', dir, task),
         dsh: () => publish('dsh', dir, task),

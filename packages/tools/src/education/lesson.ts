@@ -3,6 +3,7 @@ export interface Reading {
   duration: number
   paused: boolean
   ended: boolean
+  visibleTrack?: boolean
   captions: string[]
 }
 export interface Lesson {
@@ -11,6 +12,7 @@ export interface Lesson {
   screenshot(): Promise<string>
 }
 export interface Classroom {
+  check(): Promise<{ ready: boolean }>
   open(url?: string): Promise<string>
   search(keyword: string): Promise<{ title: string; url: string }[]>
   detail(): Promise<{
@@ -32,6 +34,7 @@ export class LessonNotes {
     'running'
   private duration = 0
   private count = 0
+  private silence = 0
   constructor(readonly lesson: Lesson) {}
   get running() {
     return this.state === 'running'
@@ -58,6 +61,7 @@ export class LessonNotes {
     if (r.seconds - Math.max(0, this.last) > 3)
       this.gapStart ??= Math.max(0, this.last)
     const text = r.captions.join(' ').trim().slice(0, 500)
+    this.silence = text ? 0 : this.silence + 1
     if (!text) this.gapStart ??= r.seconds
     else {
       const gap = this.gapStart
@@ -74,7 +78,7 @@ export class LessonNotes {
       ? 'ended'
       : this.count >= 14400
         ? 'limit'
-        : r.paused
+        : r.paused || this.silence >= 15
           ? 'paused'
           : 'running'
     return this.status()
@@ -86,6 +90,9 @@ export class LessonNotes {
       seconds: this.last,
       duration: this.duration,
       samples: this.count,
+      playbackPercent: Math.floor((100 * this.last) / this.duration),
+      remainingMediaSeconds: Math.ceil(this.duration - this.last),
+      warning: this.silence >= 15 ? 'NO_CAPTIONS' : undefined,
       entries: this.rows.length,
       latest: this.rows.at(-1),
       missingNow: this.gapStart !== undefined,

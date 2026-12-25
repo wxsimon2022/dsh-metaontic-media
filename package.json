@@ -8,8 +8,12 @@
   },
   "packageManager": "pnpm@10.20.0",
   "scripts": {
+    "release:education": "node scripts/release/release.mjs education",
+    "verify:education": "node scripts/release/education.mjs verify",
+    "pack:education:connector": "node scripts/release/education-connector.mjs --candidate",
+    "release:education:connector": "node scripts/release/education-connector.mjs",
     "build:education": "node scripts/build/education.mjs",
-    "pack:education": "pnpm build:education && npm pack ./dist/education --pack-destination dist/education",
+    "pack:education": "pnpm build:education && node scripts/release/education.mjs pack",
     "build": "node scripts/release/pipeline.mjs build --targets=all",
     "build:packages": "pnpm version:check && pnpm --filter './packages/*' run build",
     "typecheck": "tsc --noEmit",

@@ -107,9 +107,15 @@ export function newState(targetVersion, fromVersion, base, goal) {
     steps: Object.fromEntries(stages.map((k) => [k, 'pending'])),
   }
 }
+export const educationStages = [
+  ...stages.slice(0, stages.indexOf('mcp')),
+  'education',
+  'educationVerify',
+]
 export async function executeSteps(state, handlers, persist) {
-  assert(stages.includes(state.goal))
-  for (const step of stages) {
+  const order = state.targets?.includes('education') ? educationStages : stages
+  assert(order.includes(state.goal))
+  for (const step of order) {
     if (!['success', 'skipped'].includes(state.steps[step])) {
       state.steps[step] = 'running'
       persist(state)

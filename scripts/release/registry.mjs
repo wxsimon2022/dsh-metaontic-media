@@ -31,6 +31,10 @@ export async function verifyRemote(key, dir, state, start = false) {
     local.sha512,
     '远程 tgz 与验收归档不符',
   )
+  if (start && key === 'education') {
+    const { probeNpx } = await import('./education.mjs')
+    await probeNpx(state.targetVersion)
+  }
   if (start && key === 'mcp')
     run(
       process.execPath,
@@ -65,7 +69,11 @@ export async function publish(key, dir, state) {
     '已发布版本暂时不可见，停止重复提交',
   )
   const approval =
-    key === 'mcp' ? 'MEDIA_MCP_APPROVED_SHA512' : 'MEDIA_APPROVED_SHA512'
+    key === 'education'
+      ? 'EDUCATION_APPROVED_SHA512'
+      : key === 'mcp'
+        ? 'MEDIA_MCP_APPROVED_SHA512'
+        : 'MEDIA_APPROVED_SHA512'
   if (!process.env[approval] && process.stdin.isTTY) {
     const terminal = createInterface({
       input: process.stdin,
