@@ -106,6 +106,12 @@ for (const manifest of globSync([
         pkg.dependencies?.[path]
       )
         return
+      if (
+        file === 'apps/mcp/src/education/word.ts' &&
+        path === 'fflate' &&
+        pkg.dependencies?.[path]
+      )
+        return
       if (path === 'zod/v4' && pkg.dependencies?.zod) return
       if (dir === 'apps/dsh' && path === 'react' && file.endsWith('.tsx'))
         return

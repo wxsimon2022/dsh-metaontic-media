@@ -7,18 +7,13 @@ import {
 import { educationTools } from '@metaontic/media-tools'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { randomUUID } from 'node:crypto'
+import { lessonFiles } from './files.js'
+
 import { unischool } from './unischool.js'
 import { failure } from './errors.js'
 const browser = unischool()
-const tools = educationTools(browser, async (json) => {
-  const dir = join(homedir(), 'MetaOntic', 'lessons')
-  await mkdir(dir, { recursive: true, mode: 0o700 })
-  const file = join(dir, randomUUID() + '.json')
-  await writeFile(file, json, { flag: 'wx', mode: 0o600 })
-  return file
-})
+const files = lessonFiles(join(homedir(), 'MetaOntic', 'lessons'))
+const tools = educationTools(browser, files.save, files)
 const server = new Server(
   { name: 'metaontic-education-mcp', version: '__EDUCATION_VERSION__' },
   { capabilities: { tools: {} } },

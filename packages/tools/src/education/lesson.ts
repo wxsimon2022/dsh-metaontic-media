@@ -1,3 +1,24 @@
+import { z } from 'zod/v4'
+const time = z.number().nonnegative()
+const snapshot = z.object({
+  url: z.string().max(512),
+  duration: time.positive(),
+  seconds: time,
+  samples: z.number().int().min(1).max(14399),
+  entries: z.number().int().nonnegative(),
+  state: z.enum(['running', 'paused', 'interrupted']),
+  gaps: z.array(z.object({ from: time, to: time })).max(14401),
+  segments: z
+    .array(
+      z.object({
+        entries: z.array(
+          z.object({ at: time, text: z.string().min(1).max(500) }),
+        ),
+      }),
+    )
+    .max(14400),
+})
+
 export interface Reading {
   seconds: number
   duration: number
@@ -13,7 +34,7 @@ export interface Lesson {
 }
 export interface Classroom {
   check(): Promise<{ ready: boolean }>
-  open(url?: string): Promise<string>
+  open(url?: string, rememberLogin?: boolean): Promise<string>
   search(keyword: string): Promise<{ title: string; url: string }[]>
   detail(): Promise<{
     title: string
@@ -36,6 +57,39 @@ export class LessonNotes {
   private count = 0
   private silence = 0
   constructor(readonly lesson: Lesson) {}
+  static restore(lesson: Lesson, raw: unknown) {
+    const parsed = snapshot.safeParse(raw)
+    if (!parsed.success) throw Error('INVALID_SNAPSHOT')
+    const data = parsed.data
+    if (data.url !== lesson.url) throw Error('LESSON_CHANGED')
+    const rows = data.segments.flatMap((s) => s.entries)
+    if (
+      data.seconds > data.duration ||
+      rows.length !== data.entries ||
+      rows.length > data.samples ||
+      rows.some(
+        (row, i) => row.at > data.seconds || row.at < (rows[i - 1]?.at ?? 0),
+      ) ||
+      data.gaps.some(
+        (g, i) =>
+          g.to > data.duration ||
+          g.to < g.from ||
+          g.from < (data.gaps[i - 1]?.to ?? 0) ||
+          g.from > data.seconds,
+      )
+    )
+      throw Error('INVALID_SNAPSHOT')
+    const job = new LessonNotes(lesson)
+    job.rows = rows
+    job.duration = data.duration
+    job.last = data.seconds
+    job.count = data.samples
+    // 报告末尾包含尚未播放的区间，恢复时只保留已经观察到的缺口。
+    job.gaps = data.gaps.filter((g) => g.to <= data.seconds)
+    const tail = data.gaps.at(-1)
+    if (tail && tail.to > data.seconds) job.gapStart = tail.from
+    return job
+  }
   get running() {
     return this.state === 'running'
   }
@@ -55,8 +109,8 @@ export class LessonNotes {
     )
       throw Error('不可用的时间轴')
     if (this.duration && Math.abs(r.duration - this.duration) > 1)
-      throw Error('课时已变更')
-    if (r.seconds < this.last) throw Error('请回到上次进度或新建记录')
+      throw Error('LESSON_CHANGED')
+    if (r.seconds < this.last) throw Error('BEFORE_CHECKPOINT')
     this.duration = r.duration
     if (r.seconds - Math.max(0, this.last) > 3)
       this.gapStart ??= Math.max(0, this.last)

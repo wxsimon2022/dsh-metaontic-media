@@ -28,7 +28,7 @@ const {
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
 export const educationName = 'metaontic-education-mcp'
 const expected =
-  'environment_check platform_open course_search course_detail lesson_list lesson_view lesson_analyze lesson_status lesson_resume lesson_export platform_close'
+  'environment_check platform_open course_search course_detail lesson_list lesson_view lesson_analyze lesson_status lesson_resume lesson_export document_export platform_close'
     .split(' ')
     .map((x) => 'education_' + x)
     .sort()
