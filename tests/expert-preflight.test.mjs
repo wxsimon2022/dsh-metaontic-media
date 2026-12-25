@@ -151,3 +151,24 @@ test('精确 npm 版本不存在、已弃用及摘要不匹配分别报告', asy
     ),
   ).rejects.toMatchObject({ code: 'MCP_INTEGRITY_MISMATCH' })
 })
+
+test('一次报告全部缺失工具和契约变化，仅输出安全的注册工具名', () => {
+  const schema = { type: 'object', additionalProperties: false }
+  const expected = { tools: ['a', 'b', 'c'].map((name) => ({ name, schema })) }
+  try {
+    assertToolContract(
+      [
+        { name: 'b', inputSchema: { type: 'string' } },
+        { name: 'c', inputSchema: { type: 'number' } },
+      ],
+      ['a', 'b', 'c'],
+      expected,
+    )
+    throw Error('应拒绝')
+  } catch (error) {
+    expect(error).toMatchObject({
+      code: 'MCP_REQUIRED_TOOL_MISSING',
+      details: { missingTools: ['a'], schemaMismatches: ['b', 'c'] },
+    })
+  }
+})

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -34,14 +35,17 @@ const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
 const {
   StdioClientTransport,
 } = require('@modelcontextprotocol/sdk/client/stdio.js')
+const sha512File = (file) =>
+  createHash('sha512').update(readFileSync(file)).digest('hex')
 const baseline = JSON.parse(
   readFileSync(join(root, 'docs/mcp/tool-contract.json'), 'utf8'),
 )
 
 export class PreflightFailure extends Error {
-  constructor(code) {
+  constructor(code, details) {
     super(code)
     this.code = code
+    this.details = details
   }
 }
 
@@ -130,8 +134,13 @@ function contractShape(value) {
 export function assertToolContract(tools, required, contract = baseline) {
   const discovered = new Map(tools.map((tool) => [tool.name, tool]))
   requireCheck(discovered.size === tools.length, 'MCP_TOOL_DUPLICATE')
+  const missingTools = []
+  const schemaMismatches = []
   for (const name of required) {
-    requireCheck(discovered.has(name), 'MCP_REQUIRED_TOOL_MISSING')
+    if (!discovered.has(name)) {
+      missingTools.push(name)
+      continue
+    }
     const expected = contract.tools.find((tool) => tool.name === name)
     try {
       assert(expected)
@@ -140,9 +149,17 @@ export function assertToolContract(tools, required, contract = baseline) {
         contractShape(expected.schema),
       )
     } catch {
-      throw new PreflightFailure('MCP_TOOL_SCHEMA_MISMATCH')
+      schemaMismatches.push(name)
     }
   }
+  // 只输出注册表已知的工具名，不输出不可信的远程 Schema 或凭证。
+  if (missingTools.length || schemaMismatches.length)
+    throw new PreflightFailure(
+      missingTools.length
+        ? 'MCP_REQUIRED_TOOL_MISSING'
+        : 'MCP_TOOL_SCHEMA_MISMATCH',
+      { missingTools, schemaMismatches },
+    )
 }
 
 export function assertHealth(result, configured, version) {
@@ -275,6 +292,7 @@ export async function runExpertPreflight(
   const launchProbe = services.probe ?? probe
   const report = {
     expertId: id,
+    expertVersion: projectVersion,
     mode: local ? 'local-candidate' : 'published',
     dependencyKind: definition.workbuddyMcpVersion ? 'inline' : 'market',
     status: 'failed',
@@ -301,6 +319,7 @@ export async function runExpertPreflight(
         stdio: 'ignore',
       },
     )
+    report.expertSha512 = sha512File(zip)
     pass()
 
     stage = 'dependency'
@@ -327,6 +346,7 @@ export async function runExpertPreflight(
       assertTokenSchema(readZip(file, 'token-schema.json'))
       if (local) assert.equal(version, projectVersion)
       report.connectorVersion = meta.version
+      report.connectorSha512 = sha512File(file)
       report.declaredMcpVersion = version
     }
     pass()
@@ -352,8 +372,32 @@ export async function runExpertPreflight(
       const record = await registryResolve(version)
       requireCheck(record.version === version, 'MCP_REGISTRY_VERSION_MISMATCH')
       failureCode = 'MCP_DOWNLOAD_OR_INTEGRITY_FAILED'
-      await registryDownload(record)
+      const archive = join(cwd, 'published-mcp.tgz')
+      await writeFile(archive, await registryDownload(record))
       report.npmIntegrity = record.integrity
+      pass()
+      // 验证已核对 integrity 的真实发布字节；不是工作区候选或正式 npx
+      // 失败后的降级。另用全新缓存验证 ZIP 声明的精确启动命令。
+      stage = 'published-tarball-contract'
+      failureCode = 'MCP_PROTOCOL_PROBE_FAILED'
+      const archiveCwd = join(cwd, 'verified-archive')
+      await mkdir(archiveCwd)
+      await writeFile(join(archiveCwd, 'empty.npmrc'), '')
+      await writeFile(join(archiveCwd, 'empty-global.npmrc'), '')
+      await launchProbe({
+        server,
+        launchArgs: [
+          '-y',
+          '--offline',
+          '--package=' + archive,
+          'metaontic-media-mcp',
+        ],
+        cwd: archiveCwd,
+        configured: false,
+        local: true,
+        version,
+        requiredTools: definition.requiredTools,
+      })
     }
     pass()
 
@@ -384,6 +428,9 @@ export async function runExpertPreflight(
         error instanceof PreflightFailure || error instanceof McpRegistryError
           ? error.code
           : failureCode,
+      ...(error instanceof PreflightFailure && error.details
+        ? error.details
+        : {}),
     })
   } finally {
     if (cwd) await rm(cwd, { recursive: true, force: true })
