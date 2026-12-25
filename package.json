@@ -8,6 +8,8 @@
   },
   "packageManager": "pnpm@10.20.0",
   "scripts": {
+    "build:education": "node scripts/build/education.mjs",
+    "pack:education": "pnpm build:education && npm pack ./dist/education --pack-destination dist/education",
     "build": "node scripts/release/pipeline.mjs build --targets=all",
     "build:packages": "pnpm version:check && pnpm --filter './packages/*' run build",
     "typecheck": "tsc --noEmit",
