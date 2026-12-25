@@ -1,5 +1,37 @@
 # 更新日志
 
+## v1.0.21
+
+### Added 新增
+
+- feat: 接入教育 MCP 独立发版和 WorkBuddy 连接器，完善课堂诊断与双端备课引导 (42e487f)
+- feat: 为备课助手增加可选外研选课、课堂字幕分段记录和教育 MCP (bd8d2c8)
+- feat: 完善三个专家的局部修改、交付核验和备课流程，加快专家独立打包 (0cba8e8)
+- feat: 备课助手按需调用 AskUserQuestion 并在缺少弹窗时回退文字选择 (41be1bc)
+- feat: 新增双端 MetaOntic备课助手及独立教学验收流程 (4bee010)
+
+### Changed 调整
+
+- Merge remote-tracking branch 'origin/master' (a70c0bd)
+- Merge pull request #35 from wxsimon2022/feat/education-release (08b2191)
+- Merge remote-tracking branch 'origin/master' (0e9d61d)
+- Merge pull request #34 from wxsimon2022/feat/education-unischool (757b7bb)
+- Merge pull request #33 from wxsimon2022/feat/expert-quality-pack (80820dc)
+- Merge remote-tracking branch 'origin/master' (815fdb6)
+- Merge pull request #32 from wxsimon2022/fix/expert-revised-instructions (1218325)
+- Merge pull request #31 from wxsimon2022/feat/lesson-planner-expert (16b1b03)
+- init (1e4b333)
+
+### Fixed 修复
+
+- fix: 三个专家按最新指令处理过期授权、取消与交付范围 (4825f90)
+
+### Deprecated 废弃
+
+### Removed 移除
+
+### Breaking Changes 不兼容变更
+
 ## v1.0.20
 
 ### Added 新增
