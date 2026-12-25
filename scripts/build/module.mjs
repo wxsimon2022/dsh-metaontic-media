@@ -100,6 +100,7 @@ if (app && (!buddy || target === 'all' || target === 'connector')) {
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
   const output = join(dir, '../../dist/dsh')
+  copyFileSync('README.md', join(output, 'README.md'))
   // 在构建期选取角色，避免每个 DSH 入口重复打入所有专家的提示词。
   const { getExpertProfile } =
     await import('../../packages/prompts/dist/index.js')

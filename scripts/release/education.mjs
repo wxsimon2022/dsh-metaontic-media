@@ -1,3 +1,4 @@
+import { checkNpmPage } from './npm-page.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -139,6 +140,7 @@ export async function verifyEducation(file, version, local = true) {
     }
     const pkg = JSON.parse(readFileSync(join(temp, 'package.json'), 'utf8'))
     assert.equal(pkg.name, educationName)
+    if (local) checkNpmPage(pkg, readFileSync(join(temp, 'README.md'), 'utf8'))
     assert.equal(pkg.version, version)
     assert.deepEqual(pkg.bin, { [educationName]: './index.js' })
     assert(!pkg.scripts)

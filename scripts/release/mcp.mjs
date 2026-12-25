@@ -1,3 +1,4 @@
+import { checkNpmPage } from './npm-page.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -58,7 +59,7 @@ function checkDist() {
   assert.equal(pkg.version, version)
   assert.equal(
     pkg.description,
-    'An MCP server for AI image generation, article illustrations, cover design and visual content creation powered by MetaOntic AI.',
+    'MetaOntic MCP server for Seedream image generation and editing, illustrated articles and Seedance text-to-video and image-to-video. 支持图片创作、图文排版和短视频生成。',
   )
   for (const keyword of [
     'mcp',
@@ -76,7 +77,7 @@ function checkDist() {
   assert.deepEqual(pkg.bin, { 'metaontic-media-mcp': './index.js' })
   assert.deepEqual(pkg.files, ['index.js', 'README.md'])
   assert.equal(pkg.engines.node, '>=22')
-  assert.equal(pkg.homepage, 'https://ai.bileego.com/')
+  checkNpmPage(pkg, readFileSync(join(dist, 'README.md'), 'utf8'))
   assert.equal(
     pkg.repository.url,
     'https://github.com/wxsimon2022/dsh-metaontic-media.git',
