@@ -100,12 +100,16 @@ if (app && (!buddy || target === 'all' || target === 'connector')) {
 if (app && basename(dir) === 'dsh') {
   const { build } = await import('esbuild')
   const output = join(dir, '../../dist/dsh')
+  // 在构建期选取角色，避免每个 DSH 入口重复打入所有专家的提示词。
+  const { getExpertProfile } =
+    await import('../../packages/prompts/dist/index.js')
   for (const id of products.experts.keys()) {
+    const profile = getExpertProfile(id)
     const writer = await build({
       write: false,
       charset: 'utf8',
       stdin: {
-        contents: `import { createExpertApply } from './src/agents/preset.ts'; export { inject } from './src/agents/preset.ts'; export const apply = createExpertApply(${JSON.stringify(id)});`,
+        contents: `import { createProfileApply } from './src/agents/register.ts'; export { inject } from './src/agents/register.ts'; export const apply = createProfileApply(${JSON.stringify(profile)});`,
         resolveDir: dir,
       },
       outfile: join(output, id + '.js'),

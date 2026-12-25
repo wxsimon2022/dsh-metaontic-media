@@ -15,6 +15,7 @@ import {
 } from '../build/connector-config.mjs'
 import { mcpProbeEnvironment } from './mcp-env.mjs'
 import {
+  expertDependencies,
   inlineMcpFile,
   inlineExpertMcpConfig,
   pluginFile,
@@ -36,10 +37,6 @@ import {
 const require = createRequire(
   new URL('../../apps/mcp/package.json', import.meta.url),
 )
-const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
-const {
-  StdioClientTransport,
-} = require('@modelcontextprotocol/sdk/client/stdio.js')
 const sha512File = (file) =>
   createHash('sha512').update(readFileSync(file)).digest('hex')
 const baseline = JSON.parse(
@@ -58,6 +55,11 @@ function requireCheck(condition, code) {
   if (!condition) throw new PreflightFailure(code)
 }
 
+export function expertDependencyKind(definition) {
+  if (definition.connectors.length === 0) return 'host-only'
+  return definition.workbuddyMcpVersion ? 'inline' : 'market'
+}
+
 export function parsePreflightArgs(argv) {
   const args = argv.filter((arg) => arg !== '--')
   const local = args.includes('--local')
@@ -73,7 +75,9 @@ export function parsePreflightArgs(argv) {
   const definition = expertDefinition(id)
   const connectorZip = connectorFlags[0]?.slice('--connector-zip='.length)
   assert(!connectorFlags.length || connectorZip)
-  assert(!connectorZip || (!local && !definition.workbuddyMcpVersion))
+  assert(
+    !connectorZip || (!local && expertDependencyKind(definition) === 'market'),
+  )
   return { id, local, connectorZip: connectorZip && resolve(connectorZip) }
 }
 
@@ -190,6 +194,10 @@ async function probe({
   version,
   requiredTools,
 }) {
+  const { Client } = require('@modelcontextprotocol/sdk/client/index.js')
+  const {
+    StdioClientTransport,
+  } = require('@modelcontextprotocol/sdk/client/stdio.js')
   const client = new Client({
     name: 'metaontic-expert-preflight',
     version: '1.0.0',
@@ -268,7 +276,7 @@ export async function runExpertPreflight(
     expertId: id,
     expertVersion: projectVersion,
     mode: local ? 'local-candidate' : 'published',
-    dependencyKind: definition.workbuddyMcpVersion ? 'inline' : 'market',
+    dependencyKind: expertDependencyKind(definition),
     status: 'failed',
     checks: [],
     publishedDependencyVerified: false,
@@ -300,6 +308,16 @@ export async function runExpertPreflight(
     failureCode = 'DEPENDENCY_CONFIG_INVALID'
     const connectorId = definition.connectors[0]
     const dependencies = readZip(zip, pluginFile).dependencies
+    // 仅使用宿主能力时仍完整验收 Expert ZIP，不探测媒体服务或凭证。
+    if (report.dependencyKind === 'host-only') {
+      requireCheck(connectorZip === undefined, 'UNEXPECTED_CONNECTOR_ARCHIVE')
+      assert.deepEqual(dependencies, expertDependencies(definition))
+      assert.deepEqual(definition.requiredTools, [])
+      assert(!Object.hasOwn(definition, 'workbuddyMcpVersion'))
+      pass()
+      report.status = 'passed'
+      return report
+    }
     let server
     if (definition.workbuddyMcpVersion) {
       assert.deepEqual(dependencies, { mcpServers: './' + inlineMcpFile })
@@ -436,7 +454,8 @@ export async function runPreflightCli(argv, { legacy = false } = {}) {
   }
   console.log(JSON.stringify(report, null, 2))
   if (report.status !== 'passed') process.exitCode = 1
-  else if (legacy) console.log('所需工具发现及测试凭证注入通过')
+  else if (legacy && report.dependencyKind !== 'host-only')
+    console.log('所需工具发现及测试凭证注入通过')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

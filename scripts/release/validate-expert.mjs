@@ -66,7 +66,6 @@ function readSkill(read, spec) {
 export function validateExpert(read, prompts, version, connector, id) {
   const { definition, agentFile, expertFiles, skillSpecs, skillPaths } =
     expertLayout(id)
-  connector ??= readConnectorIdentity(definition.connectors[0])
   const brand = prompts[definition.brand]
   assert(
     brand && typeof prompts[definition.prompt] === 'string',
@@ -96,11 +95,14 @@ export function validateExpert(read, prompts, version, connector, id) {
   assert.match(plugin.description, /[A-Za-z]/)
   assert.match(plugin.author.name, /\S/)
   assert.match(plugin.author.email, /^[^@\s]+@[^@\s]+\.[^@\s]+$/)
-  assert.equal(
-    connector.source,
-    connector.mcpServer,
-    'Connector source 与 MCP Server 标识不一致',
-  )
+  if (definition.connectors.length) {
+    connector ??= readConnectorIdentity(definition.connectors[0])
+    assert.equal(
+      connector.source,
+      connector.mcpServer,
+      'Connector source 与 MCP Server 标识不一致',
+    )
+  }
   assert.deepEqual(
     plugin.dependencies,
     expertDependencies(definition, connector),

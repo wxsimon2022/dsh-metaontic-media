@@ -65,6 +65,93 @@ test('提审检查必须指定人工记录且不接受离线模式', () => {
     expect(() => parseReviewArgs(args)).toThrow()
 })
 
+const teachingReport = {
+  expertId: 'lesson-planner',
+  expertVersion: '1.0.17',
+  expertSha512: 'teaching-expert-hash',
+  status: 'passed',
+  mode: 'published',
+  dependencyKind: 'host-only',
+  publishedDependencyVerified: false,
+  checks: [
+    { id: 'expert-archive', status: 'passed' },
+    { id: 'dependency', status: 'passed' },
+  ],
+}
+
+test('备课助手必须按当前专家归档手工验证教学产物，不要求虚构的 npm 或媒体账号证据', () => {
+  const template = createEvidenceTemplate(teachingReport)
+  expect(template).not.toHaveProperty('mcpVersion')
+  expect(template).not.toHaveProperty('npmIntegrity')
+  expect(template).not.toHaveProperty('connectorSha512')
+  expect(Object.keys(template.checks)).toEqual([
+    'lesson-video-source-verified',
+    'student-privacy-protected',
+    'lesson-design-aligned',
+    'editable-pptx-delivered',
+    'unit-knowledge-organized',
+    'tiered-homework-and-answers',
+    'missing-host-capability-handled',
+  ])
+  const evidence = { ...template, checkedAt: '2026-12-25T00:00:00Z' }
+  expect(evaluateReview(teachingReport, evidence).reviewReady).toBe(false)
+  for (const check of Object.values(evidence.checks))
+    Object.assign(check, { status: 'passed', reference: '模拟验收条目' })
+  expect(evaluateReview(teachingReport, evidence)).toMatchObject({
+    reviewReady: true,
+    hostStatus: 'manual-attested',
+    marketStatus: 'not-required-for-host-only',
+    realAccountStatus: 'not-applicable',
+    publishedDependencyVerified: false,
+  })
+  for (const key of Object.keys(evidence.checks)) {
+    const checks = { ...evidence.checks, [key]: { status: 'skipped' } }
+    expect(
+      evaluateReview(teachingReport, { ...evidence, checks }),
+    ).toMatchObject({
+      reviewReady: false,
+      checks: [{ code: 'HOST_EVIDENCE_INCOMPLETE', incompleteChecks: [key] }],
+    })
+  }
+  expect(
+    evaluateReview(teachingReport, { ...evidence, expertSha512: 'old' })
+      .reviewReady,
+  ).toBe(false)
+  for (const invalid of [
+    { ...teachingReport, checks: [] },
+    { ...teachingReport, checks: {} },
+    { ...teachingReport, expertId: 'unknown-expert' },
+    { ...teachingReport, mode: 'local-candidate' },
+    { ...teachingReport, status: 'failed' },
+    { ...teachingReport, publishedDependencyVerified: true },
+    { ...teachingReport, dependencyKind: 'market' },
+  ]) {
+    expect(() => createEvidenceTemplate(invalid)).toThrow()
+    expect(evaluateReview(invalid, evidence).reviewReady).toBe(false)
+  }
+})
+
+test.each(['copywriter', 'image-designer'])(
+  '伪造宿主依赖类型不能绕过媒体专家的 MCP 与连接器验收：%s',
+  (id) => {
+    const { evidence, preflight } = fixture(id)
+    for (const forged of [
+      { ...teachingReport, expertId: id },
+      { ...preflight, dependencyKind: 'host-only' },
+      {
+        ...preflight,
+        dependencyKind: id === 'copywriter' ? 'inline' : 'market',
+      },
+    ]) {
+      expect(() => createEvidenceTemplate(forged)).toThrow()
+      expect(evaluateReview(forged, evidence)).toMatchObject({
+        reviewReady: false,
+        checks: [{ code: 'PUBLISHED_DEPENDENCY_NOT_VERIFIED' }],
+      })
+    }
+  },
+)
+
 test.each(['copywriter', 'image-designer'])(
   '仅精确依赖预检成功和当前 ZIP 人工验收记录允许进入提审检查：%s',
   (id) => {

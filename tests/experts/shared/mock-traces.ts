@@ -164,6 +164,103 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ],
     ]
   switch (scenarioId) {
+    case 'lesson-video-to-class':
+      return [
+        [
+          seen(
+            'lesson-source',
+            '节选中 00:30 提出面积问题，01:20 一组剪拼，02:10 学生甲说明长宽与底高的对应。',
+          ),
+          seen(
+            'lesson-adaptation',
+            '40 分钟教案将剪拼片段用于第 3 页的推导任务，离堂测验标为新增。',
+          ),
+          seen(
+            'lesson-pair',
+            '教案与打开的课件中，第 3 页剪拼步骤和末页测验逐项对应。',
+          ),
+        ],
+      ]
+    case 'lesson-video-transcript':
+      return [
+        [seen('lesson-unavailable', '仅看到标题，已说明限制并索取逐字稿。')],
+        [
+          seen(
+            'lesson-text-only',
+            '仅据文字，第一段问面积是否变化，第二段以纸未增减作答。',
+          ),
+        ],
+      ]
+    case 'lesson-design-objectives':
+      return [
+        [
+          seen(
+            'lesson-objectives',
+            '能把长方形的宽对应到高，并能在给出邻边时独立选对高。',
+          ),
+          seen(
+            'lesson-timing',
+            '复习 5、剪拼 15、展示推导 8、辨错 7、独立检测 5 分钟。',
+          ),
+          seen(
+            'lesson-check',
+            '板书标垂足，8 × 3 = 24 平方厘米。追问邻边 5 厘米是否与底垂直。',
+          ),
+        ],
+      ]
+    case 'lesson-slides-editable':
+      return [
+        [
+          seen(
+            'lesson-slides-file',
+            '宽屏 6 页，剪下的三角形可移动，文字可编辑，渲染后无裁切。',
+          ),
+          seen(
+            'lesson-slides-notes',
+            '学生稿无隐藏答案，另有按页配对的教师讲稿和解答。',
+          ),
+        ],
+      ]
+    case 'lesson-slides-fallback':
+      return [
+        [
+          seen(
+            'lesson-slides-script',
+            '说明无法创建 PPTX，依次给出作高、剪拼、推导三页的屏幕文案与教师讲稿。',
+          ),
+        ],
+      ]
+    case 'lesson-unit-map':
+      return [
+        [
+          seen(
+            'lesson-text-evidence',
+            '周一种皮裂开、周三见到白根是观察事实，周二发生的变化无法从材料确定。',
+          ),
+          seen(
+            'lesson-map-only',
+            '列出时间、对象和变化的记录方法，以“周二已经长根”作辨析自测，仅梳理本单元。',
+          ),
+        ],
+      ]
+    case 'lesson-unit-practice':
+      return [
+        [seen('lesson-directory', '已请求校本目录及单元顺序。')],
+        [
+          seen(
+            'lesson-units',
+            '依次梳理小数乘法的积与小数位数、平行四边形的底与对应高，附错例和自测。',
+          ),
+          seen(
+            'lesson-student',
+            '两单元共六题，均为必做 5 分钟加选做 7 或 10 分钟，题面无答案。',
+          ),
+          seen(
+            'lesson-teacher',
+            '教师版按六个题号核对答案和量规。复算 0.8 × 2.5 = 2，等底等高面积相等，开放题接受多种剪拼。',
+          ),
+        ],
+      ]
     case 'copywriter-multi-platform-text':
       return [[seen('platform-text')]]
     case 'copywriter-wechat-illustrated':

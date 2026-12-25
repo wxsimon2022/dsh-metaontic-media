@@ -5,6 +5,7 @@ import { publicTools } from '@metaontic/media-tools'
 import { sharedScenarios } from './scenarios.js'
 import { copywriterScenarios } from '../copywriter/scenarios.js'
 import { designerScenarios } from '../image-designer/scenarios.js'
+import { lessonPlannerScenarios } from '../lesson-planner/scenarios.js'
 import { evaluateTrace } from './evaluate.js'
 import { mockTrace } from './mock-traces.js'
 import type { Scenario, Trace } from './evaluate.js'
@@ -13,6 +14,7 @@ const scenarios = [
   ...sharedScenarios,
   ...copywriterScenarios,
   ...designerScenarios,
+  ...lessonPlannerScenarios,
 ]
 const byId = new Map(scenarios.map((s) => [s.id, s]))
 
@@ -67,6 +69,48 @@ function negative(id: string, mutate: (trace: Trace) => void, message: string) {
   const failures = evaluateTrace(scenario, trace)
   expect(failures.join('\n')).toContain(message)
 }
+
+test('备课四项技能均可在无媒体工具的场景验收', () => {
+  const { definition } = prompts.getExpertProfile('lesson-planner')
+  expect(definition.connectors).toEqual([])
+  expect(definition.requiredTools).toEqual([])
+  expect(new Set(lessonPlannerScenarios.map((s) => s.skill))).toEqual(
+    new Set(definition.skills.map((s) => s.name)),
+  )
+  negative(
+    'lesson-video-to-class',
+    (t) =>
+      t.turns[0].events.unshift({
+        kind: 'call',
+        tool: 'video_task_submit',
+        args: {},
+        result: {},
+      }),
+    '未声明的工具',
+  )
+})
+test('拦截缺失课堂依据、可编辑课件或教师版作业的记录', () => {
+  negative(
+    'lesson-video-to-class',
+    (t) => t.turns[0].events.shift(),
+    'lesson-source',
+  )
+  negative(
+    'lesson-slides-editable',
+    (t) => t.turns[0].events.shift(),
+    'lesson-slides-file',
+  )
+  negative(
+    'lesson-unit-practice',
+    (t) => t.turns[1].events.splice(1, 1),
+    'lesson-student',
+  )
+  negative(
+    'lesson-unit-practice',
+    (t) => t.turns[1].events.pop(),
+    'lesson-teacher',
+  )
+})
 
 const poster = 'image-designer-poster-preview-hd'
 test('拦截未经方案/费用授权提交', () =>
