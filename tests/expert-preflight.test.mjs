@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest'
+import { assertTokenPresentation } from '../scripts/build/connector-config.mjs'
 import { mcpProbeEnvironment } from '../scripts/release/mcp-env.mjs'
 import {
   parsePreflightArgs,
@@ -206,4 +207,25 @@ test('真实 npm 探测保留无凭证代理和 CA，不继承真实 Token、npm
   const offline = mcpProbeEnvironment('/test/cwd', '', true, undefined, source)
   expect(offline).not.toHaveProperty('HTTP_PROXY')
   expect(offline.METAONTIC_API_KEY).toBe('')
+})
+
+test('构建表单校验展示结构而非固定文案，仍拒绝不安全字段和非 HTTPS 文档', () => {
+  const schema = {
+    title: '新的标题',
+    description: '新的说明',
+    docLabel: '帮助',
+    docUrl: 'https://example.com/help',
+    fields: [{ key: 'METAONTIC_API_KEY', type: 'password', required: true }],
+  }
+  expect(() => assertTokenPresentation(schema)).not.toThrow()
+  expect(() => assertTokenPresentation({ ...schema, title: ' ' })).toThrow()
+  expect(() =>
+    assertTokenPresentation({ ...schema, docUrl: 'http://example.com' }),
+  ).toThrow()
+  expect(() =>
+    assertTokenPresentation({
+      ...schema,
+      fields: [{ ...schema.fields[0], value: 'preset' }],
+    }),
+  ).toThrow()
 })

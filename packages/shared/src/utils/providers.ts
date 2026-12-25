@@ -13,7 +13,9 @@ export function normalizeApiKey(value?: string) {
     /[^!-~]/.test(value.trim())
   )
     throw new MediaError('INVALID_CONFIG')
-  return value.trim()
+  const key = value.trim()
+  // 宿主未替换凭证占位符时，三端都不得将其作为真实密钥发送。
+  return key === '${METAONTIC_API_KEY}' ? '' : key
 }
 export function credentialsFrom(config: ConfigProvider): CredentialProvider {
   return {

@@ -1,16 +1,25 @@
 import type { ConfigProvider, RuntimeConfig } from '@metaontic/media-contracts'
+import { normalizeApiKey } from '@metaontic/media-shared'
 
 export function configAdapter(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): ConfigProvider {
   const apiKey = () => {
     const value = env.METAONTIC_API_KEY
-    // Connector 未完成变量替换时，禁止把模板作为 Bearer 凭证发出。
-    if (typeof value !== 'string' || value.trim() === '${METAONTIC_API_KEY}')
-      return ''
-    return value
+    try {
+      return normalizeApiKey(value)
+    } catch {
+      // 保留非法值供凭证解析返回 INVALID_CONFIG；不得因错误配置关闭 stdio。
+      return value ?? ''
+    }
   }
-  const isConfigured = () => Boolean(apiKey())
+  const isConfigured = () => {
+    try {
+      return Boolean(normalizeApiKey(env.METAONTIC_API_KEY))
+    } catch {
+      return false
+    }
+  }
   return {
     read: (): Readonly<RuntimeConfig> => ({ apiKey: apiKey() }),
     isConfigured,

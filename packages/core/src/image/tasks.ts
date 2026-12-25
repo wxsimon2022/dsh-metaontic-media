@@ -67,6 +67,11 @@ type Started = {
   fingerprint?: string
   createdAt?: number
 }
+type FinalReservation = {
+  taskId: string
+  createdAt?: number
+  fingerprint?: string
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const path = (id: string, name: string) => {
   if (!uuid.test(id)) throw new MediaError('INVALID_ARGUMENT')
@@ -211,6 +216,27 @@ async function submissionStatus(
     )
   return unknown(taskId, stage)
 }
+async function existingFinal(
+  ctx: ToolContext,
+  reservation: FinalReservation,
+  digest: string,
+) {
+  // 旧版关系没有摘要时，仅接受原 started 记录可证明的完全相同请求。
+  // 无法证明时不能重新提交，也不能把旧高清图冒充本次修改结果。
+  const started = await read<Started>(ctx, reservation.taskId, 'started')
+  const fingerprint = reservation.fingerprint ?? started?.fingerprint
+  if (
+    fingerprint !== digest ||
+    (started && (started.stage !== 'final' || started.fingerprint !== digest))
+  )
+    throw new MediaError('INVALID_ARGUMENT')
+  return submissionStatus(
+    ctx,
+    reservation.taskId,
+    'final',
+    reservation.createdAt,
+  )
+}
 async function commitResult(
   ctx: ToolContext,
   result: TaskResult,
@@ -318,13 +344,6 @@ export async function submitImageTask(
     // 高清制作必须沿用确认过的素材与模型；额外尺寸以用户确认的参数为准。
     const { size, width, height, aspectRatio, prompt, fit, purpose } =
       request.input
-    const existing = await read<{ taskId: string; createdAt?: number }>(
-      ctx,
-      request.previewTaskId,
-      'final',
-    )
-    if (existing)
-      return submissionStatus(ctx, existing.taskId, 'final', existing.createdAt)
     if (
       (request.input.model && request.input.model !== prior.model) ||
       (aspectRatio &&
@@ -332,6 +351,12 @@ export async function submitImageTask(
         aspectRatio !== prior.aspectRatio)
     )
       throw new MediaError('INVALID_ARGUMENT')
+    const existing = await read<FinalReservation>(
+      ctx,
+      request.previewTaskId,
+      'final',
+    )
+    if (existing) return existingFinal(ctx, existing, digest)
     const exact =
       size ?? (width || height ? undefined : submitted.completion.input.size)
     input = {
@@ -375,15 +400,16 @@ export async function submitImageTask(
       !(await create(ctx, request.previewTaskId!, 'final', {
         taskId,
         createdAt,
-      }))
+        fingerprint: digest,
+      } satisfies FinalReservation))
     ) {
-      const existing = await read<{ taskId: string; createdAt?: number }>(
+      const existing = await read<FinalReservation>(
         ctx,
         request.previewTaskId!,
         'final',
       )
       if (!existing) throw new MediaError('IMAGE_SAVE_FAILED')
-      return submissionStatus(ctx, existing.taskId, stage, existing.createdAt)
+      return existingFinal(ctx, existing, digest)
     }
   }
   if (

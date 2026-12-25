@@ -37,6 +37,55 @@ export function parseReviewArgs(argv) {
   return { ...parsed, evidenceFile }
 }
 
+function verifiedDependency(preflight) {
+  return (
+    preflight.mode === 'published' &&
+    preflight.status === 'passed' &&
+    preflight.publishedDependencyVerified === true &&
+    preflight.testedMcpVersion === preflight.declaredMcpVersion
+  )
+}
+
+function evidenceIdentity(preflight) {
+  return {
+    expertId: preflight.expertId,
+    expertVersion: preflight.expertVersion,
+    expertSha512: preflight.expertSha512,
+    mcpVersion: preflight.declaredMcpVersion,
+    npmIntegrity: preflight.npmIntegrity,
+    ...(preflight.dependencyKind === 'market'
+      ? {
+          connectorVersion: preflight.connectorVersion,
+          connectorSha512: preflight.connectorSha512,
+        }
+      : {}),
+  }
+}
+
+// 仅从通过线上预检的实际归档生成模板，所有真实宿主项目仍待人工验收。
+export function createEvidenceTemplate(preflight) {
+  assert(verifiedDependency(preflight), 'PUBLISHED_DEPENDENCY_NOT_VERIFIED')
+  const identity = evidenceIdentity(preflight)
+  assert(
+    Object.values(identity).every(
+      (value) => typeof value === 'string' && value,
+    ),
+    'HOST_EVIDENCE_ARTIFACT_MISMATCH',
+  )
+  return {
+    source: 'manual-host',
+    host: 'workbuddy',
+    checkedAt: '',
+    ...identity,
+    checks: Object.fromEntries(
+      requiredHostChecks(preflight.expertId).map((id) => [
+        id,
+        { status: 'pending', reference: '' },
+      ]),
+    ),
+  }
+}
+
 export function evaluateReview(preflight, evidence) {
   const result = {
     status: 'failed',
@@ -58,27 +107,10 @@ export function evaluateReview(preflight, evidence) {
     })
     return result
   }
-  if (
-    preflight.mode !== 'published' ||
-    preflight.status !== 'passed' ||
-    !result.publishedDependencyVerified ||
-    preflight.testedMcpVersion !== preflight.declaredMcpVersion
-  )
+  if (!verifiedDependency(preflight))
     return fail('PUBLISHED_DEPENDENCY_NOT_VERIFIED')
   const required = requiredHostChecks(preflight.expertId)
-  const expected = {
-    expertId: preflight.expertId,
-    expertVersion: preflight.expertVersion,
-    expertSha512: preflight.expertSha512,
-    mcpVersion: preflight.declaredMcpVersion,
-    npmIntegrity: preflight.npmIntegrity,
-    ...(preflight.dependencyKind === 'market'
-      ? {
-          connectorVersion: preflight.connectorVersion,
-          connectorSha512: preflight.connectorSha512,
-        }
-      : {}),
-  }
+  const expected = evidenceIdentity(preflight)
   if (
     !evidence ||
     evidence.source !== 'manual-host' ||
@@ -125,6 +157,22 @@ export function evaluateReview(preflight, evidence) {
 
 async function main(argv) {
   let result
+  if (argv.includes('--template')) {
+    try {
+      assert.equal(argv.filter((arg) => arg === '--template').length, 1)
+      const options = parsePreflightArgs(
+        argv.filter((arg) => arg !== '--template'),
+      )
+      assert(!options.local, '验收模板不接受离线候选')
+      const preflight = await runExpertPreflight(options)
+      console.log(JSON.stringify(createEvidenceTemplate(preflight), null, 2))
+    } catch {
+      // 不输出包含路径、凭证或半成品的假证据。
+      console.error('无法生成验收模板：正式依赖预检失败或参数无效')
+      process.exitCode = 1
+    }
+    return
+  }
   try {
     const { evidenceFile, ...options } = parseReviewArgs(argv)
     const evidence = JSON.parse(readFileSync(evidenceFile, 'utf8'))

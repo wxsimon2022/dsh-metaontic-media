@@ -23,6 +23,7 @@ for (const platform of ['dsh', 'workbuddy']) {
     expect(config(' ' + key + ' ').read()).toEqual({ apiKey: key })
     expect(config(key).summary()).toEqual({ configured: true })
     expect(config('  ').isConfigured()).toBe(false)
+    expect(config('  ${METAONTIC_API_KEY}  ').isConfigured()).toBe(false)
     expect(config().isConfigured()).toBe(false)
     expect(() => config(key + '\n')).toThrow(
       expect.objectContaining({ code: 'INVALID_CONFIG' }),
