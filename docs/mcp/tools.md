@@ -153,3 +153,40 @@ article_compose、article_image_replace、article_get 和 article_restore 保留
 ```
 
 视频模型偏好返回 videoModel（旧图片调用仍返回 imageModel）。每次只允许设置一种模型；默认不指定 type 保持图片行为。任务历史本地查找不查询渠道，按原视频账户隔离，可收藏及搜索；明确任务后用 video_task_get 或 video_deliver。独立 Python HTTP MCP 继续使用原 v3 基础契约子集，不接入新视频能力。
+
+## 创作工作室（v5）
+
+| 工具          | 调用约定                                                                                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| media_profile | list、get、save、activate。无 profileId 的 get 读取当前档案，新建首个档案自动激活。品牌图片用 assetId 和 versionId，角色分 logo、product、person、background、style。                     |
+| media_project | 使用 profileId，按 list、get、save 管理项目。支持搜索名称、简报、日历主题和筛选收藏。更新保留未传顶层字段，传入的数组或品牌对象整组替换。                                                 |
+| media_plan    | start 为本地日历日期，days 为 1 至 31，topics 为有序选题。按选题排期，同一天可以有多个平台。指定档案时与已有项目日历去重，返回重复、剩余和空缺数量。只做费用估算时可仅传 usage 和 rates。 |
+| media_compare | versions 按顺序传 2 至 4 个固定图片版本。返回预览元数据和相对第一版的宽高、字节差异。画面内容由能查看图片的宿主对照。                                                                     |
+| media_export  | 明确要求后传 confirmed=true 和 items，或传 profileId、projectId、revision。每份最多 36 项、源文件合计 47 MiB。返回文件清单和 ZIP 交付信息。                                               |
+
+保存或切换先读取最新 revision（首次为 0），确认用户意图再传 confirmed=true。STUDIO_CONFLICT 时重读并合并，不自动覆盖。STUDIO_UNAVAILABLE 表示宿主没有安全持久化或交付能力。STUDIO_LIMIT 时缩小项目或分批导出。
+
+创作档案与 API 账户独立。工作室只使用本地资料，不抓取外部热榜或代发。选题去重忽略大小写、标点、全半角和空白，不保证语义去重。价格按用户提供的同币种单价和数量计算，有用量但缺单价时 estimate 为 null。示例为模拟价格。
+
+```json
+{
+  "usage": { "previews": 2, "finals": 1, "videoSeconds": 5 },
+  "rates": { "currency": "CNY", "preview": 0.1, "final": 0.5, "videoSecond": 1 }
+}
+```
+
+平台取值为 wechat、rednote、douyin、channels、moments、general。文案导出示例
+
+```json
+{
+  "confirmed": true,
+  "items": [
+    {
+      "platform": "wechat",
+      "content": { "kind": "text", "text": "民勤蜜瓜的采收日记" }
+    }
+  ]
+}
+```
+
+图片和文章分别使用 image 和 article，传入作品及版本 ID。视频使用 video 和 taskId，只读取当前视频账户已成功保存的 MP4。导出不发起生成、上传或发布，须经宿主验证附件可打开后才说明已交付。

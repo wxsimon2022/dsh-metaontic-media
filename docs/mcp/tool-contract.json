@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "tools": [
     {
       "name": "media_health_check",
@@ -9,8 +9,8 @@
         "type": "object",
         "properties": {
           "checkUpdates": {
-            "type": "boolean",
-            "description": "查询 npm 正式版本"
+            "description": "查询 npm 正式版本",
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -430,10 +430,10 @@
             "enum": ["preview", "final"]
           },
           "requestId": {
+            "description": "预览任务的调用方幂等 UUID。新任务使用新 UUID，重连或重试始终使用原 UUID 与相同输入。高清由 previewTaskId 唯一标识。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "预览任务的调用方幂等 UUID。新任务使用新 UUID，重连或重试始终使用原 UUID 与相同输入。高清由 previewTaskId 唯一标识。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "input": {
             "anyOf": [
@@ -869,10 +869,10 @@
         "type": "object",
         "properties": {
           "articleId": {
+            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           }
         },
         "required": ["articleId"],
@@ -887,10 +887,10 @@
         "type": "object",
         "properties": {
           "articleId": {
+            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "versionId": {
             "description": "文章版本 ID，省略读取当前选中版本。",
@@ -911,16 +911,16 @@
         "type": "object",
         "properties": {
           "articleId": {
+            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "versionId": {
+            "description": "article_history 返回的该文章版本 ID。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "article_history 返回的该文章版本 ID。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           }
         },
         "required": ["articleId", "versionId"],
@@ -935,27 +935,27 @@
         "type": "object",
         "properties": {
           "articleId": {
+            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "同一工作区文章的任一版本 articleId。替图时明确作为父版本。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "slot": {
+            "description": "已有配图或待补图的位置，例如 cover。",
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
-            "description": "已有配图或待补图的位置，例如 cover。"
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
           },
           "assetId": {
+            "description": "已保存图片的 assetId。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "已保存图片的 assetId。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "versionId": {
+            "description": "用户选择的图片版本 ID，不能使用文章版本 ID。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "用户选择的图片版本 ID，不能使用文章版本 ID。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "alt": {
             "description": "图片说明，默认沿用原说明。",
@@ -1238,14 +1238,14 @@
         "type": "object",
         "properties": {
           "assetId": {
+            "description": "列表返回的作品 assetId。",
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$",
-            "description": "列表返回的作品 assetId。"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
           },
           "favorite": {
-            "type": "boolean",
-            "description": "true 收藏，false 取消。"
+            "description": "true 收藏，false 取消。",
+            "type": "boolean"
           },
           "label": {
             "description": "用户指定的本地作品标签。",
@@ -1430,6 +1430,639 @@
         "required": ["taskId"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "media_profile",
+      "description": "本地创作账号和品牌库。list 列出档案，get 默认读当前档案，activate 仅切换创作档案，save 传 data 保存，更新指定 profileId。写操作需明确同意并传最新 revision。品牌参考图固定作品版本，仅记录，不上传。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["list", "get", "save", "activate"]
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "niche": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "audience": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "voice": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "platforms": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "wechat",
+                    "rednote",
+                    "douyin",
+                    "channels",
+                    "moments",
+                    "general"
+                  ]
+                }
+              },
+              "avoid": {
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "products": {
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "brand": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "colors": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "fonts": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "style": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "slogan": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "references": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "logo",
+                            "person",
+                            "product",
+                            "background",
+                            "style"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": ["assetId", "versionId", "role", "label"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["name"],
+            "additionalProperties": false
+          },
+          "revision": {
+            "description": "写入必须携带上次读取的 revision",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "confirmed": {
+            "description": "用户明确同意保存或切换后传 true",
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["action"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_project",
+      "description": "按 profileId 管理本地项目、收藏、平台稿、日历和指定版本素材。list 支持 query 与 favoritesOnly，get 指定 projectId，save 传 data 和最新 revision，更新时传 projectId，数组整组替换。仅用户明确同意时保存。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["list", "get", "save"]
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "brief": {
+                "type": "string",
+                "maxLength": 1500
+              },
+              "favorite": {
+                "type": "boolean"
+              },
+              "calendar": {
+                "maxItems": 186,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "wechat",
+                        "rednote",
+                        "douyin",
+                        "channels",
+                        "moments",
+                        "general"
+                      ]
+                    },
+                    "topic": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["idea", "draft", "ready", "published"]
+                    }
+                  },
+                  "required": ["date", "platform", "topic"],
+                  "additionalProperties": false
+                }
+              },
+              "items": {
+                "maxItems": 36,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "wechat",
+                        "rednote",
+                        "douyin",
+                        "channels",
+                        "moments",
+                        "general"
+                      ]
+                    },
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "versionId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "image"
+                            }
+                          },
+                          "required": ["assetId", "versionId", "kind"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "versionId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "article"
+                            }
+                          },
+                          "required": ["assetId", "versionId", "kind"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "video"
+                            },
+                            "taskId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            }
+                          },
+                          "required": ["kind", "taskId"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "text"
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 24000
+                            }
+                          },
+                          "required": ["kind", "text"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["platform", "content"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["name"],
+            "additionalProperties": false
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "favoritesOnly": {
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "写入必须携带上次读取的 revision",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "confirmed": {
+            "description": "用户明确同意保存或切换后传 true",
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["action", "profileId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_plan",
+      "description": "免费按起始日和候选选题排 1 至 31 天日历，可指定创作档案与历史去重。usage 为预计用量，rates 仅用用户提供的真实单价估算，不扣费、不保存、不发布。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "topics": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "platforms": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "wechat",
+                "rednote",
+                "douyin",
+                "channels",
+                "moments",
+                "general"
+              ]
+            }
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "previews": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "finals": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "videoSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600
+              }
+            },
+            "required": ["previews", "finals", "videoSeconds"],
+            "additionalProperties": false
+          },
+          "rates": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "preview": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "final": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "videoSecond": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            },
+            "required": ["currency"],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_compare",
+      "description": "按顺序读取 2 至 4 个指定图片版本，比较实测尺寸、格式和字节，返回可供宿主预览的图片，不恢复版本、不生成。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "versions": {
+            "minItems": 2,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "versionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                }
+              },
+              "required": ["assetId", "versionId"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["versions"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "media_export",
+      "description": "免费在本地按平台导出素材 ZIP。传 items，或指定 profileId、projectId 和最新 revision 导出项目。仅接收文案、已保存的图片或图文版本、当前账户已完成的视频任务，不传路径。不发起创作或上传。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 36,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "wechat",
+                    "rednote",
+                    "douyin",
+                    "channels",
+                    "moments",
+                    "general"
+                  ]
+                },
+                "content": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "image"
+                        }
+                      },
+                      "required": ["assetId", "versionId", "kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "article"
+                        }
+                      },
+                      "required": ["assetId", "versionId", "kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "video"
+                        },
+                        "taskId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                        }
+                      },
+                      "required": ["kind", "taskId"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "text"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 24000
+                        }
+                      },
+                      "required": ["kind", "text"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": ["platform", "content"],
+              "additionalProperties": false
+            }
+          },
+          "confirmed": {
+            "description": "仅用户明确要求导出时传 true",
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": ["confirmed"],
+        "additionalProperties": false
+      }
     }
   ],
   "requiredResults": {
@@ -1458,9 +2091,17 @@
     "media_deliver": "assetId versionId kind delivery",
     "video_task_submit": "taskId status phase",
     "video_task_get": "taskId status phase",
-    "video_deliver": "taskId video delivery"
+    "video_deliver": "taskId video delivery",
+    "media_profile": "revision",
+    "media_project": "revision",
+    "media_plan": "calendar duplicates unfilledDays remaining estimate",
+    "media_compare": "images comparison",
+    "media_export": "files delivery"
   },
   "errorCodes": [
+    "STUDIO_CONFLICT",
+    "STUDIO_UNAVAILABLE",
+    "STUDIO_LIMIT",
     "MODEL_UNKNOWN",
     "MODEL_AMBIGUOUS",
     "PREFERENCES_READ_FAILED",

@@ -55,3 +55,4 @@ export * from './image/tasks.js'
 export { imagePreview } from './image/resize.js'
 
 export * from './video/tasks.js'
+export * from './studio/index.js'

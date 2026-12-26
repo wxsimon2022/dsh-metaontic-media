@@ -85,7 +85,7 @@ async function run(apiKey, configured) {
       tools.tools.map((tool) => tool.name).sort(),
       JSON.parse(
         process.env.MCP_EXPECTED_TOOLS ??
-          '["article_compose","article_get","article_history","article_image_replace","article_restore","asset_get","asset_history","asset_restore","image_edit","image_generate","image_inspect","image_task_get","image_task_submit","media_connection_test","media_deliver","media_health_check","media_history_favorite","media_history_get","media_history_list","media_history_search","media_model_list","media_preferences_get","media_preferences_set","video_deliver","video_task_get","video_task_submit"]',
+          '["article_compose","article_get","article_history","article_image_replace","article_restore","asset_get","asset_history","asset_restore","image_edit","image_generate","image_inspect","image_task_get","image_task_submit","media_compare","media_connection_test","media_deliver","media_export","media_health_check","media_history_favorite","media_history_get","media_history_list","media_history_search","media_model_list","media_plan","media_preferences_get","media_preferences_set","media_profile","media_project","video_deliver","video_task_get","video_task_submit"]',
       ),
     )
     const readme = execFileSync('tar', ['-xOf', archive, 'package/README.md'], {

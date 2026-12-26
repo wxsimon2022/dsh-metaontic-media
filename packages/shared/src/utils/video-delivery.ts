@@ -6,6 +6,7 @@ export function localVideoDelivery(
   writeOnce: (path: string, data: Uint8Array) => Promise<boolean>,
   read: (path: string, limit: number) => Promise<Uint8Array | undefined>,
   available: boolean,
+  filename: 'video.mp4' | 'media-kit.zip' = 'video.mp4',
 ) {
   return async (id: string, data: Uint8Array): Promise<DeliveryFile> => {
     if (!available) return { mode: 'unavailable' }
@@ -17,7 +18,8 @@ export function localVideoDelivery(
       data.length > videoProfile.outputBytes
     )
       throw Error('invalid video delivery')
-    const filename = 'video.mp4'
+    if (filename !== 'video.mp4' && filename !== 'media-kit.zip')
+      throw Error('invalid filename')
     const relativeFile = 'delivery/' + id + '/' + filename
     await writeOnce(relativeFile, data)
     const stored = await read(relativeFile, data.length)

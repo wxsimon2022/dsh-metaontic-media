@@ -16,6 +16,7 @@
     "@metaontic/media-contracts": "workspace:*",
     "@metaontic/media-shared": "workspace:*",
     "fast-png": "6.4.0",
+    "fflate": "0.8.2",
     "jpeg-js": "0.4.4",
     "zod": "^3.25.76"
   }

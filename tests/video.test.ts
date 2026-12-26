@@ -234,6 +234,12 @@ test('同一请求并发防重、失败取件继续、重启恢复、原账户�
       success: false,
       error: { code: 'VIDEO_AUTH' },
     })
+    expect(
+      await call('media_export', {
+        confirmed: true,
+        items: [{ platform: 'douyin', content: { kind: 'video', ...task } }],
+      }),
+    ).toMatchObject({ success: false, error: { code: 'VIDEO_AUTH' } })
     credential = key
     const delivered = await call('video_deliver', task)
     expect(delivered).toMatchObject({

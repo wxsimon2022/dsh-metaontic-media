@@ -68,6 +68,15 @@ export function storageAdapter(
     if (!(await createFile(path, data))) throw Error('image already exists')
   }
   return {
+    studioScope: createHash('sha256')
+      .update(JSON.stringify([process.getuid?.() ?? homedir(), process.cwd()]))
+      .digest('hex'),
+    stageBundle: localVideoDelivery(
+      (path, data) => createFile(safePath(path), data),
+      readTask,
+      true,
+      'media-kit.zip',
+    ),
     listVideoTaskIds: localVideoTaskIds(root, { join, realpath, readdir }),
     stageVideoDelivery: localVideoDelivery(
       (path, data) => createFile(safePath(path), data),
