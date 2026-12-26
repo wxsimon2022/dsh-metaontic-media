@@ -104,7 +104,42 @@ import { copywriterBrand } from './copywriter-brand.js'
 import { imageDesignerBrand } from './image-designer-brand.js'
 import { lessonPlannerBrand } from './lesson-planner-brand.js'
 export const expertDefinitions = definitions
+import { englishBrand } from './english-brand.js'
+export { englishBrand }
+import englishSystem from '../english/system.md'
+import englishHomework from '../english/homework.md'
+import englishPlan from '../english/plan.md'
+import englishScript from '../english/script.md'
+import englishSlides from '../english/slides.md'
+import englishUnit from '../english/unit.md'
+import englishVideo from '../english/video.md'
+
+const englishTeaching = (...parts: string[]) =>
+  [englishSystem, ...parts, check].map((part) => part.trim()).join('\n\n')
+export const englishHomeworkPrompt = englishTeaching(englishHomework)
+export const englishPlanPrompt = englishTeaching(englishPlan)
+export const englishScriptPrompt = englishTeaching(englishScript)
+export const englishSlidesPrompt = englishTeaching(englishSlides)
+export const englishUnitPrompt = englishTeaching(englishUnit)
+export const englishVideoPrompt = englishTeaching(englishVideo, lessonVideo)
+export const englishPrompt = englishTeaching(
+  englishHomework,
+  englishPlan,
+  englishScript,
+  englishSlides,
+  englishUnit,
+  englishVideo,
+  lessonVideo,
+)
 const resources = {
+  englishBrand,
+  englishPrompt,
+  englishHomeworkPrompt,
+  englishPlanPrompt,
+  englishScriptPrompt,
+  englishSlidesPrompt,
+  englishUnitPrompt,
+  englishVideoPrompt,
   copywriterBrand,
   copywriterPrompt,
   imageDesignerBrand,

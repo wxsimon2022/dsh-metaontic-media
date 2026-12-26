@@ -2,15 +2,16 @@
 
 [简体中文](README.md) · [Media MCP quickstart](docs/mcp/quickstart.md) · [Education MCP](apps/mcp/education.md) · [Documentation index](llms.txt)
 
-**MetaOntic Media** (`dsh-metaontic-media`) provides three AI assistants for Tencent WorkBuddy and DeepSeek Harness (DSH). Creators can prepare illustrated articles, edit product photos with Seedream and make short videos with Seedance. Teachers can turn authorized classroom transcripts into editable PowerPoint slides, lesson plans and differentiated assignments.
+**MetaOntic Media** (`dsh-metaontic-media`) provides four AI assistants for Tencent WorkBuddy and DeepSeek Harness (DSH). Creators can prepare illustrated articles, edit product photos with Seedream and make short videos with Seedance. Teachers can turn authorized classroom transcripts into editable PowerPoint slides, lesson plans and differentiated assignments.
 
 ## Which assistant should I use?
 
-| Assistant                                                             | Example request                                                                                                      | Outputs                                                                                         |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [AI Content Creator](apps/workbuddy/experts/copywriter/README.md)     | Draft a WeChat article about a melon harvest. Show the cover and two illustration concepts before generating images. | Markdown with assets, self-contained HTML with embedded images, or a single MP4 clip            |
-| [AI Visual Designer](apps/workbuddy/experts/image-designer/README.md) | Compare two poster layouts. Keep the packaging and product name intact.                                              | Design options, image previews, optional high-resolution images and resized or compressed files |
-| [AI Lesson Planner](apps/workbuddy/experts/lesson-planner/README.md)  | Build a 40-minute English lesson from this transcript. Match the teacher script to the slides.                       | Editable PPTX, DOCX lesson materials, student worksheets and separate answer keys               |
+| Assistant                                                                     | Example request                                                                                                      | Outputs                                                                                         |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [AI Content Creator](apps/workbuddy/experts/copywriter/README.md)             | Draft a WeChat article about a melon harvest. Show the cover and two illustration concepts before generating images. | Markdown with assets, self-contained HTML with embedded images, or a single MP4 clip            |
+| [AI Visual Designer](apps/workbuddy/experts/image-designer/README.md)         | Compare two poster layouts. Keep the packaging and product name intact.                                              | Design options, image previews, optional high-resolution images and resized or compressed files |
+| [AI Lesson Planner](apps/workbuddy/experts/lesson-planner/README.md)          | Build a 40-minute English lesson from this transcript. Match the teacher script to the slides.                       | Editable PPTX, DOCX lesson materials, student worksheets and separate answer keys               |
+| [Primary English Teacher](apps/workbuddy/experts/metaontic-english/README.md) | Plan a speaking lesson about shopping.                                                                               | Bilingual scripts, slides, lesson plans and tiered worksheets                                   |
 
 ## Getting started
 

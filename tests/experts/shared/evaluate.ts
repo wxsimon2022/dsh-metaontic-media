@@ -1,7 +1,8 @@
 import { publicTools } from '@metaontic/media-tools'
 import { getExpertProfile } from '@metaontic/media-prompts'
 
-export type ExpertId = 'copywriter' | 'image-designer' | 'lesson-planner'
+export type ExpertId =
+  'copywriter' | 'image-designer' | 'lesson-planner' | 'metaontic-english'
 export type Check = { path: string } & (
   | { equals: string | number | boolean }
   | { contains: string }
