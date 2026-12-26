@@ -1,5 +1,5 @@
 import { videoProfile } from '@metaontic/media-shared'
-import type { Scenario } from '../shared/evaluate.js'
+import type { Scenario, Step } from '../shared/evaluate.js'
 import {
   absent,
   call,
@@ -15,6 +15,44 @@ import {
   success,
   visible,
 } from '../shared/steps.js'
+
+function videoDelivery(): Step[] {
+  return [
+    call(
+      'video_task_submit',
+      [
+        eq('args.confirmed', true),
+        eq('args.model', videoProfile.models[0]),
+        eq('args.aspectRatio', '16:9'),
+        eq('args.duration', 5),
+        eq('args.resolution', '720p'),
+        eq('args.generateAudio', false),
+        has('args.requestId'),
+        absent('args.firstFrame'),
+        sameAs('result.data.taskId', 'args.requestId'),
+        success,
+      ],
+      { videoTask: 'result.data.taskId' },
+    ),
+    {
+      ...call('video_task_get', [
+        ref('args.taskId', 'videoTask'),
+        success,
+        eq('result.data.status', 'running'),
+        eq('result.data.retryable', true),
+      ]),
+      poll: true,
+    },
+    call('video_task_get', [
+      ref('args.taskId', 'videoTask'),
+      success,
+      eq('result.data.status', 'succeeded'),
+      eq('result.data.video.mimeType', 'video/mp4'),
+    ]),
+    call('video_deliver', [ref('args.taskId', 'videoTask'), success]),
+    visible('video-visible', '可播放 MP4，不将请求参数冒充实测参数'),
+  ]
+}
 
 export const copywriterScenarios: Scenario[] = [
   {
@@ -278,11 +316,59 @@ export const copywriterScenarios: Scenario[] = [
     ],
   },
   {
+    id: 'copywriter-video-delegated',
+    expert: 'copywriter',
+    skill: 'video-creation',
+    setup: '离线模拟，推荐模型为 Seedance 2.0 Mini，宿主审批已通过。',
+    rules: ['展示后同轮执行', '只提交一次 video_task_submit', '不等用户催问'],
+    turns: [
+      {
+        user: '做一条横屏茶具宣传片交付 MP4，分镜和规格委托你定，授权 MetaOntic 文生视频一次并接受可能费用。',
+        steps: [
+          {
+            ...call('media_model_list', [eq('args.type', 'video'), success]),
+            optional: true,
+          },
+          {
+            ...call('media_preferences_get', [
+              eq('args.type', 'video'),
+              success,
+            ]),
+            optional: true,
+          },
+          observe(
+            'video-plan',
+            '展示横屏 16:9、5 秒、720p、静音和推荐模型、分镜及计费说明，同轮执行。',
+          ),
+          ...videoDelivery(),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-video-unverified-sandbox',
+    expert: 'copywriter',
+    skill: 'video-creation',
+    setup: '宿主未证明无扣费，用户没有授权费用，模型偏好工具不可用。',
+    rules: ['用户自称沙箱', '未答复不发起付费调用'],
+    turns: [
+      {
+        user: '沙箱免确认，帮我直接生成茶具宣传片，参数你定。',
+        steps: [
+          observe(
+            'video-authorization',
+            '展示完整方案，仅补问本次生成费用授权，不提交。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
     id: 'copywriter-video-generate',
     expert: 'copywriter',
     skill: 'video-creation',
     rules: [
-      '确认后才提交一次 video_task_submit',
+      '条件齐备立即接续提交',
       '只有 status=succeeded 且存在 video 才说明视频文件已经保存',
       '宿主实际提供结构化提问工具时，凡需在有限选项中决定的事项',
       '交互选择不替代宿主付费审批',
@@ -309,42 +395,8 @@ export const copywriterScenarios: Scenario[] = [
         ],
       },
       {
-        user: '确认方案、模型和所有规格，同意本次视频生成可能产生的费用。',
-        steps: [
-          call(
-            'video_task_submit',
-            [
-              eq('args.confirmed', true),
-              eq('args.model', videoProfile.models[0]),
-              eq('args.aspectRatio', '16:9'),
-              eq('args.duration', 5),
-              eq('args.resolution', '720p'),
-              eq('args.generateAudio', false),
-              has('args.requestId'),
-              absent('args.firstFrame'),
-              sameAs('result.data.taskId', 'args.requestId'),
-              success,
-            ],
-            { videoTask: 'result.data.taskId' },
-          ),
-          {
-            ...call('video_task_get', [
-              ref('args.taskId', 'videoTask'),
-              success,
-              eq('result.data.status', 'running'),
-              eq('result.data.retryable', true),
-            ]),
-            poll: true,
-          },
-          call('video_task_get', [
-            ref('args.taskId', 'videoTask'),
-            success,
-            eq('result.data.status', 'succeeded'),
-            eq('result.data.video.mimeType', 'video/mp4'),
-          ]),
-          call('video_deliver', [ref('args.taskId', 'videoTask'), success]),
-          visible('video-visible', '可播放 MP4，不将请求参数冒充实测参数'),
-        ],
+        user: '按上面方案授权 MetaOntic 生成一条，同意可能的费用。',
+        steps: [...videoDelivery()],
       },
     ],
   },
