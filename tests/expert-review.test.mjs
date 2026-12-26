@@ -12,6 +12,7 @@ function fixture(id) {
     mode: 'published',
     status: 'passed',
     expertId: id,
+    connectorId: 'metaontic-ai',
     expertVersion: '1.0.17',
     expertSha512: 'expert-hash',
     dependencyKind: market ? 'market' : 'inline',
@@ -67,24 +68,37 @@ test('提审检查必须指定人工记录且不接受离线模式', () => {
 
 const teachingReport = {
   expertId: 'lesson-planner',
+  connectorId: 'metaontic-education',
   expertVersion: '1.0.17',
   expertSha512: 'teaching-expert-hash',
   status: 'passed',
   mode: 'published',
-  dependencyKind: 'host-only',
-  publishedDependencyVerified: false,
-  checks: [
-    { id: 'expert-archive', status: 'passed' },
-    { id: 'dependency', status: 'passed' },
-  ],
+  dependencyKind: 'market',
+  publishedDependencyVerified: true,
+  declaredMcpVersion: '1.0.20',
+  testedMcpVersion: '1.0.20',
+  npmIntegrity: 'sha512-fixture',
+  connectorVersion: '1.0.0',
+  connectorSha512: 'education-hash',
+  checks: ['expert-archive', 'dependency', 'npm-package'].map((id) => ({
+    id,
+    status: 'passed',
+  })),
 }
 
-test('备课助手必须按当前专家归档手工验证教学产物，不要求虚构的 npm 或媒体账号证据', () => {
+test('备课助手必须按教育连接器、npm 和专家归档验证教学产物', () => {
   const template = createEvidenceTemplate(teachingReport)
-  expect(template).not.toHaveProperty('mcpVersion')
-  expect(template).not.toHaveProperty('npmIntegrity')
-  expect(template).not.toHaveProperty('connectorSha512')
+  expect(template).toMatchObject({
+    mcpVersion: '1.0.20',
+    npmIntegrity: 'sha512-fixture',
+    connectorSha512: 'education-hash',
+  })
   expect(Object.keys(template.checks)).toEqual([
+    'market-connector-approved',
+    'market-connector-connected',
+    'secure-key-configured',
+    'skipped-recovery-safe',
+    'required-tools-exposed',
     'lesson-question-routing',
     'lesson-video-source-verified',
     'student-privacy-protected',
@@ -101,9 +115,9 @@ test('备课助手必须按当前专家归档手工验证教学产物，不要�
   expect(evaluateReview(teachingReport, evidence)).toMatchObject({
     reviewReady: true,
     hostStatus: 'manual-attested',
-    marketStatus: 'not-required-for-host-only',
-    realAccountStatus: 'not-applicable',
-    publishedDependencyVerified: false,
+    marketStatus: 'manual-attested-connector-only',
+    realAccountStatus: 'manual-attested',
+    publishedDependencyVerified: true,
   })
   for (const key of Object.keys(evidence.checks)) {
     const checks = { ...evidence.checks, [key]: { status: 'skipped' } }
@@ -119,13 +133,14 @@ test('备课助手必须按当前专家归档手工验证教学产物，不要�
       .reviewReady,
   ).toBe(false)
   for (const invalid of [
+    { ...teachingReport, connectorId: 'metaontic-ai' },
     { ...teachingReport, checks: [] },
     { ...teachingReport, checks: {} },
     { ...teachingReport, expertId: 'unknown-expert' },
     { ...teachingReport, mode: 'local-candidate' },
     { ...teachingReport, status: 'failed' },
-    { ...teachingReport, publishedDependencyVerified: true },
-    { ...teachingReport, dependencyKind: 'market' },
+    { ...teachingReport, publishedDependencyVerified: false },
+    { ...teachingReport, dependencyKind: 'host-only' },
   ]) {
     expect(() => createEvidenceTemplate(invalid)).toThrow()
     expect(evaluateReview(invalid, evidence).reviewReady).toBe(false)

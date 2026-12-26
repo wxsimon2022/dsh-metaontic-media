@@ -171,9 +171,11 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 只打当前版本时执行 `pnpm pack:expert --id=lesson-planner` 和 `pnpm verify:expert --id=lesson-planner`。正式准备目标为 `expert:lesson-planner`，如需同时更新 DSH，使用 `dsh,expert:lesson-planner`。无需重发 MCP 或 Connector。
 
-- `pnpm verify:expert:preflight --id=lesson-planner` 对照源码校验 ZIP，并核对清单没有连接器或内置 MCP。此模式报告 `host-only`，不访问 npm，不验证媒体账号。
-- `pnpm release:expert:review --id=lesson-planner --template` 输出与 ZIP 摘要绑定的待验收模板。用已授权的材料在真实 WorkBuddy 会话逐项检查交互提问与文字回退、实录证据、师生隐私、教学目标与环节、可编辑 PPTX 交付、单元知识、分层题单与答案、缺少宿主能力时的处理。仅保留脱敏记录索引。
-- 完成人工检查后执行 `pnpm release:expert:review --id=lesson-planner --evidence=/path/to/host-evidence.json`。该专家没有 MCP 版本、npm 摘要或连接器字段。下文的连接器检查仅适用于媒体专家。
+两个教育专家均声明已上架的 metaontic-education。英语专家使用相同命令，将 ID 替换为 metaontic-english。仅修改专家时无需重新发布教育 MCP。
+
+- 本地预检先运行 `pnpm pack:education` 与 `pnpm pack:education:connector`，再运行 `pnpm verify:expert:preflight --id=lesson-planner --local`。候选校验不能证明已上架版本可用。
+- 正式预检使用 `pnpm verify:expert:preflight --id=lesson-planner --connector-zip=/path/to/approved.zip`，核对专家与教育连接器声明、版本和摘要，并验证精确 npm 包及协议。
+- 通过 `pnpm release:expert:review --id=lesson-planner --connector-zip=/path/to/approved.zip --template` 生成验收模板。实测市场连接、跳过连接、工具发现、课堂隐私、课件与师生分版交付。用 `--evidence=/path/to/host-evidence.json` 替换 `--template` 核对脱敏验收记录。
 
 ### 两个媒体专家发布前依赖预检
 
@@ -235,6 +237,6 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 3. 核对 releases/{version}/manifest.json、Git 来源及 education 的 SHA-512。获准发布后执行 pnpm release:education，按提示核准摘要，非交互环境用 EDUCATION_APPROVED_SHA512。按 next、远端摘要与下载、精确 npx 协议验证、latest 的顺序执行。中断用 pnpm release:resume --dry-run 核对后续发，不重复升版。完成首次发布后清除首次发布标记。
 4. 执行 pnpm release:education:connector --version 1.0.0（示例为独立连接器版本）。从官方 npm 查询教育包的稳定标签，再对照精确版本和下载摘要，隔离验证 tgz 和 npx。ZIP 内只写精确版本。正式 ZIP 位于 releases/workbuddy/connector/metaontic-education/{连接器版本}，同版本不覆盖。
 5. 提审前在桌面 WorkBuddy 验证安装、API Key 拒绝与成功授权、20 项工具发现、Chrome 自检、临时窗口和个人设备复用、跳转登录、过期重登、未知状态、等待超时、当前页选课、确认清除、有字幕采样、无字幕暂停、恢复、导出和关闭。在 DSH 用自定义 MCP 重测，记录宿主版本、包摘要、脱敏结果和未通过项。停用连接器后确认附件备课仍可继续。禁止把离线通过当作真实课堂通过。
-6. 待连接器审核通过后再按 expert:lesson-planner 或 dsh,expert:lesson-planner 准备备课助手。专家只按需发现工具，不绑定媒体连接器。
+6. 待连接器审核通过后再按 expert:lesson-planner 或 dsh,expert:lesson-planner 准备备课助手。两个教育专家均绑定教育市场连接器。
 
 教育连接器发版前解压核对根目录的 connector-meta.json、token-schema.json、mcp.json 和 icon.svg。确认密码表单必填、凭证通过环境占位符注入、安装包不含真实密钥。用授权课例在两端各做一次整套导出，核验 ZIP 内六份 Word、可编辑 PPTX 与板书 PNG，抽查投影、中文字体、课时、讲稿关联和学生卷答案隔离。按页修改后复查原版不变，再测无实录和无 Chrome 的缺件提示。记录未通过项，真实账号、桌面宿主与 npm 远程验收不可用离线结果替代。

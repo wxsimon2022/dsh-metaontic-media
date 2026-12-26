@@ -7,7 +7,11 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import { expertDefinition, productId } from '../build/products.mjs'
+import {
+  educationConnectorId,
+  expertDefinition,
+  productId,
+} from '../build/products.mjs'
 import {
   assertReleaseVersion,
   assertTokenSchema,
@@ -22,6 +26,7 @@ import {
 } from '../build/expert.mjs'
 import {
   artifactPaths,
+  educationPath,
   connectorCandidatePath,
   expertArtifactPath,
   projectVersion,
@@ -81,10 +86,13 @@ export function parsePreflightArgs(argv) {
   return { id, local, connectorZip: connectorZip && resolve(connectorZip) }
 }
 
-export function readPinnedVersion(server) {
-  const version = /^metaontic-media-mcp@(.+)$/.exec(
-    server?.args?.[1] ?? '',
-  )?.[1]
+export function readPinnedVersion(server, packageName = 'metaontic-media-mcp') {
+  const spec = server?.args?.[1]
+  const prefix = packageName + '@'
+  const version =
+    typeof spec === 'string' && spec.startsWith(prefix)
+      ? spec.slice(prefix.length)
+      : undefined
   try {
     assertReleaseVersion(version)
     return version
@@ -274,6 +282,7 @@ export async function runExpertPreflight(
   const launchProbe = services.probe ?? probe
   const report = {
     expertId: id,
+    connectorId: definition.connectors[0],
     expertVersion: projectVersion,
     mode: local ? 'local-candidate' : 'published',
     dependencyKind: expertDependencyKind(definition),
@@ -315,6 +324,56 @@ export async function runExpertPreflight(
       assert.deepEqual(definition.requiredTools, [])
       assert(!Object.hasOwn(definition, 'workbuddyMcpVersion'))
       pass()
+      report.status = 'passed'
+      return report
+    }
+    if (connectorId === educationConnectorId) {
+      const { connectorFiles, verifyZip } =
+        await import('./education-connector.mjs')
+      const { educationName, verifyEducation, probeNpx } =
+        await import('./education.mjs')
+      assert.deepEqual(dependencies, { connectors: [educationConnectorId] })
+      const file = local
+        ? join(
+            root,
+            'dist/workbuddy/connector-candidate',
+            connectorId,
+            connectorId + '-' + projectVersion + '-candidate.zip',
+          )
+        : connectorZip
+      requireCheck(file && existsSync(file), 'CONNECTOR_ARCHIVE_MISSING')
+      const meta = readZip(file, 'connector-meta.json')
+      const server = readZip(file, 'mcp.json').mcpServers[connectorId]
+      const version = readPinnedVersion(server, educationName)
+      if (local) {
+        assert.equal(version, projectVersion)
+        assert.equal(meta.version, projectVersion)
+      }
+      verifyZip(file, connectorFiles(meta.version, version))
+      report.connectorVersion = meta.version
+      report.connectorSha512 = sha512File(file)
+      report.declaredMcpVersion = version
+      report.npmRegistry = server.npmRegistry
+      pass()
+      stage = 'npm-package'
+      failureCode = 'MCP_PACKAGE_UNAVAILABLE'
+      let archive = educationPath
+      if (!local) {
+        const record = await registryResolve(version, fetch, educationName)
+        requireCheck(
+          record.version === version,
+          'MCP_REGISTRY_VERSION_MISMATCH',
+        )
+        cwd = await mkdtemp(join(tmpdir(), 'education-preflight-'))
+        archive = join(cwd, 'published.tgz')
+        await writeFile(archive, await registryDownload(record))
+        report.npmIntegrity = record.integrity
+      }
+      await verifyEducation(archive, version, local)
+      if (!local) await probeNpx(version)
+      pass()
+      report.testedMcpVersion = version
+      report.publishedDependencyVerified = !local
       report.status = 'passed'
       return report
     }

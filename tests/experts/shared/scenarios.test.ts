@@ -87,7 +87,7 @@ function negative(id: string, mutate: (trace: Trace) => void, message: string) {
 
 test('备课四项技能均可在无媒体工具的场景验收', () => {
   const { definition } = prompts.getExpertProfile('lesson-planner')
-  expect(definition.connectors).toEqual([])
+  expect(definition.connectors).toEqual(['metaontic-education'])
   expect(definition.requiredTools).toEqual([])
   expect(new Set(lessonPlannerScenarios.map((s) => s.skill))).toEqual(
     new Set(definition.skills.map((s) => s.name)),

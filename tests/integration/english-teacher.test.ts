@@ -29,7 +29,7 @@ test('英语专家可单独安装，保留原始标识和六项技能，不混�
     displayName: { zh: 'MetaOntic英语老师', en: 'MetaOntic ELT' },
     skills: names.map((name) => './skills/' + name),
   })
-  expect(plugin).not.toHaveProperty('dependencies')
+  expect(plugin.dependencies).toEqual({ connectors: ['metaontic-education'] })
   const agent = file('agents/' + id + '.md')
   expect(agent).toContain('MetaOntic英语老师')
   expect(agent).toContain(englishBrand.roleIdentity)
@@ -37,9 +37,8 @@ test('英语专家可单独安装，保留原始标识和六项技能，不混�
     expect(agent).toContain(name)
     const skill = file('skills/' + name + '/SKILL.md')
     expect(skill).toContain('AskUserQuestion')
-    expect(skill).toContain(
-      '原版直连模式本项 task 为 ' + name.slice('metaontic-'.length),
-    )
+    expect(skill).not.toMatch(/metaontic_generate|登录|API Key|授权表单/i)
+    expect(skill).toContain('education_document_export')
     expect(skill).not.toContain('你是 MetaOntic备课助手')
   }
   expect(file('skills/metaontic-video/SKILL.md')).toContain(

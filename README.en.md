@@ -15,7 +15,7 @@
 
 ## Getting started
 
-- **[WorkBuddy](apps/workbuddy/README.md)** users can search for the Chinese role names AI自媒体创作专家, AI专业视觉设计师 and AI教学设计与备课助手. The content creator uses the MetaOntic AI connector. The visual designer includes an MCP launch configuration.
+- **[WorkBuddy](apps/workbuddy/README.md)** users can search for the Chinese role names AI自媒体创作专家, AI专业视觉设计师, AI教学设计与备课助手 and 小学英语教学专家. Both teaching assistants require the MetaOntic Education marketplace connector in WorkBuddy. The content creator uses the MetaOntic AI connector. The visual designer includes an MCP launch configuration.
 - **[DeepSeek Harness](apps/dsh/README.md)** users can choose a preset in the [dsh-metaontic-media plugin](https://www.npmjs.com/package/dsh-metaontic-media).
 - **Other MCP clients** can launch [metaontic-media-mcp](https://www.npmjs.com/package/metaontic-media-mcp) over stdio with Node.js 22 and npx. Start with `media_health_check` to check the local service. See the setup guides for [Codex](docs/mcp/clients/codex.md), [Claude Code](docs/mcp/clients/claude-code.md), [Claude Desktop](docs/mcp/clients/claude-desktop.md) and [Cursor](docs/mcp/clients/cursor.md).
 

@@ -12,9 +12,14 @@ import {
 // 不能自动证明宿主操作或市场审核；只接受人工针对相同归档的验收记录。
 export function requiredHostChecks(id) {
   const { connectors, workbuddyMcpVersion, capabilities } = expertDefinition(id)
-  if (!connectors.length) {
-    assert(capabilities.includes('teaching'), '缺少对应宿主验收清单')
+  if (capabilities.includes('teaching')) {
+    assert.deepEqual(connectors, ['metaontic-education'])
     return [
+      'market-connector-approved',
+      'market-connector-connected',
+      'secure-key-configured',
+      'skipped-recovery-safe',
+      'required-tools-exposed',
       'lesson-question-routing',
       'lesson-video-source-verified',
       'student-privacy-protected',
@@ -60,8 +65,20 @@ function verifiedDependency(preflight) {
   // 依赖种类由已注册产品决定，不能通过修改报告让媒体专家跳过 MCP。
   const definition = products.experts.get(preflight.expertId)
   if (!definition) return false
+  if (preflight.connectorId !== definition.connectors[0]) return false
   const expected = expertDependencyKind(definition)
   if (preflight.dependencyKind !== expected) return false
+  if (
+    definition.capabilities.includes('teaching') &&
+    (!preflight.connectorSha512 ||
+      !preflight.connectorVersion ||
+      !preflight.npmIntegrity ||
+      !Array.isArray(preflight.checks) ||
+      !['expert-archive', 'dependency', 'npm-package'].every((id) =>
+        preflight.checks.some((c) => c?.id === id && c.status === 'passed'),
+      ))
+  )
+    return false
   if (expected === 'host-only')
     return (
       preflight.publishedDependencyVerified === false &&
