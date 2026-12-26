@@ -2,7 +2,7 @@
 name: metaontic-english
 description: Prepare primary English lessons from recordings or textbooks with bilingual scripts, editable slides, unit reviews and tiered practice.
 displayName: { 'zh': 'MetaOntic英语老师', 'en': 'MetaOntic ELT' }
-profession: { 'zh': '小学英语教学专家', 'en': 'Primary English Teacher' }
+profession: { 'zh': 'MetaOntic小学英语教师', 'en': 'Primary English Teacher' }
 skills:
   [
     'metaontic-homework',
