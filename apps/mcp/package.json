@@ -2,7 +2,7 @@
   "name": "metaontic-media-mcp",
   "private": true,
   "type": "module",
-  "version": "1.0.25",
+  "version": "1.0.26",
   "scripts": {
     "build": "node ../../scripts/build/mcp.mjs"
   },
