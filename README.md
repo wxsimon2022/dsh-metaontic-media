@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [媒体 MCP 快速开始](docs/mcp/quickstart.md) · [教育 MCP](apps/mcp/education.md) · [AI 文档索引](llms.txt)
 
-**MetaOntic Media**（`dsh-metaontic-media`）为腾讯 WorkBuddy 和 DeepSeek Harness（DSH）提供三个 AI 助手。创作者可以写公众号文章、生成配图、排版并导出图文 HTML，也可以用 Seedream 编辑图片、用 Seedance 制作短视频。教师可以从公开课字幕或教材出发，制作可编辑的 PPTX 课件、Word 教案和分层作业。
+**MetaOntic Media**（`dsh-metaontic-media`）为腾讯 WorkBuddy 和 DeepSeek Harness（DSH）提供四个 AI 助手。创作者可以写公众号文章、生成配图、排版并导出图文 HTML，也可以用 Seedream 编辑图片、用 Seedance 制作短视频。教师可以从公开课字幕或教材出发，制作可编辑的 PPTX 课件、Word 教案和分层作业。
 
 ## 我该选哪个专家？
 
@@ -11,6 +11,7 @@
 | 写公众号、小红书笔记或制作短视频 | [AI自媒体创作专家 · MetaOntic自媒体助手](apps/workbuddy/experts/copywriter/README.md)       | 带真实配图的 Markdown、素材目录、内嵌图片的独立 HTML，或单段 MP4         |
 | 做海报、商品主图、改图或压缩图片 | [AI专业视觉设计师 · MetaOntic图片设计师](apps/workbuddy/experts/image-designer/README.md)   | 可比较的设计方案、预览图、按授权生成的高清图，或满足尺寸和体积要求的文件 |
 | 备公开课、梳理单元知识或出题     | [AI教学设计与备课助手 · MetaOntic备课助手](apps/workbuddy/experts/lesson-planner/README.md) | 教学设计、逐页讲稿、课件、课堂练习、分层作业和独立教师答案               |
+| 小学英语备课                     | [小学英语教学专家 · MetaOntic 英语老师](apps/workbuddy/experts/metaontic-english/README.md) | 公开课分析、教案、双语逐字稿、课件、单元复习与分层练习                   |
 
 ## 从哪里开始？
 

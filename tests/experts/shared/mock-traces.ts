@@ -209,6 +209,18 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
           ),
         ],
       ]
+    case 'english-homework':
+      return [[seen('english-homework', '只交题单，排除答案和教师包')]]
+    case 'english-video':
+      return [[seen('english-video', '说明字幕无法核实发音')]]
+    case 'english-plan':
+      return [[seen('english-plan', '活动与离堂检测合计 35 分钟')]]
+    case 'english-unit':
+      return [[seen('english-unit', '不编造课文，引导补充正文')]]
+    case 'english-slides':
+      return [[seen('english-slides', '学生版移除隐藏答案')]]
+    case 'english-script':
+      return [[seen('english-script', '自然重述 He likes apples 再追问')]]
     case 'lesson-slide-only':
       return [
         [

@@ -6,11 +6,12 @@ These links describe the master branch. Check installed versions and available t
 
 ## Project and user guides
 
-- [中文首页](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/README.md): 三个专家的选择、使用示例、费用与文件交付。
+- [中文首页](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/README.md): 四个专家的选择、使用示例、费用与文件交付。
 - [English overview](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/README.en.md): Assistant selection, client setup and service boundaries.
 - [AI自媒体创作专家](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/copywriter/README.md): WeChat and Xiaohongshu writing, article illustrations, HTML export and Seedance videos.
 - [AI专业视觉设计师](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/image-designer/README.md): Seedream image generation, reference edits, preview approval and version history.
 - [AI教学设计与备课助手](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/lesson-planner/README.md): Classroom evidence, editable presentations and tiered assignments.
+- [小学英语教学专家](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/workbuddy/experts/metaontic-english/README.md): Bilingual classroom scripts and primary English lessons.
 - [DeepSeek Harness plugin](https://raw.githubusercontent.com/wxsimon2022/dsh-metaontic-media/master/apps/dsh/README.md): DSH presets and capabilities.
 
 ## MCP integrations
