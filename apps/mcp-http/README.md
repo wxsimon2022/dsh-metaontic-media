@@ -169,8 +169,10 @@ uv build
 - 本机监听：`127.0.0.1:8000`
 
 ```sh
-apps/mcp-http/deploy.sh
+apps/mcp-http/deploy.sh --market
 ```
+
+市场域名新站默认启用 model-key。已有基础站未指定模式时会在同步前停止。迁移静态令牌客户端后才可使用 --market。要继续使用基础模式，指定 MCP_AUTH_MODE=bearer。
 
 首次部署会在远端生成权限为 `600` 的 `.env` 和随机 `MCP_AUTH_TOKEN`；已有 `.env` 中的 Token 不会被覆盖。证书不存在或已过期时，脚本会先放行 ACME HTTP 校验并通过 `acme.sh` 申请 Let's Encrypt 证书，再写入 HTTPS 站点配置。
 
@@ -180,7 +182,7 @@ apps/mcp-http/deploy.sh
 
 - 本机 `/healthz`、`/readyz` 与 nginx 反代后的 HTTPS 健康检查
 - 未携带 Bearer Token 的 `/mcp` 返回 `401`
-- 携带远端 `.env` 中 Token 的 `/mcp` `initialize` 返回成功
+- 市场模式检查公网 /readyz 和反代后的指南，随后使用 smoke_market.py 验证用户密钥和工具。基础模式使用静态 Token 检查 initialize。
 
 访问地址为 `https://m.hadloop.com/mcp`。认证 Token 只保存在远端 `${DEPLOY_PATH}/.env`，不要写入仓库、日志或命令历史。
 
