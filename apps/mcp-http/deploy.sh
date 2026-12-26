@@ -22,9 +22,12 @@ MCP_SERVER_NAME="${MCP_SERVER_NAME:-MetaOntic Media MCP HTTP}"
 MCP_MODEL_BASE_URL="${MCP_MODEL_BASE_URL:-https://ai.bileego.com/v1}"
 MCP_LOG_LEVEL="${MCP_LOG_LEVEL:-INFO}"
 DRY_RUN=false
-MCP_AUTH_MODE="${MCP_AUTH_MODE:-preserve}"
+if [[ -z "${MCP_AUTH_MODE:-}" ]]; then
+  MCP_AUTH_MODE=preserve
+  if [[ "$DOMAIN" == m.hadloop.com ]]; then MCP_AUTH_MODE=auto; fi
+fi
 case "$MCP_AUTH_MODE" in
-  preserve|bearer|model-key) ;;
+  auto|preserve|bearer|model-key) ;;
   *) echo "不支持的 MCP_AUTH_MODE" >&2; exit 1 ;;
 esac
 
@@ -32,7 +35,8 @@ usage() {
   cat <<'EOF'
 用法: apps/mcp-http/deploy.sh [--market] [--dry-run]
   --market  明确切换到 model-key 市场模式，旧静态令牌客户端将失效。
-  未指定时保留现有配置，新站默认仅提供三个基础工具。
+  市场域名新站默认 model-key，已有基础站须显式选择 --market 或 MCP_AUTH_MODE=bearer。
+  MCP_AUTH_MODE=preserve 保留原模式，其他域名默认 preserve。
 
 环境变量:
   DEPLOY_HOST          目标主机，默认 39.107.85.202
@@ -95,6 +99,9 @@ if (( MCP_PORT < 1 || MCP_PORT > 65535 )); then
 fi
 [[ "$SERVICE_NAME" =~ ^[A-Za-z0-9_.-]+$ ]] || die "SERVICE_NAME 格式无效"
 
+if [[ "$MCP_AUTH_MODE" == model-key || "$MCP_AUTH_MODE" == auto || "$MCP_AUTH_MODE" == preserve ]]; then
+  command -v curl >/dev/null 2>&1 || die "公网验收需要 curl"
+fi
 command -v ssh >/dev/null 2>&1 || die "缺少 ssh"
 command -v rsync >/dev/null 2>&1 || die "缺少 rsync"
 [[ -f "$SCRIPT_DIR/pyproject.toml" ]] || die "缺少 pyproject.toml"
@@ -113,10 +120,33 @@ run_remote_script() {
 }
 
 info "检查远端环境: ${DEPLOY_SSH_TARGET}"
-run_remote_script "$DEPLOY_PATH" "$DRY_RUN" <<'REMOTE'
+preflight="$(run_remote_script "$DEPLOY_PATH" "$DRY_RUN" "$MCP_AUTH_MODE" "$DOMAIN" <<'REMOTE'
 set -euo pipefail
 DEPLOY_PATH="$1"
 DRY_RUN="$2"
+MODE="$3"
+DOMAIN="$4"
+
+# 在写入部署目录和同步代码之前确定鉴权模式。旧站不得静默改变授权方式。
+if [[ "$MODE" == auto || "$MODE" == preserve ]]; then
+  previous=bearer
+  if [[ -f "$DEPLOY_PATH/.env" ]]; then
+    stored="$(sed -n 's/^MCP_AUTH_MODE=//p' "$DEPLOY_PATH/.env" | tail -1)"
+    previous="${stored:-bearer}"
+    if [[ "$DOMAIN" == m.hadloop.com && "$MODE" == auto && "$previous" != model-key ]]; then
+      echo "旧站尚未启用市场模式，已停止同步。迁移旧客户端后用 ./deploy.sh --market；保留基础模式用 MCP_AUTH_MODE=bearer ./deploy.sh。" >&2
+      exit 1
+    fi
+  elif [[ "$DOMAIN" == m.hadloop.com && "$MODE" == auto ]]; then
+    previous=model-key
+  fi
+  MODE="$previous"
+fi
+case "$MODE" in
+  model-key) [[ "$DOMAIN" == m.hadloop.com ]] || { echo "市场域名不一致" >&2; exit 1; } ;;
+  bearer) ;;
+  *) echo "无效的远端鉴权模式" >&2; exit 1 ;;
+esac
 
 for cmd in nginx systemctl openssl curl; do
   command -v "$cmd" >/dev/null 2>&1 || {
@@ -140,8 +170,15 @@ if [[ "$DRY_RUN" != "true" ]]; then
   mkdir -p "$DEPLOY_PATH"
   chmod 755 "$DEPLOY_PATH"
 fi
-echo "remote_preflight=ok"
+echo "remote_preflight=$MODE"
 REMOTE
+)"
+case "$preflight" in
+  remote_preflight=model-key) MCP_AUTH_MODE=model-key ;;
+  remote_preflight=bearer) MCP_AUTH_MODE=bearer ;;
+  *) die "未能确认目标鉴权模式，已停止同步" ;;
+esac
+info "目标域名 ${DOMAIN}，鉴权模式 ${MCP_AUTH_MODE}"
 
 info "同步源码到 ${DEPLOY_SSH_TARGET}:${DEPLOY_PATH}"
 RSYNC_ARGS=(
@@ -211,7 +248,7 @@ MCP_PORT=${MCP_PORT}
 MCP_PATH=/mcp
 MCP_ENV=production
 MCP_MODEL_BASE_URL=${MCP_MODEL_BASE_URL}
-MCP_AUTH_MODE=bearer
+MCP_AUTH_MODE=${MODE}
 MCP_AUTH_TOKEN=${token}
 MCP_LOG_LEVEL=${MCP_LOG_LEVEL}
 MCP_ALLOWED_HOSTS=${DOMAIN},${DOMAIN}:443,${DOMAIN}:*
@@ -242,7 +279,7 @@ else
   set_env MCP_PORT "$MCP_PORT"
   set_env MCP_PATH /mcp
   set_env MCP_ENV production
-  ensure_env MCP_AUTH_MODE bearer
+  set_env MCP_AUTH_MODE "$MODE"
   set_env MCP_LOG_LEVEL "$MCP_LOG_LEVEL"
   set_env MCP_SERVER_NAME "\"${MCP_SERVER_NAME}\""
   set_env MCP_ALLOWED_HOSTS "${DOMAIN},${DOMAIN}:443,${DOMAIN}:*"
@@ -253,7 +290,11 @@ else
   fi
   ensure_env MCP_MAX_REQUEST_BODY_SIZE 4194304
   ensure_env MCP_JSON_RESPONSE true
-  ensure_env MCP_STATELESS_HTTP true
+  if [[ "$MODE" == model-key ]]; then
+    set_env MCP_STATELESS_HTTP true
+  else
+    ensure_env MCP_STATELESS_HTTP true
+  fi
 
   token_line="$(grep '^MCP_AUTH_TOKEN=' "$ENV_FILE" | tail -n 1 || true)"
   token="${token_line#MCP_AUTH_TOKEN=}"
@@ -264,15 +305,7 @@ else
     set_env MCP_AUTH_TOKEN "$token"
   fi
 fi
-if [[ "$MODE" != preserve ]]; then
-  sed -i "s/^MCP_AUTH_MODE=.*/MCP_AUTH_MODE=$MODE/" "$ENV_FILE"
-fi
-MODE="$(sed -n 's/^MCP_AUTH_MODE=//p' "$ENV_FILE" | tail -1)"
-if [[ "$MODE" == model-key ]]; then
-  [[ "$DOMAIN" == m.hadloop.com ]] || { echo "市场域名不一致" >&2; exit 1; }
-elif [[ "$MODE" != bearer ]]; then
-  echo "请明确指定 MCP_AUTH_MODE" >&2; exit 1
-fi
+grep -qx "MCP_AUTH_MODE=$MODE" "$ENV_FILE" || { echo "鉴权模式写入失败" >&2; exit 1; }
 chmod 600 "$ENV_FILE"
 unset token token_line
 printf 'env_ready=%s\n' "$ENV_FILE"
@@ -545,7 +578,12 @@ printf 'https_health=%s https_ready=ready mcp_unauth=%s mcp_initialize=%s\n' \
   "$health_code" "$unauth_code" "$init_code"
 REMOTE
 
-if command -v curl >/dev/null 2>&1; then
+if [[ "$MCP_AUTH_MODE" == model-key ]]; then
+  public_ready="$(curl -fsS --max-time 15 "https://${DOMAIN}/readyz")" || die "服务已更新，公网就绪检查失败"
+  printf '%s' "$public_ready" | grep -q '"auth_mode"[[:space:]]*:[[:space:]]*"model-key"' || die "公网鉴权模式仍不匹配，请检查反向代理和 DNS"
+  printf '%s' "$public_ready" | grep -q '"status"[[:space:]]*:[[:space:]]*"ready"' || die "公网服务尚未就绪"
+  info "公网市场模式已确认，仍需授权验收"
+elif command -v curl >/dev/null 2>&1; then
   if curl -fsS --max-time 10 "https://${DOMAIN}/healthz" >/dev/null 2>&1; then
     info "公网 HTTPS 验证通过: https://${DOMAIN}/healthz"
   else
