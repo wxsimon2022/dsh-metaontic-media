@@ -11,7 +11,7 @@ import {
 // 宿主是凭证与权限的权威来源。本命令不安装连接器、不提交真实媒体任务，
 // 不能自动证明宿主操作或市场审核；只接受人工针对相同归档的验收记录。
 export function requiredHostChecks(id) {
-  const { connectors, workbuddyMcpVersion, capabilities } = expertDefinition(id)
+  const { connectors, capabilities } = expertDefinition(id)
   if (capabilities.includes('teaching')) {
     assert.deepEqual(connectors, ['metaontic-education'])
     return [
@@ -31,19 +31,22 @@ export function requiredHostChecks(id) {
     ]
   }
   return [
-    ...(workbuddyMcpVersion
-      ? ['inline-mcp-connected']
-      : ['market-connector-approved', 'market-connector-connected']),
+    'market-connector-approved',
+    'market-connector-connected',
     'secure-key-configured',
     'skipped-recovery-safe',
     'required-tools-exposed',
     'preview-plan-and-authorization',
     'wechat-ratio-conflict-clarified',
     'image-preview-visible',
+    'image-redelivery-same-version',
+    'image-content-and-size-checked',
     'history-and-compression-delivered',
-    ...(capabilities.includes('article') ? ['article-images-embedded'] : []),
+    ...(capabilities.includes('article')
+      ? ['article-images-embedded', 'article-resume-missing-slots']
+      : []),
     ...(capabilities.includes('video')
-      ? ['video-submitted-and-delivered']
+      ? ['video-submitted-and-delivered', 'video-resume-same-task']
       : []),
   ]
 }
@@ -69,7 +72,7 @@ function verifiedDependency(preflight) {
   const expected = expertDependencyKind(definition)
   if (preflight.dependencyKind !== expected) return false
   if (
-    definition.capabilities.includes('teaching') &&
+    expected === 'market' &&
     (!preflight.connectorSha512 ||
       !preflight.connectorVersion ||
       !preflight.npmIntegrity ||
@@ -199,10 +202,7 @@ export function evaluateReview(preflight, evidence) {
     result.marketStatus = 'not-required-for-host-only'
     result.realAccountStatus = 'not-applicable'
   } else {
-    result.marketStatus =
-      preflight.dependencyKind === 'market'
-        ? 'manual-attested-connector-only'
-        : 'not-required-for-inline'
+    result.marketStatus = 'manual-attested-connector-only'
     result.realAccountStatus = 'manual-attested'
   }
   result.checks.push({

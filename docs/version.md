@@ -49,4 +49,4 @@ scripts/version/version-utils.mjs 统一处理计算、校验和写入。发现�
 
 ## Connector 独立版本
 
-正式包执行 `pnpm release:connector --version 2.0.1`。这里的 2.0.1 是 Connector 自身版本示例，仍遵守上述进位规则；不修改工程或其他模块版本。MCP 依赖默认查询 npm 官方 latest 的实际精确版本，若落后于同源专家注册表精确依赖则查询该锁定版本，不追踪 next 标签。必要时使用 `--mcp-version X.Y.Z` 指定已发布版本，必须通过 integrity 和协议验收。两者分别记录在修订清单中。每次成功打包生成新的 rN，保留之前版本及修订。市场需要新版本时自行递增 Connector 自身版本，不因 MCP 发布自动改版本。
+正式包执行 `pnpm release:connector --version 2.0.1`。这里的 2.0.1 是 Connector 自身版本示例，仍遵守上述进位规则；不修改工程或其他模块版本。MCP 依赖默认查询 npm 官方 latest 的实际精确版本，不追踪 next 标签。必要时使用 `--mcp-version X.Y.Z` 指定已发布版本，必须通过 integrity 和协议验收。两者分别记录在修订清单中。每次成功打包生成新的 rN，保留之前版本及修订。市场需要新版本时自行递增 Connector 自身版本，不因 MCP 发布自动改版本。

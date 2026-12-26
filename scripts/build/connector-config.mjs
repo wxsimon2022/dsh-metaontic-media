@@ -35,7 +35,7 @@ export function renderConnectorConfig(
   return rendered.endsWith('\n') ? rendered : rendered + '\n'
 }
 
-// 安全字段约束不依赖产品展示文案；所有 Connector 和内置 MCP 共用。
+// 安全字段约束不依赖产品展示文案；所有媒体 Connector 共用。
 export function assertTokenSchema(schema) {
   const fields = schema?.fields
   assert(Array.isArray(fields) && fields.length === 1)

@@ -4,7 +4,7 @@
 
 ## 新增专家
 
-两个媒体专家共用同一 MetaOntic AI npm MCP 和图片创作规则。自媒体助手引用市场连接器；图片设计师内置 .mcp.json，使用同一精确 npm 启动协议，不重复声明市场依赖。自媒体助手负责文章和图文，图片设计师专注视觉创意、图片生成和编辑，分别拥有独立品牌、头像、提示词及打包目标。
+两个媒体专家共用同一 MetaOntic AI npm MCP 和图片创作规则。两者都依赖已上架的 metaontic-ai。自媒体助手负责文章和图文，图片设计师专注视觉创意、图片生成和编辑，分别拥有独立品牌、头像、提示词及打包目标。
 
 1. 在 `packages/prompts/experts.json` 增加唯一 kebab-case ID、市场 packageId、分类、品牌与提示词资源名、能力、公共工具名称、按意图分类的 toolGroups、连接器 ID 和技能声明。保持已有 ID 不变。
 2. 在 prompts 中维护角色、品牌、领域提示词；从公共入口导出并加入专家提示词资源映射。使用已实现的公共工具，不把新工具假设为可用。
@@ -19,7 +19,7 @@
 
 在 `apps/workbuddy/connectors/registry.json` 登记 ID，在同名目录维护四个原始资源文件。MCP Server 名称必须等于注册 ID。当前仅允许已验证的 stdio/npx MetaOntic Media MCP、Node 22、单一无默认值的 API Key 表单、精确版本锁定协议。不同供应商、HTTP、其他鉴权或工具访问控制不在本阶段，须增加明确适配与验收。
 
-每个媒体专家依赖一个 MCP 服务定义。注册表中的可选 `workbuddyMcpVersion` 表示专家内置 MCP，必须是精确版本（独立于专家版本）；构建从对应 Connector 生成启动配置及 x-workbuddy Token 表单，禁止同时声明市场连接器。默认产品仍使用原先的外部依赖。正式提审前须确认锁定版本在 npm 可下载、所需工具可发现、真实宿主支持内置 stdio 和安全 env 注入。能力声明不是安全授权或工具过滤，权限仍由宿主和服务端执行。
+两个媒体专家均通过 `dependencies.connectors` 声明市场连接器 `metaontic-ai`。教育专家使用 `metaontic-education`。专家 ZIP 不包含 MCP 启动配置、凭证表单或密钥。正式预检使用市场连接器原始 ZIP 验证 npm 版本、工具和凭证协议，真实连接仍由宿主验收。
 
 ## 构建与打包
 

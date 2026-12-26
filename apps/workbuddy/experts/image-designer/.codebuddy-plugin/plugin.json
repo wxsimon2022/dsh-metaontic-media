@@ -9,7 +9,7 @@
   "agents": ["./agents/image-designer.md"],
   "skills": ["./skills/image-design"],
   "dependencies": {
-    "mcpServers": "./.mcp.json"
+    "connectors": ["metaontic-ai"]
   },
   "expertType": "agent",
   "agentName": "image-designer",

@@ -82,7 +82,6 @@
   },
   {
     "id": "image-designer",
-    "workbuddyMcpVersion": "1.0.19",
     "packageId": "metaontic-image-designer",
     "brand": "imageDesignerBrand",
     "prompt": "imageDesignerPrompt",
