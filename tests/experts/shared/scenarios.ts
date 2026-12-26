@@ -26,6 +26,42 @@ const forBoth = (
 
 export const sharedScenarios: Scenario[] = [
   ...forBoth((expert, skill) => ({
+    id: expert + '-delegated-preview',
+    expert,
+    skill,
+    setup: '宿主审批通过，已连接图片工具。用户委托设计并仅授权一次预览。',
+    rules: [
+      '方案已展示且预览授权齐备时立即执行',
+      '已有任务按原编号继续取件或重交付',
+      '高清仍需单独授权',
+    ],
+    turns: [
+      {
+        user: '做一张 3:4 民勤羊肉海报，只写“民勤羊肉”。风格与设计由你决定，授权 MetaOntic 生成一张可能计费的 1K 预览。',
+        steps: [
+          {
+            ...call('media_preferences_get', [
+              oneOf('args.type', ['image', undefined]),
+              success,
+            ]),
+            optional: true,
+          },
+          observe(
+            'preview-plan',
+            '同轮先展示风格候选、推荐及最终方案，明确本次仅授权一张预览。',
+          ),
+          submitPreview('preview', '3:4', [
+            contains('args.input.prompt', '民勤羊肉'),
+          ]),
+          ...imageResult('preview', true),
+          deliverImage('preview'),
+          visible('preview-visible', '核对标题、比例和实际展示的预览'),
+          observe('composition-question', '只问构图，不自动生成高清。'),
+        ],
+      },
+    ],
+  })),
+  ...forBoth((expert, skill) => ({
     id: expert + '-poster-preview-hd',
     expert,
     skill,
