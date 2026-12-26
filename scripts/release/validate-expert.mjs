@@ -175,6 +175,17 @@ export function validateExpert(read, prompts, version, connector, id) {
     .filter((file) => file !== avatarFile)
     .map((file) => read(file).toString())
     .join('\n')
+  if (definition.capabilities.includes('teaching')) {
+    assert.deepEqual(plugin.dependencies, {
+      connectors: ['metaontic-education'],
+    })
+    assert(
+      !/登录|登陆|API[ _-]?Key|授权表单|配置密钥|连接器管理|安装 Chrome|metaontic_generate/i.test(
+        packagedText,
+      ),
+      '教育专家不得包含自然语言鉴权引导或未声明的直连工具',
+    )
+  }
   for (const oldName of [
     'MetaOntic全能创作助手',
     'MetaOntic创作助手',

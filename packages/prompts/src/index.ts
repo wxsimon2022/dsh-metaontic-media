@@ -122,7 +122,11 @@ export const englishScriptPrompt = englishTeaching(englishScript)
 export const englishSlidesPrompt = englishTeaching(englishSlides)
 export const englishUnitPrompt = englishTeaching(englishUnit)
 export const englishVideoPrompt = englishTeaching(englishVideo, lessonVideo)
+// 旧版自定义直连仅供 DSH 预设，WorkBuddy 技能只引用声明的教育连接器。
+const legacyEnglish =
+  '仅当教师选择原版直连且明确授权发送脱敏文本及计费时，使用 metaontic_generate。仅传 task 和 source，不传凭证、路径或二进制。按任务选择 homework、plan、script、slides、unit 或 video，同时需要教案与课件只调用一次 lesson。检查 paths 指向的实际文件。缺少工具、出错或返回 choose_model 时停止，不自动重试计费或切换服务。'
 export const englishPrompt = englishTeaching(
+  legacyEnglish,
   englishHomework,
   englishPlan,
   englishScript,

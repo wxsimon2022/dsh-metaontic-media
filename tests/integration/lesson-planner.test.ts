@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
@@ -33,7 +33,7 @@ const source = (name: string) =>
 test('备课预设与四个独立技能复用同一份规则，不引入付费媒体流程', () => {
   const profile = getExpertProfile(id)
   expect(profile.definition.capabilities).toEqual(['teaching'])
-  expect(profile.definition.connectors).toEqual([])
+  expect(profile.definition.connectors).toEqual(['metaontic-education'])
   expect(profile.definition.requiredTools).toEqual([])
   expect(profile.brand).toEqual(lessonPlannerBrand)
   for (const action of [
@@ -67,7 +67,7 @@ test('备课预设与四个独立技能复用同一份规则，不引入付费�
   }
 })
 
-test('WorkBuddy 备课助手独立归档不带连接器，四个技能均可单独加载', () => {
+test('WorkBuddy 备课助手独立归档声明市场教育连接器，四个技能均可单独加载', () => {
   expect(run('unzip', '-Z1', zip).trim().split('\n').sort()).toEqual(
     [
       '.codebuddy-plugin/plugin.json',
@@ -78,7 +78,7 @@ test('WorkBuddy 备课助手独立归档不带连接器，四个技能均可单�
     ].sort(),
   )
   const plugin = JSON.parse(unzip('.codebuddy-plugin/plugin.json'))
-  expect(plugin).not.toHaveProperty('dependencies')
+  expect(plugin.dependencies).toEqual({ connectors: ['metaontic-education'] })
   expect(plugin).toMatchObject({
     name: 'metaontic-lesson-planner',
     agentName: id,
@@ -159,33 +159,41 @@ test('DSH 归档能独立加载和卸载备课助手，只注入一次备课原�
   })
 })
 
-test.each([true, false])(
-  '备课助手从 ZIP 实际预检，不把无依赖当作宿主验收通过 (local=%s)',
-  (local) => {
-    const report = JSON.parse(
-      run(
-        process.execPath,
-        'scripts/release/expert-preflight.mjs',
-        '--id=' + id,
-        ...(local ? ['--local'] : []),
-      ),
-    )
+test.each(['lesson-planner', 'metaontic-english'])(
+  '教育专家 %s 缺少正式连接器归档时不能提审',
+  (expertId) => {
+    const report = JSON.parse(runFailed(expertId))
     expect(report).toMatchObject({
-      expertId: id,
-      expertSha512: createHash('sha512')
-        .update(readFileSync(zip))
-        .digest('hex'),
-      mode: local ? 'local-candidate' : 'published',
-      dependencyKind: 'host-only',
-      status: 'passed',
+      expertId,
+      mode: 'published',
+      dependencyKind: 'market',
+      status: 'failed',
       publishedDependencyVerified: false,
       hostStatus: 'not-tested',
       reviewReady: false,
       checks: [
         { id: 'expert-archive', status: 'passed' },
-        { id: 'dependency', status: 'passed' },
+        {
+          id: 'dependency',
+          status: 'failed',
+          code: 'CONNECTOR_ARCHIVE_MISSING',
+        },
       ],
     })
+    if (expertId === id)
+      expect(report.expertSha512).toBe(
+        createHash('sha512').update(readFileSync(zip)).digest('hex'),
+      )
     expect(report).not.toHaveProperty('declaredMcpVersion')
   },
 )
+
+function runFailed(expertId: string) {
+  const r = spawnSync(
+    process.execPath,
+    ['scripts/release/expert-preflight.mjs', '--id=' + expertId],
+    { encoding: 'utf8' },
+  )
+  expect(r.status).toBe(1)
+  return r.stdout
+}

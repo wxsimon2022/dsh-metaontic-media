@@ -74,7 +74,8 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
     ])
     for (const teaching of teachers) {
       for (const [changes, reason] of [
-        [{ connectors: ['metaontic-ai'] }, '不绑定媒体连接器'],
+        [{ connectors: [] }, '必须绑定教育连接器'],
+        [{ connectors: ['metaontic-ai'] }, '必须绑定教育连接器'],
         [{ workbuddyMcpVersion: '1.0.19' }, '不得内置 MCP'],
         [{ requiredTools: ['image_generate'] }, '不依赖媒体工具'],
         [{ capabilities: ['teaching', 'image'] }, '未知 capabilities'],

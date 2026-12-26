@@ -5,6 +5,8 @@ import { assertReleaseVersion } from './connector-config.mjs'
 
 export const root = resolve(import.meta.dirname, '../..')
 export const defaultExpertId = 'copywriter'
+// 教育连接器有独立的 npm 包和发版流程，不进入媒体连接器的构建目标。
+export const educationConnectorId = 'metaontic-education'
 export const defaultConnectorId = 'metaontic-ai'
 const idPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 const identifier = /^[A-Za-z][A-Za-z0-9]*$/
@@ -56,7 +58,7 @@ export function readProducts(base = root) {
     assert(typeof expert.categoryId === 'string' && expert.categoryId)
     index(expert.skills, 'name', idPattern)
     for (const skill of expert.skills) assert.match(skill.prompt, identifier)
-    // 备课仅使用宿主能力。媒体专家仍须显式声明已登记的连接器和工具。
+    // 教学与媒体分别校验依赖，不能混用。
     const teaching =
       Array.isArray(expert.capabilities) &&
       expert.capabilities.includes('teaching')
@@ -67,7 +69,21 @@ export function readProducts(base = root) {
         'image-designer',
         '图片设计师保留内置 MCP 依赖',
       )
-      assert.deepEqual(expert.connectors, [], '备课专家不绑定媒体连接器')
+      assert.deepEqual(
+        expert.connectors,
+        [educationConnectorId],
+        '备课专家必须绑定教育连接器',
+      )
+      const meta = json(
+        join(
+          base,
+          'apps/workbuddy/connectors',
+          educationConnectorId,
+          'connector-meta.json',
+        ),
+      )
+      assert.equal(meta.source, educationConnectorId)
+      assert.equal(meta.auth_mode, 'token')
       assert.deepEqual(expert.requiredTools, [], '备课专家不依赖媒体工具')
       assert(
         !Object.hasOwn(expert, 'workbuddyMcpVersion'),
@@ -75,7 +91,7 @@ export function readProducts(base = root) {
       )
     }
     for (const [field, allowed] of [
-      ['connectors', connectorMap],
+      ['connectors', teaching ? new Set([educationConnectorId]) : connectorMap],
       ['requiredTools', tools],
       [
         'capabilities',

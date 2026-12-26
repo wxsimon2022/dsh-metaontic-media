@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { load, JSON_SCHEMA } from 'js-yaml'
 import {
   defaultExpertId,
+  educationConnectorId,
+  root,
   expertDefinition,
   expertSource,
   expertOutput,
@@ -69,6 +71,17 @@ export function renderAgent(sourceText, brand) {
 }
 
 export function readConnectorIdentity(id = expertDefinition().connectors[0]) {
+  if (id === educationConnectorId) {
+    const meta = JSON.parse(
+      readFileSync(
+        join(root, 'apps/workbuddy/connectors', id, 'connector-meta.json'),
+        'utf8',
+      ),
+    )
+    assert.equal(meta.source, id)
+    assert.equal(meta.auth_mode, 'token')
+    return { source: meta.source, mcpServer: id }
+  }
   const meta = JSON.parse(
     readFileSync(join(connectorSource(id), 'connector-meta.json'), 'utf8'),
   )
