@@ -4,7 +4,7 @@ export const englishBrand = Object.freeze({
     en: 'MetaOntic ELT',
   },
   profession: {
-    zh: '小学英语教学专家',
+    zh: 'MetaOntic小学英语教师',
     en: 'Primary English Teacher',
   },
   slogan: '让孩子在真实情境里开口说英语。',
