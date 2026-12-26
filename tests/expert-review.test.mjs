@@ -7,7 +7,6 @@ import {
 } from '../scripts/release/expert-review.mjs'
 
 function fixture(id) {
-  const market = id === 'copywriter'
   const preflight = {
     mode: 'published',
     status: 'passed',
@@ -15,14 +14,17 @@ function fixture(id) {
     connectorId: 'metaontic-ai',
     expertVersion: '1.0.17',
     expertSha512: 'expert-hash',
-    dependencyKind: market ? 'market' : 'inline',
+    dependencyKind: 'market',
     declaredMcpVersion: '1.0.17',
     testedMcpVersion: '1.0.17',
     npmIntegrity: 'sha512-fixture',
     publishedDependencyVerified: true,
-    ...(market
-      ? { connectorVersion: '2.0.0', connectorSha512: 'connector-hash' }
-      : {}),
+    connectorVersion: '2.0.0',
+    connectorSha512: 'connector-hash',
+    checks: ['expert-archive', 'dependency', 'npm-package'].map((id) => ({
+      id,
+      status: 'passed',
+    })),
   }
   const evidence = {
     source: 'manual-host',
@@ -33,12 +35,8 @@ function fixture(id) {
     expertSha512: preflight.expertSha512,
     mcpVersion: preflight.declaredMcpVersion,
     npmIntegrity: preflight.npmIntegrity,
-    ...(market
-      ? {
-          connectorVersion: preflight.connectorVersion,
-          connectorSha512: preflight.connectorSha512,
-        }
-      : {}),
+    connectorVersion: preflight.connectorVersion,
+    connectorSha512: preflight.connectorSha512,
     checks: Object.fromEntries(
       requiredHostChecks(id).map((key) => [
         key,
@@ -156,7 +154,7 @@ test.each(['copywriter', 'image-designer'])(
       { ...preflight, dependencyKind: 'host-only' },
       {
         ...preflight,
-        dependencyKind: id === 'copywriter' ? 'inline' : 'market',
+        dependencyKind: 'inline',
       },
     ]) {
       expect(() => createEvidenceTemplate(forged)).toThrow()
@@ -182,6 +180,8 @@ test.each(['copywriter', 'image-designer'])(
       { ...preflight, status: 'failed' },
       { ...preflight, publishedDependencyVerified: false },
       { ...preflight, testedMcpVersion: '1.0.13' },
+      { ...preflight, connectorSha512: '' },
+      { ...preflight, checks: [] },
     ])
       expect(evaluateReview(modified, evidence)).toMatchObject({
         reviewReady: false,
@@ -194,9 +194,7 @@ test.each(['copywriter', 'image-designer'])(
       { ...evidence, mcpVersion: '1.0.13' },
       { ...evidence, npmIntegrity: 'sha512-other' },
       { ...evidence, checkedAt: 'not-a-date' },
-      ...(id === 'copywriter'
-        ? [{ ...evidence, connectorSha512: 'old-connector' }]
-        : []),
+      { ...evidence, connectorSha512: 'old-connector' },
     ])
       expect(evaluateReview(preflight, modified)).toMatchObject({
         reviewReady: false,
@@ -228,14 +226,15 @@ test('独立连接器需要上架证据，自媒体需要真实图文与视频�
   const designer = requiredHostChecks('image-designer')
   expect(designer).toEqual(
     expect.arrayContaining([
-      'inline-mcp-connected',
+      'market-connector-approved',
+      'market-connector-connected',
       'secure-key-configured',
       'required-tools-exposed',
       'history-and-compression-delivered',
     ]),
   )
   expect(designer).not.toContain('video-submitted-and-delivered')
-  expect(designer).not.toContain('market-connector-approved')
+  expect(designer).not.toContain('inline-mcp-connected')
 })
 
 test.each(['copywriter', 'image-designer'])(

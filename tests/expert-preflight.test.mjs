@@ -45,11 +45,11 @@ test('教育专家正式模式使用市场依赖，离线模式拒绝混入正�
   ).toThrow()
   expect(expertDependencyKind(expertDefinition('copywriter'))).toBe('market')
   expect(expertDependencyKind(expertDefinition('image-designer'))).toBe(
-    'inline',
+    'market',
   )
 })
 
-test('默认正式模式，内置专家禁止传入独立 ZIP，离线模式禁止混入正式 ZIP', () => {
+test('默认正式模式，媒体专家均接受正式连接器 ZIP，离线模式禁止混入正式 ZIP', () => {
   expect(parsePreflightArgs(['--id=copywriter'])).toMatchObject({
     id: 'copywriter',
     local: false,
@@ -62,8 +62,11 @@ test('默认正式模式，内置专家禁止传入独立 ZIP，离线模式禁�
     parsePreflightArgs(['--id=copywriter', '--connector-zip=official.zip'])
       .connectorZip,
   ).toMatch(/official\.zip$/)
+  expect(
+    parsePreflightArgs(['--id=image-designer', '--connector-zip=official.zip'])
+      .connectorZip,
+  ).toMatch(/official\.zip$/)
   for (const flags of [
-    ['--id=image-designer', '--connector-zip=official.zip'],
     ['--local', '--connector-zip=official.zip'],
     ['--connector-zip=a', '--connector-zip=b'],
     ['--id=unknown'],

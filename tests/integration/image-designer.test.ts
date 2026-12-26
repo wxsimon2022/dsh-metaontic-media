@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { version } from '../../package.json'
-import definitions from '../../packages/prompts/experts.json'
 import {
   getExpertProfile,
   imageCreationPrompt,
@@ -136,7 +135,6 @@ test('DSH 归档独立注册图片设计预设且保留旧专家', () => {
 test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片技能', () => {
   expect(run('unzip', '-Z1', zip).trim().split('\n')).toEqual([
     '.codebuddy-plugin/plugin.json',
-    '.mcp.json',
     'README.md',
     'agents/image-designer.md',
     'avatars/expert.png',
@@ -151,7 +149,7 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
     agentName: 'image-designer',
     agents: ['./agents/image-designer.md'],
     skills: ['./skills/image-design'],
-    dependencies: { mcpServers: './.mcp.json' },
+    dependencies: { connectors: ['metaontic-ai'] },
     displayName: imageDesignerBrand.displayName,
     profession: imageDesignerBrand.profession,
     displayDescription: imageDesignerBrand.description,
@@ -161,25 +159,10 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
     avatar: 'avatars/expert.png',
     categoryId: '06-ContentCreative',
   })
-  expect(manifest.dependencies).toEqual({ mcpServers: './.mcp.json' })
-  const config = JSON.parse(run('unzip', '-p', zip, '.mcp.json'))
-  const pin = definitions.find(
-    (entry) => entry.id === 'image-designer',
-  )?.workbuddyMcpVersion
-  expect(pin).toMatch(/^\d+\.\d\.\d{1,2}$/)
-  const source = 'apps/workbuddy/connectors/metaontic-ai/'
-  const connector = JSON.parse(
-    readFileSync(source + 'mcp.json', 'utf8').replace('{{MCP_VERSION}}', pin!),
+  expect(manifest.dependencies).toEqual({ connectors: ['metaontic-ai'] })
+  expect(run('unzip', '-Z1', zip)).not.toMatch(
+    /(?:^|\/)(?:\.?mcp|token-schema)\.json$/m,
   )
-  const server = config.mcpServers['metaontic-ai']
-  const { 'x-workbuddy': ui, ...launch } = server
-  expect(Object.keys(config.mcpServers)).toEqual(['metaontic-ai'])
-  expect(launch).toEqual(connector.mcpServers['metaontic-ai'])
-  expect(ui.auth.type).toBe('token')
-  expect(ui.auth.tokenSchema).toEqual(
-    JSON.parse(readFileSync(source + 'token-schema.json', 'utf8')),
-  )
-  expect(ui.icon).toBe('./avatars/expert.png')
   const logo = execFileSync('unzip', ['-p', zip, 'avatars/expert.png'])
   expect(logo).toEqual(
     readFileSync('apps/workbuddy/experts/image-designer/assets/expert.png'),
@@ -204,11 +187,11 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
     '工具不可用时再各展示 2–4 个候选及推荐',
     '集中确认本次创作规格',
     '缺少关键规格先等待用户选择',
-    '内置 .mcp.json',
+    '市场连接器 metaontic-ai',
     '不重复启动同名服务',
     '明确委托执行和受控沙箱',
-    '宿主实际提供的连接器搜索、安装、启用和安全授权能力',
-    '没有这些管理工具时',
+    '仅用宿主声明的依赖授权机制',
+    '连接被跳过时',
     '随后重新发现所需工具',
     '禁止自动换服务',
     '不得在对话回复中输出邀请链接、邀请码或推广参数',
@@ -266,8 +249,9 @@ test('正式预检先验证已发布 tgz 契约，失败时不执行 ZIP 的精�
     import assert from 'node:assert/strict'
     import { readFileSync } from 'node:fs'
     import { runExpertPreflight, PreflightFailure } from './scripts/release/expert-preflight.mjs'
+    import { connectorCandidatePath } from './scripts/release/paths.mjs'
     const probeCalls = []
-    const report = await runExpertPreflight({ id: 'image-designer' }, {
+    const report = await runExpertPreflight({ id: 'image-designer', connectorZip: connectorCandidatePath() }, {
       resolvePublishedMcp: async (version) => ({ version, integrity: 'sha512-fixture' }),
       downloadPublishedMcp: async () => Buffer.from('published-fixture'),
       probe: async ({ launchArgs, local, configured, version }) => {

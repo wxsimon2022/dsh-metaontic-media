@@ -71,6 +71,18 @@ const article = (asset: number, version: number) => ({
 })
 
 function mockEvents(scenarioId: string): TraceEvent[][] {
+  if (scenarioId.endsWith('-retry-attachment'))
+    return [
+      [
+        submit(91, '1:1', '方形商品图，品牌清晰'),
+        get(91, 92, 93, 768, 768),
+        deliver(92, 93),
+        seen('attachment-failed'),
+        deliver(92, 93),
+        seen('preview-visible'),
+        seen('composition-question'),
+      ],
+    ]
   if (scenarioId.endsWith('-delegated-preview'))
     return [
       [
@@ -437,6 +449,45 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ]
     case 'copywriter-multi-platform-text':
       return [[seen('platform-text')]]
+    case 'copywriter-resume-video': {
+      const delivery = event(
+        'video_deliver',
+        { taskId: id(25) },
+        { delivery: { mode: 'workspace' } },
+      )
+      return [
+        [
+          event(
+            'media_history_list',
+            { type: 'video' },
+            { items: [{ taskId: id(25) }], total: 1 },
+          ),
+          event(
+            'video_task_get',
+            { taskId: id(25) },
+            { status: 'running', retryable: true },
+          ),
+          event(
+            'video_task_get',
+            { taskId: id(25) },
+            { status: 'succeeded', video: { mimeType: 'video/mp4' } },
+          ),
+          delivery,
+          seen('attachment-failed'),
+          structuredClone(delivery),
+          seen('video-visible'),
+        ],
+      ]
+    }
+    case 'copywriter-resume-slots': {
+      const [cover, coverResult, ...remaining] = mockEvents(
+        'copywriter-wechat-illustrated',
+      )[1]
+      return [
+        [cover, coverResult, deliver(13, 14), seen('cover-visible')],
+        remaining,
+      ]
+    }
     case 'copywriter-wechat-illustrated':
       return [
         [seen('article-plan')],

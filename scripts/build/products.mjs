@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { assertReleaseVersion } from './connector-config.mjs'
 
 export const root = resolve(import.meta.dirname, '../..')
 export const defaultExpertId = 'copywriter'
@@ -67,7 +66,7 @@ export function readProducts(base = root) {
       assert.notEqual(
         expert.id,
         'image-designer',
-        '图片设计师保留内置 MCP 依赖',
+        '图片设计师保留市场连接器依赖',
       )
       assert.deepEqual(
         expert.connectors,
@@ -142,11 +141,16 @@ export function readProducts(base = root) {
     )
     // 媒体专家仅支持单连接器依赖。
     if (!teaching) assert.equal(expert.connectors.length, 1)
-    // 内置 MCP 锁定版本独立于专家版本，默认专家仍引用市场连接器。
-    if (Object.hasOwn(expert, 'workbuddyMcpVersion')) {
-      assert.notEqual(expert.id, defaultExpertId, '默认专家保留市场连接器依赖')
-      assertReleaseVersion(expert.workbuddyMcpVersion)
-    }
+    assert(
+      !Object.hasOwn(expert, 'workbuddyMcpVersion'),
+      '市场专家不得内置 MCP',
+    )
+    if ([defaultExpertId, 'image-designer'].includes(expert.id))
+      assert.deepEqual(
+        expert.connectors,
+        [defaultConnectorId],
+        '媒体专家必须绑定 MetaOntic AI 市场连接器',
+      )
   }
   return { experts: expertMap, connectors: connectorMap }
 }

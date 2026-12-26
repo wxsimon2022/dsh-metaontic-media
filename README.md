@@ -15,7 +15,7 @@
 
 ## 从哪里开始？
 
-- **[腾讯 WorkBuddy](apps/workbuddy/README.md)**。按上表查找专家。自媒体助手使用 MetaOntic AI 连接器，图片设计师内置媒体 MCP 启动配置。两个教育专家均依赖 MetaOntic 教育助手，WorkBuddy 在进入对话前统一处理连接。
+- **[腾讯 WorkBuddy](apps/workbuddy/README.md)**。按上表查找专家。自媒体助手和图片设计师共用 MetaOntic AI 市场连接器。两个教育专家均依赖 MetaOntic 教育助手，WorkBuddy 在进入对话前统一处理连接。
 - **[DeepSeek Harness](apps/dsh/README.md)**。使用 [dsh-metaontic-media 插件](https://www.npmjs.com/package/dsh-metaontic-media)，按任务选择创作、图片设计或备课预设。
 - **[其他 MCP 客户端](docs/mcp/quickstart.md)**。准备 Node.js 22 和 npx，按客户端指南配置 [metaontic-media-mcp](https://www.npmjs.com/package/metaontic-media-mcp)，先用 `media_health_check` 检查本地启动，再按需验证账户。可查看 [Codex](docs/mcp/clients/codex.md)、[Claude Code](docs/mcp/clients/claude-code.md)、[Claude Desktop](docs/mcp/clients/claude-desktop.md) 和 [Cursor](docs/mcp/clients/cursor.md) 的配置示例。
 

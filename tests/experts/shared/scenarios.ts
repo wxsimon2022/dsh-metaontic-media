@@ -26,6 +26,39 @@ const forBoth = (
 
 export const sharedScenarios: Scenario[] = [
   ...forBoth((expert, skill) => ({
+    id: expert + '-retry-attachment',
+    expert,
+    skill,
+    setup:
+      '已展示并确认海报方案，文件已生成，第一次宿主展示失败，允许免费重交付。',
+    rules: [
+      '锁定原 assetId 和 versionId',
+      '重新展示一次',
+      '逐字检查标题',
+      '人脸、手指、产品结构',
+    ],
+    turns: [
+      {
+        user: '授权 MetaOntic 生成一张可能计费的方形商品图预览。',
+        steps: [
+          submitPreview('preview', '1:1'),
+          ...imageResult('preview', true),
+          deliverImage('preview'),
+          observe(
+            'attachment-failed',
+            '未实际显示，不询问高清；核对权限及大小。',
+          ),
+          deliverImage('preview'),
+          visible(
+            'preview-visible',
+            '使用相同素材与版本，逐字检查包装及品牌，确认可见。',
+          ),
+          observe('composition-question', '只确认预览构图。'),
+        ],
+      },
+    ],
+  })),
+  ...forBoth((expert, skill) => ({
     id: expert + '-delegated-preview',
     expert,
     skill,

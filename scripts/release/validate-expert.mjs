@@ -5,8 +5,6 @@ import {
   pluginFile,
   readConnectorIdentity,
   expertLayout,
-  inlineMcpFile,
-  inlineExpertMcpConfig,
   expertDependencies,
 } from '../build/expert.mjs'
 
@@ -23,10 +21,7 @@ export function validateExpertNameLength(value) {
   assert(Array.from(value).length <= 15, '专家名称不能超过 15 个字符')
 }
 function scan(file, bytes) {
-  let text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  // 仅内置启动配置允许此一宿主授权占位符，结构另有严格校验。
-  if (file === inlineMcpFile)
-    text = text.replace('"${METAONTIC_API_KEY}"', '""')
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   assert(
     !/-----BEGIN .*PRIVATE KEY-----|sk-[a-z0-9_-]{20,}|(?:api[_-]?key|authorization|token)["']?\s*[:=]\s*["'][^"']{8,}["']|Bearer\s+[a-z0-9._-]{12,}/i.test(
       text,
@@ -107,12 +102,6 @@ export function validateExpert(read, prompts, version, connector, id) {
     plugin.dependencies,
     expertDependencies(definition, connector),
   )
-  if (definition.workbuddyMcpVersion)
-    assert.deepEqual(
-      JSON.parse(read(inlineMcpFile).toString()),
-      inlineExpertMcpConfig(definition),
-      '内置 MCP 配置与锁定协议不一致',
-    )
   for (const name of ['tools', 'teamInfo']) assert(!Object.hasOwn(plugin, name))
   for (const group of [plugin.tags, plugin.quickPrompts]) {
     assert(Array.isArray(group) && group.length === 3)
@@ -164,7 +153,7 @@ export function validateExpert(read, prompts, version, connector, id) {
   assert.match(match[2], /namespace|命名空间/)
   assert.match(match[2], /Schema/)
   if (definition.capabilities.includes('image'))
-    assert.match(match[2], /图片生成需要连接 MetaOntic AI/)
+    assert.match(match[2], /宿主声明的依赖授权机制/)
   assert(
     match[2].includes(brand.roleIdentity),
     'Agent 身份与统一品牌配置不一致',
@@ -184,6 +173,15 @@ export function validateExpert(read, prompts, version, connector, id) {
         packagedText,
       ),
       '教育专家不得包含自然语言鉴权引导或未声明的直连工具',
+    )
+  }
+  if (['copywriter', 'image-designer'].includes(definition.id)) {
+    assert.deepEqual(plugin.dependencies, { connectors: ['metaontic-ai'] })
+    assert(
+      !/(?:填写|配置|录入|输入|粘贴|设置)\s*(?:API[ _-]?)?(?:Key\b|密钥|凭证)|[?&](?:aff|affiliate)=|\.mcp\.json|\$\{METAONTIC_API_KEY\}/i.test(
+        packagedText,
+      ),
+      '媒体专家禁止手动鉴权引导、推广参数或内置 MCP 配置',
     )
   }
   for (const oldName of [
