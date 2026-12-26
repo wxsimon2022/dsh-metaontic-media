@@ -246,6 +246,11 @@ test('专家归档仅含一个 Agent 和四个独立职责技能，不包含 Ski
     ),
   ).toBe(false)
   const agent = run('unzip', '-p', expert, 'agents/copywriter.md')
+  expect(agent).toContain('手机连接电脑')
+  expect(agent).toContain('编号短选项')
+  expect(agent).toContain('高清不得套用预览编号')
+  expect(agent).toContain('仅免费重交付缺失项一次')
+  expect(agent).not.toContain('m.hadloop.com')
   expect(load(agent.split(/^---$/m)[1])).toMatchObject({
     name: 'copywriter',
     displayName: copywriterBrand.displayName,
