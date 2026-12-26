@@ -120,7 +120,7 @@ DSH 与 WorkBuddy/MCP 同时注册 image_task_submit、image_task_get 两个增�
 
 DSH 与 stdio MCP 增量注册 media_deliver（共 23 项，原 22 项契约保持不变）。仅接受 kind、assetId、versionId；读取固定版本、校验原图摘要与 MIME，图文从固定插槽版本重新渲染独立 HTML，沿用 32 MiB 图片预算。无模型请求、无版本追加或恢复指针变化。DSH 沿用原生附件通道（native）；stdio 默认根下准备 delivery/<versionId>/ 文件（default_storage），可信启动环境显式指定 METAONTIC_DELIVERY_DIR 时使用该目录（workspace），自定义存储根但未提供交付根时返回 unavailable。仅返回相对交付路径与文件信息，不输出绝对存储路径或 Base64；拒绝路径参数、符号链接、文件覆盖。同一版本同一字节可重复交付。
 
-WorkBuddy Expert 先调用 media_deliver，默认本地模式仅用宿主 Bash 将已验证交付文件复制到当前会话 outputs/，再用 present_files 实际展示。旧 Connector 没有新工具时可按旧规则免费取回一次；展示失败不重提任务。不能推断 cwd 或不同文件系统可互访；HTTP MCP 不改、不接入。真实 WorkBuddy 客户端的 Bash 权限、present_files 和附件展示仍待验收；云端/移动端若资源不共享，当前方案不保证可显示。
+WorkBuddy Expert 先调用 media_deliver，默认本地模式仅用宿主 Bash 或具备等效安全检查的文件工具 将已验证交付文件复制到当前会话 outputs/，再用 present_files 实际展示。旧 Connector 没有新工具时可按旧规则免费取回一次；展示失败不重提任务。不能推断 cwd 或不同文件系统可互访；HTTP MCP 不改、不接入。真实 WorkBuddy 客户端的 Bash 权限、present_files 和附件展示仍待验收；云端/移动端若资源不共享，当前方案不保证可显示。
 
 ## 图片任务恢复与幂等提交
 
@@ -265,3 +265,9 @@ DSH 插件、媒体 MCP、教育 MCP 各自携带根目录 README、中英文简
 DSH 和 stdio MCP 保留原有 26 项工具，新增 media_profile、media_project、media_plan、media_compare、media_export 共 31 项。两位媒体专家仍依赖市场连接器 metaontic-ai，教育产品不变。旧连接器缺少这些工具时可交付文字方案，不声称存档、估算、比对或打包已完成。正式升级先发布媒体 MCP，再用已发布精确版本验证并重提市场连接器，确认工具暴露后再验收两位媒体专家。DSH 单独更新插件。
 
 离线回归覆盖两端档案重启、品牌图片版本、账号分隔、并发写冲突、排期去重、未知单价、版本比较、图文与视频 ZIP 原始字节。真实宿主另验切换账号、跨会话沿用风格、模板选择、是否允许打开 ZIP 和目录可见性。真实生图或视频仍须获得单独授权。
+
+### WorkBuddy 手机连接电脑
+
+自媒体助手和视觉设计师共用手机交互与恢复规则，沿用电脑端 metaontic-ai 市场依赖。执行和存储均在所连电脑，未接入手机独立云端执行。预留远程 MCP 域名为 `m.hadloop.com`，不注入专家包或连接器，未启用。DSH、教育专家和 Python HTTP MCP 不变。
+
+真机验收须分别记录手机端操作与实际可打开的附件。验证弹窗缺失时编号回答、断线后原任务续查、重复取件只补缺失附件、图文 HTML 无法打开时按图位交付，以及超限 MP4 留存。电脑离线或切换工作区时不得以空历史作为重新提交依据。离线用例不代表真机通过。

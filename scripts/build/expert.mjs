@@ -56,6 +56,9 @@ export function renderAgent(sourceText, brand) {
   assert.equal(body.split('{{BRAND_WELCOME_GUIDANCE}}').length, 2)
   assert.equal(body.split('{{BRAND_WELCOME_MESSAGE}}').length, 2)
   const rendered = body
+    .replace('{{MOBILE_DELIVERY}}', () =>
+      readFileSync(join(root, 'apps/workbuddy/mobile.md'), 'utf8').trim(),
+    )
     .replace('{{BRAND_ROLE_IDENTITY}}', brand.roleIdentity)
     .replace('{{BRAND_WELCOME_GUIDANCE}}', brand.welcomeGuidance)
     .replace('{{BRAND_WELCOME_MESSAGE}}', brand.welcomeMessage)

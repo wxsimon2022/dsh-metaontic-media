@@ -174,6 +174,11 @@ test('WorkBuddy 独立 ZIP 包含品牌、专属头像、Agent 与唯一图片�
   expect(logo.readUInt32BE(20)).toBe(512)
   expect(logo.length).toBeLessThan(500000)
   const agent = run('unzip', '-p', zip, 'agents/image-designer.md')
+  expect(agent).toContain('手机连接电脑')
+  expect(agent).toContain('编号短选项')
+  expect(agent).toContain('高清不得套用预览编号')
+  expect(agent).toContain('仅免费重交付缺失项一次')
+  expect(agent).not.toContain('m.hadloop.com')
   expect(load(agent.split(/^---$/m)[1])).toMatchObject({
     name: 'image-designer',
     displayName: imageDesignerBrand.displayName,

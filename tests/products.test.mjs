@@ -55,6 +55,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       'docs/mcp/tool-contract.json',
       'package.json',
       'apps/workbuddy/package.json',
+      'apps/workbuddy/mobile.md',
       'apps/dsh/package.json',
       'apps/mcp/package.json',
     ])
