@@ -8,7 +8,9 @@
 2. 加载 nvm，执行 `nvm use 22`，确认 Node.js 22.x、pnpm 10.20.0。
 3. 执行 `pnpm install --frozen-lockfile`、相关测试和构建。
 4. 日常构建/打包不递增版本；完整验收执行 `pnpm verify`。
-5. 历史工程归档位于 `releases/{version}/`，正式 Connector 独立位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，`pnpm clean` 永远不删除它们。
+5. 历史工程归档位于 `releases/{version}/`，正式 Connector 位于 `releases/{connectorVersion}/workbuddy/connector/<id>/`，旧修订目录只读保留，`pnpm clean` 永远不删除它们。
+
+普通打包、分目标清理和命名规则见[打包速查](build.md)。发版任务中不要清理工作副本。
 
 ## 命令与授权边界
 
@@ -63,7 +65,7 @@ pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
 每个 releases/{version}/ 目录按本次发版目标包含以下对应内容。
 
 - 目标包含 MCP/DSH 时，npm/ 保存验收通过的对应 tgz。为兼容原工具保留 mcp/、dsh/ 原件，上传前只按相同字节复制到 dist 对应子目录。
-- 目标包含 WorkBuddy 模块时，workbuddy/connector/ 或 workbuddy/expert/ 保存对应 ZIP。其中 Connector 仅为本地候选，锁定当前本地 MCP 版本并保留密钥变量，不能直接提审。默认 Expert 内有四个 Skill，依赖 metaontic-ai。新增视频工具须先发布 MCP 再按其已发布精确版本重新打包、审核 Connector；然后发布 DSH 和自媒体 Expert。图片设计师 Expert 无需更新。
+- 目标包含 WorkBuddy 模块时，workbuddy/expert/<id>/ 保存专家 ZIP。连接器候选只保存在 dist，正式 ZIP 独立验收后写入 workbuddy/connector/<id>/。默认 Expert 内有四个 Skill，依赖 metaontic-ai。新增视频工具须先发布 MCP 再按其已发布精确版本重新打包、审核 Connector；然后发布 DSH 和自媒体 Expert。图片设计师 Expert 无需更新。
 - manifest.json 记录产品及依赖版本、构建时间、Node、pnpm、Git、文件大小及摘要。准备时记录来源提交，提交成功时绑定正式提交。gitTag 是预期标签，是否已创建以 release-status.json 和 Git 为准。release-manifest.json 为旧工具保留。
 - checksums.sha256 可在版本目录用 shasum -a 256 -c checksums.sha256 复核。CHANGELOG.md 从最近已合并版本标签之后的 Git 标题生成，没有标签时读取全部提交，按六类输出。正式准备前应先核对提交标题，封存后不要手改日志。
 - release-status.json 记录 pending、running、success、failed、skipped。每次更新使用同目录暂存与重命名。发布锁 releases/.publish-lock 保存主机、PID 和令牌。异常中断后先执行 pnpm release:status 和 pnpm release:resume --dry-run。确认后运行 pnpm release:resume，只接管本机已退出进程的锁。旧版遗留 .release-in-progress.json 时停止，须先人工核对历史归档与远程状态。
@@ -96,9 +98,9 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
    pnpm release:delivery --version 2.0.1
    ```
 
-   默认读取官方 npm latest 实际版本；若 latest 落后于共享该 Connector 的专家在注册表中锁定的最高精确版本，则仅查询该已登记版本并记录选取原因，不跟随 next 标签。`--mcp-version X.Y.Z` 可显式指定已发布精确版本且优先。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再分别启动下载的真实 tgz 和隔离缓存的精确 npx 命令验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest；明确声明官方 npmRegistry，避免宿主使用滞后镜像。正式 ZIP 独立保存于 `releases/workbuddy/connector/2.0.1/revisions/rN/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
+   默认读取官方 npm latest 实际版本；若 latest 落后于共享该 Connector 的专家在注册表中锁定的最高精确版本，则仅查询该已登记版本并记录选取原因，不跟随 next 标签。`--mcp-version X.Y.Z` 可显式指定已发布精确版本且优先。先查精确元数据、校验下载 tgz 的 SHA-512 integrity，再分别启动下载的真实 tgz 和隔离缓存的精确 npx 命令验证完整工具协议，不执行付费请求。查询、下载或协议失败即停止，不回退到本地版本、不输出可提审 ZIP。最终配置为 `npx -y metaontic-media-mcp@X.Y.Z`，不会出现 @latest；明确声明官方 npmRegistry，避免宿主使用滞后镜像。正式 ZIP 独立保存于 `releases/2.0.1/workbuddy/connector/metaontic-ai/`，清单记录 Connector 版本、MCP 依赖版本、npm integrity、Git commit、ZIP 摘要。无需修改根版本、发布 npm 或其他产品。`pack:workbuddy:connector` 和 `repack:workbuddy:connector` 为正式命令的别名。需要原样恢复历史已封存 ZIP 时可显式指定 `--restore --version X.Y.Z`，仍重新验证其精确 MCP 依赖；不使用当前模板覆盖历史。先提交 Connector 并确认 `metaontic-ai` 已上架。
 
-3. Expert ZIP：`releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。只发 Expert 时使用 `pnpm release:prepare --targets=expert` 或 `pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert`，不要重打 MCP、DSH 或 Connector。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 semver 预发布格式 `{version}-patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。WorkBuddy 平台要求上传版本严格大于当前最新版本，`-patchN` 仅作为仓库内补丁归档，正式上传需递增基础版本。
+3. Expert ZIP：`releases/{version}/workbuddy/expert/copywriter/metaontic-creator-{version}.zip`。确认依赖 `metaontic-ai` 已上架且工具协议满足专家需要后提交。只发 Expert 时使用 `pnpm release:prepare --targets=expert` 或 `pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert`，不要重打 MCP、DSH 或 Connector。若只需修正已发布 Expert 且不递增基础版本，执行 `pnpm patch:workbuddy:expert` 生成 `releases/{version}/patchN/` 补丁包（从 `patch1` 递增），补丁版本标签为 semver 预发布格式 `{version}-patchN`；`pnpm verify:workbuddy:expert:patch` 校验全部补丁包，不修改根版本、基础归档或 npm 包。WorkBuddy 平台要求上传版本严格大于当前最新版本，`-patchN` 仅作为仓库内补丁归档，正式上传需递增基础版本。
 4. 本地 ZIP 打包成功不代表审核通过或市场已发布。审核状态须人工更新到 release manifest。
 
 ## 发布核验及状态
@@ -159,7 +161,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 ## WorkBuddy 交付目录
 
-正式打包通过后，脚本将最新验收修订复制到 `releases/{连接器版本}/workbuddy/connector/metaontic-ai-connector-{连接器版本}.zip`。同版本 Expert 在相邻的 `expert/` 目录。提审选用带 `-connector-` 的文件，本地候选包不可提审。原修订和清单保留在独立修订目录。运行 `pnpm release:delivery --version 1.0.8 --sync` 可从已有修订恢复交付副本，省略 `--sync` 只查看。最新修订校验失败时保留原副本。
+正式打包通过后，脚本将媒体连接器归档到 `releases/{连接器版本}/workbuddy/connector/metaontic-ai/metaontic-ai-connector-{连接器版本}.zip`。同版本 Expert 在 `workbuddy/expert/<id>/` 目录。提审以 releases 下的正式包为准，本地候选包不可提审。原修订和清单保留在独立修订目录。运行 `pnpm release:delivery --version 1.0.8 --sync` 可从已有修订恢复交付副本，省略 `--sync` 只查看。最新修订校验失败时保留原副本。
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
 
@@ -235,7 +237,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 1. 本地运行 pnpm pack:education、pnpm verify:education 和 pnpm pack:education:connector。检查 dist/workbuddy/connector-candidate/metaontic-education 下的候选 ZIP。候选版本可能尚未上架，本地启动请按[本机配置](../apps/mcp/education.md)安装 tgz，禁止提交候选 ZIP。
 2. 在干净主线执行 pnpm release:prepare --targets=education --dry-run 预览。获准后去掉 --dry-run 准备独立版本。首次发布且 npm 明确返回包不存在时，确认名称和发布账号后才设置 EDUCATION_FIRST_PUBLISH=1。对已有包仍校验所有者。
 3. 核对 releases/{version}/manifest.json、Git 来源及 education 的 SHA-512。获准发布后执行 pnpm release:education，按提示核准摘要，非交互环境用 EDUCATION_APPROVED_SHA512。按 next、远端摘要与下载、精确 npx 协议验证、latest 的顺序执行。中断用 pnpm release:resume --dry-run 核对后续发，不重复升版。完成首次发布后清除首次发布标记。
-4. 执行 pnpm release:education:connector --version 1.0.0（示例为独立连接器版本）。从官方 npm 查询教育包的稳定标签，再对照精确版本和下载摘要，隔离验证 tgz 和 npx。ZIP 内只写精确版本。正式 ZIP 位于 releases/workbuddy/connector/metaontic-education/{连接器版本}，同版本不覆盖。
+4. 执行 pnpm release:education:connector --version 1.0.0（示例为独立连接器版本）。从官方 npm 查询教育包的稳定标签，再对照精确版本和下载摘要，隔离验证 tgz 和 npx。ZIP 内只写精确版本。正式 ZIP 位于 releases/{连接器版本}/workbuddy/connector/metaontic-education/，同版本不覆盖。
 5. 提审前在桌面 WorkBuddy 验证安装、API Key 拒绝与成功授权、20 项工具发现、Chrome 自检、临时窗口和个人设备复用、跳转登录、过期重登、未知状态、等待超时、当前页选课、确认清除、有字幕采样、无字幕暂停、恢复、导出和关闭。在 DSH 用自定义 MCP 重测，记录宿主版本、包摘要、脱敏结果和未通过项。停用连接器后确认附件备课仍可继续。禁止把离线通过当作真实课堂通过。
 6. 待连接器审核通过后再按 expert:lesson-planner 或 dsh,expert:lesson-planner 准备备课助手。两个教育专家均绑定教育市场连接器。
 

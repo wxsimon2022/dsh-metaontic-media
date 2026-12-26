@@ -6,7 +6,9 @@ import {
   readFileSync,
   readdirSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { expertRelativePath } from './workbuddy-layout.mjs'
+import { defaultExpertId } from '../build/products.mjs'
+import { dirname, join } from 'node:path'
 import { assertReleaseVersion } from '../build/connector-config.mjs'
 
 export const PATCH_PATTERN = /^patch[1-9]\d*$/
@@ -50,12 +52,17 @@ export function patchArtifactName(baseVersion, patch) {
   return `metaontic-creator-${patchVersion(baseVersion, patch)}.zip`
 }
 
+export function patchRelativePath(baseVersion, patch) {
+  return expertRelativePath(
+    defaultExpertId,
+    baseVersion,
+    '-' + assertPatch(patch),
+  )
+}
 export function patchArtifactPath(baseVersion, patch, root = 'releases') {
   return join(
     patchDirectory(baseVersion, patch, root),
-    'workbuddy',
-    'expert',
-    patchArtifactName(baseVersion, patch),
+    patchRelativePath(baseVersion, patch),
   )
 }
 
@@ -73,7 +80,9 @@ export function claimPatchDirectory(baseVersion, patch, root = 'releases') {
   mkdirSync(join(root, baseVersion), { recursive: true })
   const dir = patchDirectory(baseVersion, patch, root)
   mkdirSync(dir)
-  mkdirSync(join(dir, 'workbuddy', 'expert'), { recursive: true })
+  mkdirSync(dirname(patchArtifactPath(baseVersion, patch, root)), {
+    recursive: true,
+  })
   return dir
 }
 

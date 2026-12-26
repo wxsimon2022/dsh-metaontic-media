@@ -28,6 +28,7 @@ test('补丁目录从 patch1 开始递增，并忽略非法目录', () => {
         'patch4',
         'workbuddy',
         'expert',
+        'copywriter',
         'metaontic-creator-1.0.9-patch4.zip',
       ),
     )

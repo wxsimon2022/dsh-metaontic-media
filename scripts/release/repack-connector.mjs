@@ -4,6 +4,7 @@ import {
   products,
 } from '../build/products.mjs'
 import assert from 'node:assert/strict'
+import { connectorFile } from './workbuddy-layout.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -94,7 +95,7 @@ if (options['--dry-run']) {
           ['tests/integration/mcp-npx.mjs', archive, record.version, ...flags],
           { stdio: 'inherit' },
         )
-      const file = `${id}-connector-${version}.zip`
+      const file = connectorFile(id, version)
       const zip = resolve(stage, file)
       const dist = resolve(stage, 'dist')
       buildConnector(dist, {

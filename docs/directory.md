@@ -32,15 +32,18 @@ dsh-metaontic-media/
 │   └── workbuddy/
 │       ├── connectors/
 │       │   ├── registry.json
-│       │   └── metaontic-ai/
-│       ├── experts/copywriter/skills/
+│       │   ├── metaontic-ai/
+│       │   └── metaontic-education/
+│       ├── experts/<id>/skills/
 │       └── src/adapters/
 ├── dist/
 │   ├── dsh/
 │   ├── mcp/
+│   ├── education/
 │   └── workbuddy/
-│       ├── connector/
-│       └── expert/
+│       ├── connectors/<id>/
+│       ├── connector-candidate/<id>/
+│       └── experts/<id>/
 ├── docs/
 │   ├── architecture.md
 │   ├── build.md
@@ -102,8 +105,10 @@ dsh-metaontic-media/
 ├── releases/{version}/
 │   ├── mcp/
 │   ├── dsh/
-│   ├── workbuddy/connector/
-│   ├── workbuddy/expert/
+│   ├── education/
+│   ├── npm/
+│   ├── workbuddy/connector/<id>/
+│   ├── workbuddy/expert/<id>/
 │   └── release-manifest.json
 ├── scripts/
 │   ├── build/

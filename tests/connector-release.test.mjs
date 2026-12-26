@@ -1,7 +1,7 @@
 import { test, expect, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, renameSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -222,8 +222,8 @@ test('正式 Connector dry-run 不查询 npm，不修改项目版本', () => {
     connectorVersion: '2.0.1',
     mcpSelector: '1.2.3',
     output:
-      'releases/2.0.1/workbuddy/connector/metaontic-ai-connector-2.0.1.zip',
-    manifest: 'releases/2.0.1/workbuddy/connector/manifest.json',
+      'releases/2.0.1/workbuddy/connector/metaontic-ai/metaontic-ai-connector-2.0.1.zip',
+    manifest: 'releases/2.0.1/workbuddy/connector/metaontic-ai/manifest.json',
     npmPublish: false,
   })
 })
@@ -270,7 +270,10 @@ test('正式 Connector ZIP 使用独立版本，验证归档内容及错误依�
       root: temp,
     })
     expect(output).toBe(
-      join(temp, '2.0.1/workbuddy/connector/metaontic-ai-connector-2.0.1.zip'),
+      join(
+        temp,
+        '2.0.1/workbuddy/connector/metaontic-ai/metaontic-ai-connector-2.0.1.zip',
+      ),
     )
     expect(readFileSync(output).equals(data)).toBe(true)
     expect(readConnectorDelivery('2.0.1', temp)).toMatchObject({
@@ -317,6 +320,17 @@ test('正式 Connector ZIP 使用独立版本，验证归档内容及错误依�
     expect(() => checkConnector(zip, '2.0.1', '1.2.3')).not.toThrow()
     expect(() => checkConnector(zip, '2.0.1', '2.0.1')).toThrow()
     expect(() => checkConnector(zip, '1.2.3', '1.2.3')).toThrow()
+    const legacy = join(temp, '2.0.1/workbuddy/connector')
+    for (const name of [manifest.file, 'manifest.json', 'checksums.sha256'])
+      renameSync(join(legacy, 'metaontic-ai', name), join(legacy, name))
+    rmSync(join(legacy, 'metaontic-ai'), { recursive: true })
+    expect(readConnectorDelivery('2.0.1', temp)).toMatchObject({
+      verified: true,
+      file: join(legacy, manifest.file),
+    })
+    expect(() =>
+      writeConnectorDelivery({ version: '2.0.1', zip, manifest, root: temp }),
+    ).toThrow(/旧版/)
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

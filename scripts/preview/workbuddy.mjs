@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { connectorOutput } from '../build/products.mjs'
 const app = resolve('apps/workbuddy/connectors/metaontic-ai')
 const schema = JSON.parse(
   readFileSync(resolve(app, 'token-schema.json'), 'utf8'),
@@ -30,7 +31,7 @@ writeFileSync(
   output,
   template.replace('__TOKEN_SCHEMA__', () => data),
 )
-const built = resolve('dist/workbuddy/connector')
+const built = connectorOutput()
 console.log('项目', process.cwd())
 console.log('模拟预览（浏览器打开）', pathToFileURL(output).href)
 console.log(

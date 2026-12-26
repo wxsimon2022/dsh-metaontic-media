@@ -9,38 +9,30 @@ import {
 import { join, resolve } from 'node:path'
 import {
   products,
-  expertDefinition,
-  connectorDefinition,
   defaultExpertId,
   defaultConnectorId,
 } from '../build/products.mjs'
 import { targetKey } from './targets.mjs'
 import { readProject } from '../version/version-utils.mjs'
 
+import {
+  candidatePath,
+  connectorDirectory,
+  connectorFile,
+  expertRelativePath,
+} from './workbuddy-layout.mjs'
 export const root = resolve(import.meta.dirname, '../..')
 export const projectVersion = readProject(root).pkg.version
 export const releaseDir = join(root, 'releases', projectVersion)
 export const expertArtifactPath = (id = defaultExpertId) =>
-  join(
-    releaseDir,
-    'workbuddy/expert',
-    ...(id === defaultExpertId ? [] : [id]),
-    expertDefinition(id).packageId + '-' + projectVersion + '.zip',
-  )
+  join(releaseDir, expertRelativePath(id, projectVersion))
 export const connectorArtifactPath = (id = defaultConnectorId) =>
   join(
-    releaseDir,
-    'workbuddy/connector',
-    ...(id === defaultConnectorId ? [] : [id]),
-    connectorDefinition(id).id + '-connector-' + projectVersion + '.zip',
+    connectorDirectory(join(root, 'releases'), projectVersion, id),
+    connectorFile(id, projectVersion),
   )
 export const connectorCandidatePath = (id = defaultConnectorId) =>
-  join(
-    root,
-    'dist/workbuddy/connector-candidate',
-    ...(id === defaultConnectorId ? [] : [id]),
-    connectorDefinition(id).id + '-connector-' + projectVersion + '.zip',
-  )
+  candidatePath(root, projectVersion, id)
 export const educationPath = join(
   releaseDir,
   'education',

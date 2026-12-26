@@ -71,7 +71,7 @@ test('WorkBuddy 仅打包连接器和专家，四个 Skill 保留在专家内部
   expect(
     Object.keys(scripts).some((key) => /skillhub|workbuddy:skill/.test(key)),
   ).toBe(false)
-  const expert = `releases/${version}/workbuddy/expert/metaontic-creator-${version}.zip`
+  const expert = `releases/${version}/workbuddy/expert/copywriter/metaontic-creator-${version}.zip`
   const entries = execFileSync('unzip', ['-Z1', expert], { encoding: 'utf8' })
   for (const skill of [
     'article-writing',
@@ -85,7 +85,7 @@ test('WorkBuddy 仅打包连接器和专家，四个 Skill 保留在专家内部
       'unzip',
       [
         '-Z1',
-        `dist/workbuddy/connector-candidate/metaontic-ai-connector-${version}.zip`,
+        `dist/workbuddy/connector-candidate/metaontic-ai/metaontic-ai-connector-${version}-candidate.zip`,
       ],
       { encoding: 'utf8' },
     ),
@@ -98,7 +98,7 @@ test('WorkBuddy Connector 候选 ZIP 保留双语视频介绍、API Key 表单�
     readFileSync('apps/mcp/package.json', 'utf8'),
   )
   const source = 'apps/workbuddy/connectors/metaontic-ai'
-  const zip = `dist/workbuddy/connector-candidate/metaontic-ai-connector-${version}.zip`
+  const zip = `dist/workbuddy/connector-candidate/metaontic-ai/metaontic-ai-connector-${version}-candidate.zip`
   const readSource = (name: string) =>
     JSON.parse(readFileSync(join(source, name), 'utf8'))
   const readZip = (name: string) =>

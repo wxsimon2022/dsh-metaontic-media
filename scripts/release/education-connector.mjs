@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import {
+  existsSync,
   mkdtempSync,
   readFileSync,
   writeFileSync,
@@ -26,7 +27,12 @@ import { projectVersion, educationPath } from './paths.mjs'
 import { scan } from './archive.mjs'
 import { locked } from './journal.mjs'
 
-const id = 'metaontic-education'
+import { educationConnectorId as id } from '../build/products.mjs'
+import {
+  connectorDirectory,
+  connectorFile,
+  candidatePath,
+} from './workbuddy-layout.mjs'
 export function connectorFiles(version, mcpVersion) {
   const dir = join('apps/workbuddy/connectors', id)
   const meta = JSON.parse(
@@ -98,14 +104,25 @@ async function build(args) {
     const zip = join(temp, 'connector.zip')
     execFileSync('zip', ['-X', '-q', zip, ...Object.keys(files)], { cwd: temp })
     verifyZip(zip, files)
-    const dir = candidate
-      ? resolve('dist/workbuddy/connector-candidate', id)
-      : resolve('releases/workbuddy/connector', id, version)
-    mkdirSync(dir, { recursive: true })
-    const out = join(
-      dir,
-      id + '-' + version + (candidate ? '-candidate' : '') + '.zip',
-    )
+    const out = candidate
+      ? candidatePath(process.cwd(), version, id)
+      : join(
+          connectorDirectory(resolve('releases'), version, id),
+          connectorFile(id, version),
+        )
+    if (!candidate)
+      assert(
+        !existsSync(
+          resolve(
+            'releases/workbuddy/connector',
+            id,
+            version,
+            id + '-' + version + '.zip',
+          ),
+        ),
+        '旧版教育连接器已存在，请递增版本',
+      )
+    mkdirSync(dirname(out), { recursive: true })
     copyFileSync(zip, out, candidate ? 0 : constants.COPYFILE_EXCL)
     verifyZip(out, files)
     console.log(

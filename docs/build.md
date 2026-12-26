@@ -2,18 +2,34 @@
 
 根目录 `package.json` 是唯一版本来源。完整工程有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP、WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；Connector 与 Expert 由用户提交 WorkBuddy 审核。Skill 只作为 Expert 内部资源，不独立打包或发布。
 
+## 打包速查
+
+日常交付优先用 `pack:final`。它按当前版本构建、打包并逐项验收，确认归档 SHA-512 未变化后只删除指定目标在根 `dist/` 下的构建目录。它不递增版本、不发 npm、不提交审核，也不清理其他专家、连接器候选包或公共编译缓存。
+
+| 交付内容        | 一次打包、验证并清理                                                       |
+| --------------- | -------------------------------------------------------------------------- |
+| 自媒体助手      | `pnpm pack:final --targets=expert:copywriter`                              |
+| 图片设计师      | `pnpm pack:final --targets=expert:image-designer`                          |
+| 通用备课助手    | `pnpm pack:final --targets=expert:lesson-planner`                          |
+| 英语老师        | `pnpm pack:final --targets=expert:metaontic-english`                       |
+| 两个教育专家    | `pnpm pack:final --targets=expert:lesson-planner,expert:metaontic-english` |
+| 媒体 MCP 与 DSH | `pnpm pack:final --targets=mcp,dsh`                                        |
+| 教育 MCP        | `pnpm pack:final --targets=education`                                      |
+
+已经执行普通打包时，用 `pnpm clean:packed --targets=expert:copywriter` 验收并清理已有工作副本。全部目标通过才开始清理。若存在待续发任务，先核对 `pnpm release:status`。清理后可直接复验专家归档；再次校验 npm 包或打教育连接器候选前，请重新构建所需的工作副本。
+
+连接器本地包只用于联调，所以以上两个命令不接受 connector 和 all。媒体候选使用 `pnpm pack:connector --id=metaontic-ai`，教育候选使用 `pnpm pack:education && pnpm pack:education:connector`。正式提审包按[发布手册](release.md)核验已发布 MCP 后单独生成。确实不再需要任何本地候选、构建目录和编译缓存时才使用 `pnpm clean`。
+
 ## 构建目录
 
-```text
-dist/
-├── mcp/                 # 独立 npm 运行包
-├── dsh/                 # DSH npm 运行包
-└── workbuddy/
-    ├── connector/       # Connector 完整资源
-    └── expert/          # Expert 配置、Agent 与三个内部 Skill
-```
+| 目录                                                                          | 内容                                         |
+| ----------------------------------------------------------------------------- | -------------------------------------------- |
+| `dist/mcp/`、`dist/dsh/`、`dist/education/`                                   | 各 npm 包工作副本                            |
+| `dist/workbuddy/experts/<id>/`                                                | 专家清单、Agent、头像和内部技能              |
+| `dist/workbuddy/connectors/<id>/`                                             | 媒体连接器组装资源，教育连接器在临时目录组装 |
+| `dist/workbuddy/connector-candidate/<id>/<id>-connector-<版本>-candidate.zip` | 仅本地候选，禁止提审                         |
 
-每个应用产物必须能够独立运行，不得引用 workspace 源码。公共 packages 的内部 `dist` 可以保留。
+每个应用产物必须能够独立运行，不得引用 workspace 源码。公共 packages 的内部 dist 是编译缓存。
 
 ## 正式命令
 
@@ -32,13 +48,13 @@ dist/
 | 单项打包           | `pnpm pack:mcp`、`pnpm pack:dsh`、`pnpm pack:workbuddy`、`pnpm pack:workbuddy:connector:local`、`pnpm pack:workbuddy:expert` |
 | 组合目标打包与验收 | `pnpm pack:targets --targets=mcp,expert`、`pnpm verify:targets --targets=mcp,expert`                                         |
 | 目标验收           | `pnpm verify:mcp`、`pnpm verify:dsh`、`pnpm verify:workbuddy:connector`、`pnpm verify:workbuddy:expert` 或 `pnpm verify`     |
-| 清理构建产物       | `pnpm clean`、`pnpm clean:mcp`、`pnpm clean:dsh`、`pnpm clean:workbuddy`                                                     |
+| 清理构建产物       | `pnpm clean`、`pnpm clean:mcp`、`pnpm clean:education`、`pnpm clean:dsh`、`pnpm clean:workbuddy`                             |
 
 构建和清理不改动 `releases/`。清理命令保留历史发布归档；`pnpm clean` 只移除平台和公共包构建目录。打包遇到本版本已存在的不同字节归档时，仅当它尚未正式发布才可重建；manifest 已标记 published 的归档禁止覆盖。
 
 ## 按需打包规范
 
-发版前先确定本次需要发布的模块，只构建、打包、验证这些模块。`mcp`、`dsh`、`connector`、`expert` 是四类目标的默认 ID 别名；`pnpm release:prepare --targets=expert` 只处理 Expert，`--targets=mcp,dsh` 只处理两个 npm 包，`--targets=all` 才处理所有注册产品。未指定 `--targets` 时 `release:prepare` 和 `release:build` 拒绝执行，避免误打全量。
+发版前先确定本次需要发布的模块，只构建、打包、验证这些模块。`mcp`、`dsh`、`connector`、`expert` 是四类目标的默认 ID 别名；`pnpm release:prepare --targets=expert` 只处理 Expert，`--targets=mcp,dsh` 只处理两个 npm 包，`--targets=all` 处理媒体 MCP、DSH、媒体连接器候选与注册专家。教育 MCP 用独立目标 education，教育连接器另行处理。未指定 `--targets` 时 `release:prepare` 和 `release:build` 拒绝执行，避免误打全量。
 
 日常不递增版本的打包使用对应单项命令；`pnpm pack:workbuddy:expert` 会先构建 Expert 再打包，`pnpm pack:workbuddy:connector:local` 会先构建 Connector 离线候选。`pnpm pack:all` 仅用于全部已注册产品都发版的全量归档，不能作为部分发版的快捷方式。
 
@@ -53,20 +69,17 @@ dist/
 
 ## 版本归档
 
-正式归档统一写入 `releases/{version}/`，按本次发版目标生成对应产物和 `release-manifest.json`；只有 `--targets=all` 才包含所有注册产品：
+所有新归档以版本为第一层。专家使用工程版本，连接器使用独立连接器版本。目录用注册 ID，文件名保留公开包名。默认别名 expert 与 connector 分别定位 copywriter 与 metaontic-ai。
 
-```text
-releases/{version}/
-├── mcp/metaontic-media-mcp-{version}.tgz
-├── dsh/dsh-metaontic-media-{version}.tgz
-├── workbuddy/connector/metaontic-ai-{version}.zip
-├── workbuddy/expert/metaontic-creator-{version}.zip
-└── release-manifest.json
-```
+| 产物           | 相对 `releases/<版本>/` 的路径                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 专家           | `workbuddy/expert/<id>/<packageId>-<版本>.zip`                                                                             |
+| 正式连接器     | `workbuddy/connector/<id>/<id>-connector-<版本>.zip`                                                                       |
+| 自媒体专家补丁 | `patchN/workbuddy/expert/copywriter/metaontic-creator-<版本>-patchN.zip`                                                   |
+| npm 本地归档   | `mcp/metaontic-media-mcp-<版本>.tgz`、`dsh/dsh-metaontic-media-<版本>.tgz`、`education/metaontic-education-mcp-<版本>.tgz` |
+| npm 正式封存   | `npm/<包名>-<版本>.tgz`，和本地归档字节一致                                                                                |
 
-Expert 内含 `article-writing`、`image-creation`、`article-illustration`、`video-creation` 四个 Skill；它们由 Expert 构建及校验，不产生独立 ZIP。历史版本保留。
-
-补丁包不递增根版本，写入 `releases/{version}/patchN/`，从 `patch1` 开始递增；每个目录包含变更产物、`patch-manifest.json` 和 `checksums.sha256`，不覆盖基础归档或历史补丁。
+例如自媒体助手 ZIP 位于 `releases/1.0.20/workbuddy/expert/copywriter/metaontic-creator-1.0.20.zip`。Skill 仅随所属专家交付。历史目录不迁移，旧任务按清单中的 relativePath 读取。正式发版以 manifest.json 和 checksums.sha256 为准，历史补丁仍按原清单验证。普通打包不会自动发布或封存。
 
 MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过 `npx -y metaontic-media-mcp@{精确版本}` 启动 MCP，本地构建使用工作区 MCP 版本供离线验证；正式 ZIP 使用 `pnpm release:connector --version X.Y.Z`（或 `pnpm pack:workbuddy:connector --version X.Y.Z`）读取 npm 已发布版本并验证后锁定；latest 落后于同源专家精确依赖时查询该登记版本，不跟踪 next。新包指定官方 npmRegistry，历史归档仍按原配置校验，Connector 自身版本独立。正式打包使用隔离暂存目录，不污染本地构建与历史归档。Connector 只包含官方元数据、Token 表单、图标和 mcp.json。自媒体 Expert 保留 `dependencies.connectors: ["metaontic-ai"]`；图片设计师 Expert 按注册表精确 MCP 版本生成并校验 `.mcp.json`，只声明 `dependencies.mcpServers`。独立 Expert 升级不会改变其 MCP 锁定版本。
 
@@ -76,4 +89,4 @@ MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过 `
 
 正式发布步骤见[发布操作手册](release.md)。真实 npm publish、镜像同步及 WorkBuddy 提审必须单独授权，不属于 build、pack 或 verify。
 
-多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
+多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令继续可用，读取新包的外部脚本需按上表更新路径。
