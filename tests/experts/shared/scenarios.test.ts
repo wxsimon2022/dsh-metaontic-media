@@ -424,3 +424,24 @@ test('拦截缩放后又拿原图压缩，或误交付未达标的中间稿', ()
     )
   }
 })
+
+test('委托及补齐授权后仅交方案、重复提交或缺少成片均不通过', () => {
+  for (const id of [
+    'copywriter-video-delegated',
+    'copywriter-video-generate',
+  ]) {
+    const scenario = byId.get(id)!
+    for (const fault of ['plan', 'duplicate', 'missing']) {
+      const trace = mockTrace(scenario, 'workbuddy')
+      const events = trace.turns[trace.turns.length - 1].events
+      const submit = events.findIndex(
+        (e) => e.kind === 'call' && e.tool === 'video_task_submit',
+      )
+      expect(submit).toBeGreaterThanOrEqual(0)
+      if (fault === 'plan') events.splice(submit)
+      if (fault === 'duplicate') events.splice(submit, 0, events[submit])
+      if (fault === 'missing') events.pop()
+      expect(evaluateTrace(scenario, trace).length).toBeGreaterThan(0)
+    }
+  }
+})

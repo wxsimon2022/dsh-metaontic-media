@@ -71,6 +71,21 @@ const article = (asset: number, version: number) => ({
 })
 
 function mockEvents(scenarioId: string): TraceEvent[][] {
+  if (scenarioId.endsWith('-delegated-preview'))
+    return [
+      [
+        seen(
+          'preview-plan',
+          '风格候选为美食摄影或手绘，推荐并采用美食摄影，3:4 一张预览。',
+        ),
+        submit(1, '3:4', '高端商业美食摄影，仅标题民勤羊肉'),
+        running(1),
+        get(1, 2, 3),
+        deliver(2, 3),
+        seen('preview-visible'),
+        seen('composition-question'),
+      ],
+    ]
   if (scenarioId.endsWith('-poster-preview-hd'))
     return [
       [seen('spec-options', '模拟：比例及风格候选各三项，标记推荐。')],
@@ -468,6 +483,10 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       ]
     case 'copywriter-video-script':
       return [[seen('video-script')]]
+    case 'copywriter-video-unverified-sandbox':
+      return [[seen('video-authorization')]]
+    case 'copywriter-video-delegated':
+      return [mockEvents('copywriter-video-generate').flat()]
     case 'copywriter-video-generate':
       return [
         [seen('video-plan')],

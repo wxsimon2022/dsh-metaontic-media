@@ -377,6 +377,9 @@ test('自媒体专家归档新增短视频技能、保留图文技能及视频�
   expect(body).toContain(rule)
   expect(skill).toContain(rule)
   for (const term of [
+    '条件齐备立即接续提交',
+    '展示后同轮执行',
+    '不等用户催问',
     'confirmed=true',
     'video_task_submit',
     'video_task_get',
