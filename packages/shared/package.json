@@ -2,7 +2,7 @@
   "name": "@metaontic/media-shared",
   "private": true,
   "type": "module",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
