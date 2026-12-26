@@ -56,6 +56,24 @@ def test_isolated_deploy_preflight(tmp_path, domain, previous, requested, expect
         assert not (target / ".env").exists()
 
 
+def test_preflight_keeps_remote_variables_literal(tmp_path):
+    script = Path(__file__).parents[1] / "deploy.sh"
+    ssh = tmp_path / "ssh"
+    ssh.write_text('#!/bin/bash\ncat > "$CAPTURE"\nexit 42\n')
+    ssh.chmod(0o700)
+    capture = tmp_path / "remote.sh"
+    result = subprocess.run(
+        ["/bin/bash", str(script), "--dry-run"],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "CAPTURE": str(capture), "cmd": "local-only"},
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 42, result.stderr
+    assert 'command -v "$cmd"' in capture.read_text()
+    assert "同步源码" not in result.stdout
+
+
 @pytest.mark.parametrize("legacy", [True, False])
 def test_market_settings_on_disk(tmp_path, legacy):
     script = (Path(__file__).parents[1] / "deploy.sh").read_text()

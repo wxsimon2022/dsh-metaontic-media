@@ -119,8 +119,9 @@ run_remote_script() {
   ssh "${SSH_OPTS[@]}" "$DEPLOY_SSH_TARGET" "$command"
 }
 
-info "检查远端环境: ${DEPLOY_SSH_TARGET}"
-preflight="$(run_remote_script "$DEPLOY_PATH" "$DRY_RUN" "$MCP_AUTH_MODE" "$DOMAIN" <<'REMOTE'
+# macOS Bash 3.2 会在带引号的命令替换中误解析远端脚本里的 case 分支。
+run_preflight() {
+  run_remote_script "$DEPLOY_PATH" "$DRY_RUN" "$MCP_AUTH_MODE" "$DOMAIN" <<'REMOTE'
 set -euo pipefail
 DEPLOY_PATH="$1"
 DRY_RUN="$2"
@@ -172,7 +173,10 @@ if [[ "$DRY_RUN" != "true" ]]; then
 fi
 echo "remote_preflight=$MODE"
 REMOTE
-)"
+}
+
+info "检查远端环境: ${DEPLOY_SSH_TARGET}"
+preflight="$(run_preflight)"
 case "$preflight" in
   remote_preflight=model-key) MCP_AUTH_MODE=model-key ;;
   remote_preflight=bearer) MCP_AUTH_MODE=bearer ;;
@@ -262,7 +266,10 @@ else
     local key="$1"
     local value="$2"
     if grep -q "^${key}=" "$ENV_FILE"; then
-      sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
+      # BSD sed 的 -i 必须显式传入备份后缀，避免为凭证文件生成备份。
+      local inplace=(-i)
+      if [[ "$OSTYPE" == darwin* ]]; then inplace+=(""); fi
+      sed "${inplace[@]}" "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
     else
       printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
     fi
