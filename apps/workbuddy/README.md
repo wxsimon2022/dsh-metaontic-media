@@ -1,8 +1,10 @@
 # MetaOntic WorkBuddy 创作助手
 
-面向腾讯 WorkBuddy 用户提供自媒体助手、图片设计师、备课助手与 MetaOntic AI 媒体连接器。
+面向腾讯 WorkBuddy 用户提供自媒体助手、图片设计师、通用备课助手和小学英语老师，可按需要使用媒体或教育连接器。
 
 ## 当前能力
+
+- 小学英语老师独立支持课例分析、教学设计、双语逐字稿、课件、单元梳理与分层作业，适合按册次、Module 和 Unit 备课。
 
 - 备课助手依据公开课视频、字幕或教材编写教案与课件，逐单元整理知识和易错点，分开交付分层题单与教师解析。基础备课无需媒体连接器。视频读取取决于宿主能力。可选用[教育连接器](../mcp/education.md) 导出 PPTX、Word 和备课 ZIP，启用时通过独立表单填写 API Key。
 - 自媒体助手支持短视频脚本、文生视频和首帧图生视频，经确认后异步生成并交付实际 MP4 文件。
@@ -14,4 +16,4 @@
 
 自媒体助手和图片设计师使用媒体服务，连接器提供图片生成、图文排版、作品管理、文生视频、首帧图生视频及异步 MP4 文件交付能力，仅需配置一个 API Key。实际生成可能产生模型费用，视频生成需安装已锁定含视频工具的 MCP 版本的连接器。功能以当前安装版本和宿主可用工具为准。
 
-了解 [自媒体专家](experts/copywriter/README.md)、[图片设计师](experts/image-designer/README.md) 与 [备课助手](experts/lesson-planner/README.md)。
+了解 [自媒体专家](experts/copywriter/README.md)、[图片设计师](experts/image-designer/README.md)、[英语老师](experts/metaontic-english/README.md) 与 [备课助手](experts/lesson-planner/README.md)。

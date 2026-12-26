@@ -164,5 +164,44 @@
     "toolGroups": {
       "text-only": []
     }
+  },
+  {
+    "id": "metaontic-english",
+    "packageId": "metaontic-english",
+    "brand": "englishBrand",
+    "prompt": "englishPrompt",
+    "categoryId": "15-Education",
+    "connectors": [],
+    "capabilities": ["teaching"],
+    "requiredTools": [],
+    "skills": [
+      {
+        "name": "metaontic-homework",
+        "prompt": "englishHomeworkPrompt"
+      },
+      {
+        "name": "metaontic-plan",
+        "prompt": "englishPlanPrompt"
+      },
+      {
+        "name": "metaontic-script",
+        "prompt": "englishScriptPrompt"
+      },
+      {
+        "name": "metaontic-slides",
+        "prompt": "englishSlidesPrompt"
+      },
+      {
+        "name": "metaontic-unit",
+        "prompt": "englishUnitPrompt"
+      },
+      {
+        "name": "metaontic-video",
+        "prompt": "englishVideoPrompt"
+      }
+    ],
+    "toolGroups": {
+      "text-only": []
+    }
   }
 ]

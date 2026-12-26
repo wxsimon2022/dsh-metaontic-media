@@ -10,7 +10,9 @@ import { evaluateTrace } from './evaluate.js'
 import { mockTrace } from './mock-traces.js'
 import type { Scenario, Trace } from './evaluate.js'
 
+import { englishScenarios } from '../metaontic-english/scenarios.js'
 const scenarios = [
+  ...englishScenarios,
   ...sharedScenarios,
   ...copywriterScenarios,
   ...designerScenarios,

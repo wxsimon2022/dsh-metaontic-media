@@ -31,6 +31,7 @@ test('发版目标只接受明确模块，并保持规范顺序', () => {
     'expert',
     'expert:image-designer',
     'expert:lesson-planner',
+    'expert:metaontic-english',
   ])
   expect(isFullTargets(parseTargets('all'))).toBe(true)
   expect(isFullTargets(parseTargets('expert'))).toBe(false)
@@ -63,6 +64,7 @@ test('release prepare dry-run 只预览，不改版本或创建归档', () => {
         'expert',
         'expert:image-designer',
         'expert:lesson-planner',
+        'expert:metaontic-english',
       ],
       artifactTargets: [
         'mcp',
@@ -71,6 +73,7 @@ test('release prepare dry-run 只预览，不改版本或创建归档', () => {
         'expert',
         'expert:image-designer',
         'expert:lesson-planner',
+        'expert:metaontic-english',
       ],
       packCommands: ['pack:all'],
       verifyCommands: ['verify:artifacts'],

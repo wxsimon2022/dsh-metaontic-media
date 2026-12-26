@@ -45,6 +45,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       'packages/prompts/image',
       'packages/prompts/video',
       'packages/prompts/teaching',
+      'packages/prompts/english',
       'apps/dsh/src/agents',
     ])
       cpSync(dir, path(dir), { recursive: true })
@@ -66,20 +67,26 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
     const expertsFile = 'packages/prompts/experts.json'
     const connectors = read(connectorsFile)
     const experts = read(expertsFile)
-    const teaching = experts.find(({ id }) => id === 'lesson-planner')
-    for (const [changes, reason] of [
-      [{ connectors: ['metaontic-ai'] }, '不绑定媒体连接器'],
-      [{ workbuddyMcpVersion: '1.0.19' }, '不得内置 MCP'],
-      [{ requiredTools: ['image_generate'] }, '不依赖媒体工具'],
-      [{ capabilities: ['teaching', 'image'] }, '未知 capabilities'],
-    ]) {
-      json(
-        expertsFile,
-        experts.map((e) => (e === teaching ? { ...e, ...changes } : e)),
-      )
-      expect(() => readProducts(cwd)).toThrow(reason)
+    const teachers = experts.filter((e) => e.capabilities.includes('teaching'))
+    expect(teachers.map((e) => e.id)).toEqual([
+      'lesson-planner',
+      'metaontic-english',
+    ])
+    for (const teaching of teachers) {
+      for (const [changes, reason] of [
+        [{ connectors: ['metaontic-ai'] }, '不绑定媒体连接器'],
+        [{ workbuddyMcpVersion: '1.0.19' }, '不得内置 MCP'],
+        [{ requiredTools: ['image_generate'] }, '不依赖媒体工具'],
+        [{ capabilities: ['teaching', 'image'] }, '未知 capabilities'],
+      ]) {
+        json(
+          expertsFile,
+          experts.map((e) => (e === teaching ? { ...e, ...changes } : e)),
+        )
+        expect(() => readProducts(cwd)).toThrow(reason)
+      }
     }
-    for (const media of experts.filter((e) => e !== teaching)) {
+    for (const media of experts.filter((e) => !teachers.includes(e))) {
       json(
         expertsFile,
         experts.map((e) => (e === media ? { ...e, connectors: [] } : e)),
@@ -222,7 +229,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
         "import { parseTargets } from './scripts/release/targets.mjs'; console.log(parseTargets('all').join(','))",
       ),
     ).toContain(
-      'connector:fixture-connector,expert,expert:image-designer,expert:lesson-planner,expert:fixture-expert',
+      'connector:fixture-connector,expert,expert:image-designer,expert:lesson-planner,expert:metaontic-english,expert:fixture-expert',
     )
     // 在隔离副本构建新注册表的公共提示词及 DSH 通用预设，不读旧 dist。
     run(

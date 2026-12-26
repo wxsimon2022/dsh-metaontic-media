@@ -1,6 +1,6 @@
 # MetaOntic for DeepSeek Harness · 自媒体创作、图片设计与备课
 
-`dsh-metaontic-media` 是 DeepSeek Harness（DSH）的原生插件。它提供三个独立预设，适合需要在同一工作环境中写文章、做视觉设计或准备课堂材料的用户。
+`dsh-metaontic-media` 是 DeepSeek Harness（DSH）的原生插件。它提供四个独立预设，适合需要在同一工作环境中写文章、做视觉设计或准备课堂材料的用户。
 
 [GitHub 项目](https://github.com/wxsimon2022/dsh-metaontic-media) · [npm 插件](https://www.npmjs.com/package/dsh-metaontic-media) · [问题反馈](https://github.com/wxsimon2022/dsh-metaontic-media/issues)
 
@@ -13,6 +13,7 @@
 | MetaOntic自媒体助手 | 写一篇民勤蜜瓜的公众号文章，设计封面和两张配图。确认配图后导出独立 HTML。 |
 | MetaOntic图片设计师 | 参考商品照片提出两种海报方案，保留包装文字，先不生成。                    |
 | MetaOntic备课助手   | 根据这份字幕设计一堂 40 分钟的课，给出课件提纲和分层练习。                |
+| MetaOntic 英语老师  | 按这份英语课文设计一场购物对话，配上追问与分层练习。                      |
 
 ## 当前能力
 

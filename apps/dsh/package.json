@@ -19,7 +19,7 @@
     "@metaontic/media-sdk": "workspace:*",
     "@metaontic/media-prompts": "workspace:*"
   },
-  "description": "MetaOntic for DeepSeek Harness (DSH) runs three AI assistants for content creation, visual design and lesson planning. 支持自媒体文章、图片编辑、短视频生成与教学备课。",
+  "description": "MetaOntic for DeepSeek Harness (DSH) runs four AI assistants for content creation, visual design and lesson planning. 支持自媒体文章、图片编辑、短视频生成与教学备课。",
   "keywords": [
     "dsh",
     "deepseek-harness",
