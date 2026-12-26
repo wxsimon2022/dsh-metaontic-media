@@ -84,6 +84,49 @@ export function educationTools(
       () => browser.check(),
     ),
     tool(
+      'login_status',
+      '检查专用窗口可见登录标志，不打开窗口。unknown 请教师核对，登录不代表课程授权。',
+      empty,
+      () => browser.loginStatus(),
+    ),
+    tool(
+      'login_open',
+      '打开或复用外研专用窗口，由教师登录。仅教师确认个人电脑保留登录时两个参数均传 true。',
+      z.strictObject({
+        rememberLogin: z.boolean().optional(),
+        personalDeviceConfirmed: z.literal(true).optional(),
+      }),
+      async ({ rememberLogin = false, personalDeviceConfirmed }) => {
+        if (rememberLogin && !personalDeviceConfirmed)
+          throw Error('INVALID_INPUT')
+        if (notes) throw Error('SESSION_EXISTS')
+        return browser.loginOpen(rememberLogin)
+      },
+    ),
+    tool(
+      'login_wait',
+      '短暂等待教师手动登录，超时请询问教师，禁止循环重试。',
+      z.strictObject({ seconds: z.number().int().min(1).max(15).optional() }),
+      async ({ seconds = 5 }) => {
+        for (let i = 0; ; i++) {
+          const result = await browser.loginStatus()
+          if (result.state === 'signed_in' || result.state === 'closed')
+            return { ...result, timedOut: false }
+          if (i >= seconds) return { ...result, timedOut: true }
+          await new Promise((resolve) => setTimeout(resolve, 1000))
+        }
+      },
+    ),
+    tool(
+      'login_clear',
+      '仅经教师明确确认且关闭窗口后清除专用配置的所有 Cookie 和外研教师站点数据，不删除课件。',
+      z.strictObject({ confirmed: z.literal(true) }),
+      async () => {
+        if (notes) throw Error('SESSION_EXISTS')
+        return browser.loginClear()
+      },
+    ),
+    tool(
       'platform_open',
       '在专用 Chrome 打开外研小学英语分类或指定课程，教师自行登录。仅经教师明确同意且使用个人电脑时设置 rememberLogin=true，复用本机专用配置。',
       z.strictObject({
@@ -113,6 +156,15 @@ export function educationTools(
       '列出当前课程页可见的课时链接，教师在浏览器中选择。',
       empty,
       async () => ({ lessons: (await browser.detail()).lessons }),
+    ),
+    tool(
+      'lesson_select',
+      '仅打开教师选择的当前课程可见课时链接，不启动采样。',
+      z.strictObject({ url: z.string().max(512) }),
+      async ({ url }) => {
+        if (notes) throw Error('SESSION_EXISTS')
+        return browser.selectLesson(url)
+      },
     ),
     tool(
       'lesson_view',

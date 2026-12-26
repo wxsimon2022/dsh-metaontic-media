@@ -35,6 +35,10 @@ function session(dir: string) {
     {
       current: async () => lesson,
       check: vi.fn(),
+      loginStatus: vi.fn(),
+      loginOpen: vi.fn(),
+      loginClear: vi.fn(),
+      selectLesson: vi.fn(),
       open: vi.fn(),
       close: vi.fn(),
       detail: vi.fn(),
@@ -158,4 +162,64 @@ test('默认不保留登录，仅按明确选择创建专用上下文，切换�
   expect(remember).toHaveBeenCalledOnce()
   await app.close()
   expect(ctx.close).toHaveBeenCalledOnce()
+})
+
+test('专用窗口仅根据可见标志判断，重登与跳转不泄露页面内容，选课重新验证链接', async () => {
+  let url = category
+  let label = '登录'
+  const target = baseUrl('/course/3/task/2')
+  function baseUrl(path: string) {
+    return 'https://teacher.unischool.cn' + path
+  }
+  const goto = vi.fn(async (next: string) => {
+    url = next
+  })
+  const ctx = {
+    once: vi.fn(),
+    pages: () => [p],
+    close: vi.fn(),
+    newPage: vi.fn(),
+    clearCookies: vi.fn(),
+    newCDPSession: vi.fn(async () => ({ send })),
+  }
+  const send = vi.fn()
+  const p = {
+    context: () => ctx,
+    url: () => url,
+    isClosed: () => false,
+    goto,
+    locator: vi.fn(() => ({
+      count: () => 0,
+      filter: ({ hasText }: { hasText: RegExp }) => ({
+        count: () => Number(hasText.test(label)),
+      }),
+      evaluateAll: () => [{ title: '课时', url: target }],
+    })),
+  }
+  const app = unischool(vi.fn(), async () => ctx as unknown as BrowserContext)
+  expect((await app.loginStatus()).state).toBe('closed')
+  expect((await app.loginOpen(true)).state).toBe('login_required')
+  label = '退出登录'
+  expect((await app.loginOpen(true)).state).toBe('signed_in')
+  expect(goto).toHaveBeenCalledOnce()
+  label = '登录'
+  expect((await app.loginStatus()).state).toBe('reauth_required')
+  url = 'https://example.org/?secret=123'
+  expect(await app.loginStatus()).toEqual({
+    state: 'unknown',
+    rememberLogin: true,
+  })
+  await expect(app.loginClear()).rejects.toThrow('LOGIN_MODE')
+  label = '退出登录'
+  url = baseUrl('/course/3')
+  await expect(app.selectLesson(target + '1')).rejects.toThrow('SELECT_LESSON')
+  expect(await app.selectLesson(target)).toEqual({ url: target })
+  await app.close()
+  await app.loginClear()
+  expect(ctx.clearCookies).toHaveBeenCalledOnce()
+  expect(send).toHaveBeenCalledWith('Storage.clearDataForOrigin', {
+    origin: baseUrl(''),
+    storageTypes: 'all',
+  })
+  expect(ctx.close).toHaveBeenCalledTimes(2)
 })

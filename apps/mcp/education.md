@@ -60,7 +60,7 @@
 
 ## 验收
 
-使用测试账号在两端分别核对发现十五个工具、选课、授权、暂停恢复、切换保护、导出与关闭。页面结构、登录和字幕可用性需要实机确认。正式发版独立执行，不随媒体包发布。
+使用测试账号在两端分别核对发现二十个工具、选课、授权、暂停恢复、切换保护、导出与关闭。页面结构、登录和字幕可用性需要实机确认。正式发版独立执行，不随媒体包发布。
 
 ## 连接器与诊断
 
@@ -70,7 +70,7 @@
 
 ## 下次继续与本地 Word
 
-- 在个人电脑明确选择保留登录时，education_platform_open 可传 rememberLogin=true。Chrome 专用数据目录为用户主目录下的 MetaOntic/unischool-profile，与日常浏览器隔离。每次复用均需选择该模式。关闭窗口不会清除站点数据。需要清除时先退出站点并关闭专用浏览器，再手动移除该专用目录。共用电脑请使用默认临时窗口。
+- 在个人电脑明确选择保留登录时，education_platform_open 可传 rememberLogin=true。Chrome 专用数据目录为用户主目录下的 MetaOntic/unischool-profile，与日常浏览器隔离。每次复用均需选择该模式。关闭窗口不会清除站点数据。需要清除时先导出记录并关闭专用浏览器，明确确认后用 education_login_clear 清除专用配置的全部 Cookie 和外研教师站点数据，不删除课件或注销远端账号。共用电脑请使用默认临时窗口。
 - 先暂停并导出 JSON，记下文件名与进度。重启后在相同课时手动恢复到该位置，再调用 education_lesson_resume，传 authorized=true、sameLessonConfirmed=true 及文件名去掉 .json 后的 snapshotId。仅读取 MetaOntic/lessons 下程序命名的本地快照。校验网址、时长及进度，不自动跳转。已结束或采样达上限的记录不可续用。未导出部分无法恢复。
 - education_document_export 接收 title 与 sections，每节包含 heading 和 body，输出新的可编辑 DOCX，路径同上。可以独立制作教案、课堂分析、逐字稿或作业，无需打开 Chrome。正文为纯文本段落，学生卷和答案须分开传入。不会自动识别或移除误传的答案。手动清理不再需要的文件。
 
@@ -86,3 +86,9 @@
 `metaontic-education-mcp` is a local Model Context Protocol server for lesson planning and differentiated instruction. Run the Node.js 22 stdio server with a verified package version or a locally built archive. The host supplies lesson content. The server exports editable PPTX slides with speaker notes, DOCX worksheets, separate teacher answers and a ZIP bundle.
 
 Standalone document export works offline. Chrome is required for blackboard PNG rendering and authorized Unischool caption sampling. The WorkBuddy connector uses a separate API key form. It does not sign teachers into Unischool or grant access to restricted courses.
+
+### 在浏览器中选课
+
+1. education_login_status 检查窗口，不启动浏览器。closed 时用 education_login_open 打开专用窗口，个人设备保留需同时传 rememberLogin=true 和 personalDeviceConfirmed=true。已有窗口直接继续。
+2. login_required 或 reauth_required 时手动登录，education_login_wait 最多等待 15 秒。signed_in 只表示页面显示退出入口。unknown 或超时请手动核对，不能据此推断授权。
+3. education_course_search 在当前页筛选课程，用 education_platform_open 沿用登录模式打开所选课程。education_lesson_list 列出课时，education_lesson_select 只打开当前页可见课时，也可手动选择。教师自行播放，字幕采样和截图需另行授权。

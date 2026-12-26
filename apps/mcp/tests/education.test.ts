@@ -50,6 +50,10 @@ function setup() {
   const tools = educationTools(
     {
       check: vi.fn(async () => ({ ready: true })),
+      loginStatus: vi.fn(),
+      loginOpen: vi.fn(),
+      loginClear: vi.fn(),
+      selectLesson: vi.fn(),
       open: vi.fn(),
       detail: vi.fn(),
       search: vi.fn(),
@@ -66,7 +70,7 @@ function setup() {
 const yes = { authorized: true }
 test('不接受隐式采样授权，默认不传截图，不接收密钥', async () => {
   const { tools, call, lesson } = setup()
-  expect(new Set(tools.map((t) => t.name)).size).toBe(15)
+  expect(new Set(tools.map((t) => t.name)).size).toBe(20)
   await expect(call('lesson_analyze')).rejects.toThrow()
   await expect(
     call('lesson_analyze', { ...yes, token: 'invalid' }),
@@ -176,5 +180,26 @@ test('连续无字幕时提前暂停，恢复后重新检测', async () => {
     entries: 1,
     warning: undefined,
   })
+  await call('platform_close')
+})
+
+test('保留登录、清除和切换课时有独立边界', async () => {
+  const { call } = setup()
+  for (const [name, args] of [
+    ['login_open', { rememberLogin: true }],
+    ['login_clear', {}],
+    ['login_clear', { confirmed: false }],
+    ['login_wait', { seconds: 16 }],
+    ['login_status', { password: 'x' }],
+  ] as const) {
+    await expect(call(name, args)).rejects.toThrow('INVALID_INPUT')
+  }
+  await call('lesson_analyze', yes)
+  await expect(
+    call('lesson_select', { url: base + '/task/1' }),
+  ).rejects.toThrow('SESSION_EXISTS')
+  await expect(call('login_clear', { confirmed: true })).rejects.toThrow(
+    'SESSION_EXISTS',
+  )
   await call('platform_close')
 })
