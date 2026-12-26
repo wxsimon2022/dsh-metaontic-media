@@ -1,4 +1,7 @@
-import { defaultConnectorId, connectorDefinition } from '../build/products.mjs'
+import {
+  defaultConnectorId,
+  mediaConnectorDefinition,
+} from '../build/products.mjs'
 import assert from 'node:assert/strict'
 import { connectorFile } from './workbuddy-layout.mjs'
 import { execFileSync } from 'node:child_process'
@@ -44,7 +47,7 @@ for (let i = 0; i < args.length; i++) {
     flag === '--dry-run'
       ? true
       : flag === '--id'
-        ? connectorDefinition(args[++i]).id
+        ? mediaConnectorDefinition(args[++i]).id
         : assertReleaseVersion(args[++i])
 }
 assert(options['--version'], '请指定 Connector 自身版本 --version x.y.z')

@@ -24,6 +24,8 @@ export function readProducts(base = root) {
   const connectors = json(join(base, 'apps/workbuddy/connectors/registry.json'))
   const expertMap = index(experts, 'id', idPattern)
   const connectorMap = index(connectors, 'id', idPattern)
+  const mediaConnectors = new Map(connectorMap)
+  assert(mediaConnectors.delete(educationConnectorId), '缺少教育连接器登记')
   index(experts, 'packageId', idPattern)
   assert(expertMap.has(defaultExpertId) && connectorMap.has(defaultConnectorId))
   const tools = new Set(
@@ -34,11 +36,18 @@ export function readProducts(base = root) {
   for (const connector of connectors) {
     // 当前只支持已验收的共享 stdio MCP；新增传输和供应商必须显式实现适配器。
     assert.equal(connector.transport, 'stdio')
-    assert.equal(connector.npmPackage, 'metaontic-media-mcp')
     const dir = join(base, 'apps/workbuddy/connectors', connector.id)
     const meta = json(join(dir, 'connector-meta.json'))
-    const config = json(join(dir, 'mcp.json'))
     assert.equal(meta.source, connector.id)
+    // 教育连接器在独立打包时按精确版本生成 mcp.json。
+    if (connector.id === educationConnectorId) {
+      assert.equal(connector.npmPackage, 'metaontic-education-mcp')
+      assert.equal(meta.auth_mode, 'token')
+      json(join(dir, 'token-schema.json'))
+      continue
+    }
+    assert.equal(connector.npmPackage, 'metaontic-media-mcp')
+    const config = json(join(dir, 'mcp.json'))
     assert.deepEqual(Object.keys(config.mcpServers), [connector.id])
   }
   assert.equal(
@@ -73,16 +82,6 @@ export function readProducts(base = root) {
         [educationConnectorId],
         '备课专家必须绑定教育连接器',
       )
-      const meta = json(
-        join(
-          base,
-          'apps/workbuddy/connectors',
-          educationConnectorId,
-          'connector-meta.json',
-        ),
-      )
-      assert.equal(meta.source, educationConnectorId)
-      assert.equal(meta.auth_mode, 'token')
       assert.deepEqual(expert.requiredTools, [], '备课专家不依赖媒体工具')
       assert(
         !Object.hasOwn(expert, 'workbuddyMcpVersion'),
@@ -90,7 +89,7 @@ export function readProducts(base = root) {
       )
     }
     for (const [field, allowed] of [
-      ['connectors', teaching ? new Set([educationConnectorId]) : connectorMap],
+      ['connectors', teaching ? connectorMap : mediaConnectors],
       ['requiredTools', tools],
       [
         'capabilities',
@@ -152,7 +151,7 @@ export function readProducts(base = root) {
         '媒体专家必须绑定 MetaOntic AI 市场连接器',
       )
   }
-  return { experts: expertMap, connectors: connectorMap }
+  return { experts: expertMap, connectors: connectorMap, mediaConnectors }
 }
 export const products = readProducts()
 export function expertDefinition(id = defaultExpertId, registry = products) {
@@ -165,6 +164,10 @@ export function connectorDefinition(
 ) {
   assert(registry.connectors.has(id), '未知 Connector: ' + id)
   return registry.connectors.get(id)
+}
+export function mediaConnectorDefinition(id = defaultConnectorId) {
+  assert(products.mediaConnectors.has(id), '未知媒体 Connector: ' + id)
+  return connectorDefinition(id)
 }
 export const expertSource = (id = defaultExpertId) =>
   join(root, 'apps/workbuddy/experts', expertDefinition(id).id)
@@ -184,5 +187,7 @@ export function productId(args, type) {
   )
   const id = flags[0]?.slice(5)
   if (flags.length) assert(id, '--id 不能为空')
-  return (type === 'expert' ? expertDefinition(id) : connectorDefinition(id)).id
+  return (
+    type === 'expert' ? expertDefinition(id) : mediaConnectorDefinition(id)
+  ).id
 }

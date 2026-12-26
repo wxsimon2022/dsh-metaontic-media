@@ -1,5 +1,8 @@
 import { connectorDirectory, connectorFile } from './workbuddy-layout.mjs'
-import { defaultConnectorId, connectorDefinition } from '../build/products.mjs'
+import {
+  defaultConnectorId,
+  mediaConnectorDefinition,
+} from '../build/products.mjs'
 import { targetKey } from './targets.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -135,7 +138,7 @@ export function connectorDeliveryDir(
   root = 'releases',
   id = defaultConnectorId,
 ) {
-  connectorDefinition(id)
+  mediaConnectorDefinition(id)
   return connectorDirectory(root, version, id)
 }
 export function connectorManifestPath(

@@ -1,5 +1,7 @@
 # 兼容性清单
 
+WorkBuddy 注册表同时登记媒体连接器 `metaontic-ai` 和教育连接器 `metaontic-education`。教育连接器沿用独立打包流程，使用 `metaontic-education-mcp`，不进入媒体构建目标。DSH 注册与独立 HTTP MCP 服务保持不变。
+
 DSH 在写入新凭证前通过模型列表接口逐项鉴权，相同密钥只验证一次，失败保留原设置。WorkBuddy 的保存由宿主管理，表单提示保存后运行连接测试。
 
 WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按缺失处理，连接检查与生图均在本地返回 `CONFIG_MISSING`。本地 tgz 的 npx 测试覆盖此情形。DSH 使用独立凭证适配器，行为不变。

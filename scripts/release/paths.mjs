@@ -42,7 +42,7 @@ export const artifactPaths = {
   mcp: join(releaseDir, 'mcp', `metaontic-media-mcp-${projectVersion}.tgz`),
   dsh: join(releaseDir, 'dsh', `dsh-metaontic-media-${projectVersion}.tgz`),
   ...Object.fromEntries(
-    [...products.connectors.keys()].map((id) => [
+    [...products.mediaConnectors.keys()].map((id) => [
       targetKey('connector', id),
       connectorArtifactPath(id),
     ]),

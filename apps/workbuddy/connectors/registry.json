@@ -2,7 +2,11 @@
   {
     "id": "metaontic-ai",
     "transport": "stdio",
-
     "npmPackage": "metaontic-media-mcp"
+  },
+  {
+    "id": "metaontic-education",
+    "transport": "stdio",
+    "npmPackage": "metaontic-education-mcp"
   }
 ]

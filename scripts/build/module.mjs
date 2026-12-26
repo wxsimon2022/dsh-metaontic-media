@@ -169,7 +169,7 @@ if (app && basename(dir) === 'dsh') {
 if (buddy && (target === 'all' || target === 'connector')) {
   for (const id of selectedConnector
     ? [selectedConnector]
-    : products.connectors.keys()) {
+    : products.mediaConnectors.keys()) {
     const output = connectorOutput(id)
     rmSync(output, { recursive: true, force: true })
     buildConnector(output, { ...connectorVersions(), id })

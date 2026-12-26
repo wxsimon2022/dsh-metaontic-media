@@ -1,4 +1,7 @@
-import { connectorDefinition, defaultConnectorId } from '../build/products.mjs'
+import {
+  mediaConnectorDefinition,
+  defaultConnectorId,
+} from '../build/products.mjs'
 import { locked } from './journal.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import {
@@ -30,7 +33,9 @@ if (
       '--id 缺少值',
     )
   const id =
-    idIndex < 0 ? defaultConnectorId : connectorDefinition(args[idIndex + 1]).id
+    idIndex < 0
+      ? defaultConnectorId
+      : mediaConnectorDefinition(args[idIndex + 1]).id
   if (idIndex >= 0) args.splice(idIndex, 2)
   const sync = args.at(-1) === '--sync'
   if (sync) args.pop()

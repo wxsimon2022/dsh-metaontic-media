@@ -22,7 +22,9 @@ export function targetId(key) {
 export const ARTIFACT_TARGETS = [
   'mcp',
   'dsh',
-  ...[...products.connectors.keys()].map((id) => targetKey('connector', id)),
+  ...[...products.mediaConnectors.keys()].map((id) =>
+    targetKey('connector', id),
+  ),
   ...[...products.experts.keys()].map((id) => targetKey('expert', id)),
 ]
 

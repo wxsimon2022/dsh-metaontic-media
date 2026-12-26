@@ -67,6 +67,19 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
     const connectorsFile = 'apps/workbuddy/connectors/registry.json'
     const expertsFile = 'packages/prompts/experts.json'
     const connectors = read(connectorsFile)
+    const education = 'metaontic-education'
+    expect(readProducts(cwd).connectors.get(education)).toEqual({
+      id: education,
+      transport: 'stdio',
+      npmPackage: 'metaontic-education-mcp',
+    })
+    expect(readProducts(cwd).mediaConnectors.has(education)).toBe(false)
+    json(
+      connectorsFile,
+      connectors.filter(({ id }) => id !== education),
+    )
+    expect(() => readProducts(cwd)).toThrow('缺少教育连接器登记')
+    json(connectorsFile, connectors)
     const experts = read(expertsFile)
     const teachers = experts.filter((e) => e.capabilities.includes('teaching'))
     expect(teachers.map((e) => e.id)).toEqual([

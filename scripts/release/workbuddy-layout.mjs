@@ -1,14 +1,10 @@
 import { join } from 'node:path'
 import { assertReleaseVersion } from '../build/connector-config.mjs'
-import {
-  connectorDefinition,
-  educationConnectorId,
-  expertDefinition,
-} from '../build/products.mjs'
+import { connectorDefinition, expertDefinition } from '../build/products.mjs'
 
 // 产品 ID 决定目录，公开包名决定文件名。教育连接器独立发布，沿用同一目录规则。
 function connectorId(id) {
-  return id === educationConnectorId ? id : connectorDefinition(id).id
+  return connectorDefinition(id).id
 }
 export function connectorDirectory(root, version, id) {
   return join(
