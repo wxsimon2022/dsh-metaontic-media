@@ -1,6 +1,6 @@
 # 多专家与多连接器开发
 
-当前注册 MCP、DSH、MetaOntic AI 连接器，以及 MetaOntic自媒体助手、MetaOntic图片设计师、MetaOntic备课助手和 MetaOntic 英语老师四个专家。此机制扩展产品数量，不扩展发布类型，不引入业务重复实现或 HTTP 服务依赖。
+当前注册 MCP、DSH、MetaOntic AI 连接器，以及 MetaOntic自媒体助手、MetaOntic图片设计师、MetaOntic备课助手和 MetaOntic英语老师四个专家。此机制扩展产品数量，不扩展发布类型，不引入业务重复实现或 HTTP 服务依赖。
 
 ## 新增专家
 

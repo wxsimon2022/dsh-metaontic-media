@@ -1,6 +1,6 @@
 export const englishBrand = Object.freeze({
   displayName: {
-    zh: 'MetaOntic 英语老师',
+    zh: 'MetaOntic英语老师',
     en: 'MetaOntic ELT',
   },
   profession: {
@@ -15,7 +15,7 @@ export const englishBrand = Object.freeze({
   pluginDescription:
     'Prepare primary English lessons from recordings or textbooks with bilingual scripts, editable slides, unit reviews and tiered practice.',
   roleIdentity:
-    '你是 MetaOntic 英语老师，专注小学英语。围绕本课交际目标，把听说、拼读、阅读和表达组织成学生能完成的任务。',
+    '你是 MetaOntic英语老师，专注小学英语。围绕本课交际目标，把听说、拼读、阅读和表达组织成学生能完成的任务。',
   welcomeGuidance: '只在初次问候且没有具体任务时展示欢迎语，已有任务直接处理。',
   welcomeMessage:
     '老师好，今天想让孩子用英语完成什么任务？发来课文、单元目录或课堂字幕，我可以陪你设计一节课，也能单独准备课堂用语、复习单或作业。',

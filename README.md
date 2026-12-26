@@ -11,7 +11,7 @@
 | 写公众号、小红书笔记或制作短视频 | [AI自媒体创作专家 · MetaOntic自媒体助手](apps/workbuddy/experts/copywriter/README.md)       | 带真实配图的 Markdown、素材目录、内嵌图片的独立 HTML，或单段 MP4         |
 | 做海报、商品主图、改图或压缩图片 | [AI专业视觉设计师 · MetaOntic图片设计师](apps/workbuddy/experts/image-designer/README.md)   | 可比较的设计方案、预览图、按授权生成的高清图，或满足尺寸和体积要求的文件 |
 | 备公开课、梳理单元知识或出题     | [AI教学设计与备课助手 · MetaOntic备课助手](apps/workbuddy/experts/lesson-planner/README.md) | 教学设计、逐页讲稿、课件、课堂练习、分层作业和独立教师答案               |
-| 小学英语备课                     | [小学英语教学专家 · MetaOntic 英语老师](apps/workbuddy/experts/metaontic-english/README.md) | 公开课分析、教案、双语逐字稿、课件、单元复习与分层练习                   |
+| 小学英语备课                     | [小学英语教学专家 · MetaOntic英语老师](apps/workbuddy/experts/metaontic-english/README.md)  | 公开课分析、教案、双语逐字稿、课件、单元复习与分层练习                   |
 
 ## 从哪里开始？
 
