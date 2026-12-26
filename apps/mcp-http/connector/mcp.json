@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "metaontic-cloud": {
+      "type": "streamableHttp",
+      "url": "https://m.hadloop.com/mcp",
+      "headers": { "Authorization": "Bearer ${METAONTIC_API_KEY}" },
+      "timeout": 60000
+    }
+  }
+}
