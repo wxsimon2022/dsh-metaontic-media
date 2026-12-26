@@ -333,14 +333,7 @@ export async function runExpertPreflight(
       const { educationName, verifyEducation, probeNpx } =
         await import('./education.mjs')
       assert.deepEqual(dependencies, { connectors: [educationConnectorId] })
-      const file = local
-        ? join(
-            root,
-            'dist/workbuddy/connector-candidate',
-            connectorId,
-            connectorId + '-' + projectVersion + '-candidate.zip',
-          )
-        : connectorZip
+      const file = local ? connectorCandidatePath(connectorId) : connectorZip
       requireCheck(file && existsSync(file), 'CONNECTOR_ARCHIVE_MISSING')
       const meta = readZip(file, 'connector-meta.json')
       const server = readZip(file, 'mcp.json').mcpServers[connectorId]

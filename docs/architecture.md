@@ -66,7 +66,7 @@ scripts/check.mjs 使用 TypeScript AST、清单白名单与本地导入图检�
 
 ## 平台交付边界
 
-DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四类正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。`apps/mcp-http` 是独立 Python 服务，不属于这四类发布产物。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/workbuddy/connector/{connectorVersion}/revisions/`，详见[构建规范](build.md)与[发布手册](release.md)。
+DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行目录。四类正式发布产物为 MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP 和 WorkBuddy Expert ZIP。`apps/mcp-http` 是独立 Python 服务，不属于这四类发布产物。Skill 只作为 Expert 内部资源随 Expert 组装，不独立发布。工程归档放在 `releases/{version}`，正式 Connector 独立归档位于 `releases/{connectorVersion}/workbuddy/connector/<id>/`，详见[构建规范](build.md)与[发布手册](release.md)。
 
 ## 当前运行时
 

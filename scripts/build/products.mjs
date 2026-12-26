@@ -167,21 +167,11 @@ export const expertSource = (id = defaultExpertId) =>
 export const connectorSource = (id = defaultConnectorId) =>
   join(root, 'apps/workbuddy/connectors', connectorDefinition(id).id)
 
-// 老产品保留历史目录；新增产品使用隔离目录，不改写历史归档。
+// 所有产品（含默认别名）均在自己的目录内构建。
 export const expertOutput = (id = defaultExpertId) =>
-  join(
-    root,
-    'dist/workbuddy',
-    id === defaultExpertId ? 'expert' : 'experts/' + expertDefinition(id).id,
-  )
+  join(root, 'dist/workbuddy/experts', expertDefinition(id).id)
 export const connectorOutput = (id = defaultConnectorId) =>
-  join(
-    root,
-    'dist/workbuddy',
-    id === defaultConnectorId
-      ? 'connector'
-      : 'connectors/' + connectorDefinition(id).id,
-  )
+  join(root, 'dist/workbuddy/connectors', connectorDefinition(id).id)
 export function productId(args, type) {
   const flags = args.filter((arg) => arg !== '--')
   assert(

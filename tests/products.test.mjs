@@ -278,7 +278,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
         path(
           'releases/' +
             version +
-            '/workbuddy/expert/metaontic-creator-' +
+            '/workbuddy/expert/copywriter/metaontic-creator-' +
             version +
             '.zip',
         ),
@@ -308,7 +308,7 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
             connectorId +
             '-connector-' +
             version +
-            '.zip',
+            '-candidate.zip',
         ),
       ),
     ).toBe(true)
@@ -318,7 +318,8 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
       ).skills,
     ).toHaveLength(1)
     expect(
-      read('dist/workbuddy/expert/.codebuddy-plugin/plugin.json').skills,
+      read('dist/workbuddy/experts/copywriter/.codebuddy-plugin/plugin.json')
+        .skills,
     ).toHaveLength(4)
     run(
       'scripts/release/manifest.mjs',
@@ -346,6 +347,20 @@ test('新增 Expert 和 Connector 独立构建、归档和验收；新增产品�
         ),
       ).output,
     ).toContain('/connector/' + connectorId + '/')
+    run(
+      '--input-type=module',
+      '-e',
+      `
+      import assert from 'node:assert/strict'
+      import {finish} from './scripts/release/finish.mjs'
+      const targets = ['expert','expert:fixture-expert']
+      await assert.rejects(finish(targets, async ([key]) => {
+        if (key === targets[1]) throw Error('second verification failed')
+      }), /second verification failed/)
+    `,
+    )
+    for (const id of ['copywriter', expertId])
+      expect(existsSync(path('dist/workbuddy/experts/' + id))).toBe(true)
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

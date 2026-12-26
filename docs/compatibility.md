@@ -37,7 +37,7 @@ DSH 通过 `lesson-planner` 子入口独立注册备课预设。WorkBuddy 的 `m
 
 ## WorkBuddy 本地验收
 
-分别提交 `releases/{version}/workbuddy/connector/metaontic-ai-{version}.zip` 和 `releases/{version}/workbuddy/expert/metaontic-creator-{version}.zip`。先确认 Connector 已上架且其锁定的 MCP 精确版本可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部四个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
+分别提交 `releases/{version}/workbuddy/connector/metaontic-ai/metaontic-ai-connector-{version}.zip` 和 `releases/{version}/workbuddy/expert/copywriter/metaontic-creator-{version}.zip`。先确认 Connector 已上架且其锁定的 MCP 精确版本可用，再验证 Expert 的 `dependencies.connectors` 绑定、内部四个 Skill 和工具发现。尚未完成真实客户端测试时须标记待实测。
 
 ## MCP 与凭证
 
@@ -87,7 +87,7 @@ DSH、独立 MCP 和 WorkBuddy Connector 共用图片参数与能力配置。图
 
 本地双端验证保持离线候选 MCP 构建。正式 Connector 读取 npm 实际版本并核对 integrity、隔离 npx 启动、initialize、tools/list 和无付费调用；独立修订清单分别记录 Connector 和 MCP 版本。新增注册表模拟测试覆盖最新版本解析、精确覆盖、网络/摘要失败及版本不一致的成功打包配置。MCP/DSH 运行时及 Expert 依赖标识不变。正式 npm 联网打包与 WorkBuddy 真实宿主安装需在发版时验证。
 
-WorkBuddy 正式 Connector 按自身版本交付到 `releases/{version}/workbuddy/connector/`，与同版本 Expert 并列。交付副本与验收修订逐字节一致，保留历史修订。DSH 和 MCP 包、协议及启动参数不变。
+WorkBuddy 正式 Connector 按自身版本交付到 `releases/{version}/workbuddy/connector/<id>/`，与同版本 Expert 并列。交付副本与验收修订逐字节一致，保留历史修订。DSH 和 MCP 包、协议及启动参数不变。
 
 ## 图片异步任务及分阶段交付
 
@@ -255,3 +255,7 @@ DSH 插件、媒体 MCP、教育 MCP 各自携带根目录 README、中英文简
 独立标识 metaontic-english，DSH 预设与 WorkBuddy 专家共用六项教学提示词。教育 MCP 负责可选的选课、字幕和文档导出。原版直连仅在宿主另行提供对应工具且教师授权时使用。通用备课助手保持独立。单独打包使用 `pnpm pack:expert --id=metaontic-english`。
 
 四个专家的中文显示名统一为 MetaOntic自媒体助手、MetaOntic图片设计师、MetaOntic备课助手、MetaOntic英语老师。DSH 与 WorkBuddy 沿用原有专家 ID 和英文名。
+
+## 打包目录兼容
+
+默认专家、媒体连接器和教育连接器使用与新增产品相同的 ID 子目录。上游脚本请按[打包规范](build.md)更新查找路径。ZIP 内部结构、市场 ID、授权声明和 npm 包名不变。保留历史清单路径和旧版默认连接器读取能力。清理已验收的专家工作副本后仍可复验 ZIP。

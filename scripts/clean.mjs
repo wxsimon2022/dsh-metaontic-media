@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 const targets = {
   mcp: ['dist/mcp', 'apps/mcp/dist'],
+  education: ['dist/education'],
   dsh: ['dist/dsh', 'apps/dsh/dist'],
   workbuddy: ['dist/workbuddy', 'apps/workbuddy/dist'],
 }

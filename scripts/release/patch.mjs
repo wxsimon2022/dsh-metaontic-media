@@ -30,6 +30,8 @@ import {
   nextPatch,
   patchArtifactName,
   patchArtifactPath,
+  patchRelativePath,
+  patchDirectory,
   patchChecksumsPath,
   patchManifestPath,
   patchNumbers,
@@ -107,7 +109,7 @@ async function buildArchive(baseVersion, patch) {
 function writePatch(baseVersion, patch, dir, bytes, root) {
   const version = patchVersion(baseVersion, patch)
   const artifactName = patchArtifactName(baseVersion, patch)
-  const relativePath = `workbuddy/expert/${artifactName}`
+  const relativePath = patchRelativePath(baseVersion, patch)
   const artifactFile = join(dir, relativePath)
   writeFileSync(artifactFile, bytes, { flag: 'wx' })
   const sha256 = createHash('sha256').update(bytes).digest('hex')
@@ -154,10 +156,15 @@ function verifyOne(baseVersion, patch, root) {
   const expected = manifest.artifacts?.expert
   assert(expected, '补丁清单缺少 expert 产物')
   const artifactName = patchArtifactName(baseVersion, patch)
-  const relativePath = `workbuddy/expert/${artifactName}`
+  const relativePath = expected.relativePath
   assert.equal(expected.artifactName, artifactName)
-  assert.equal(expected.relativePath, relativePath)
-  const file = patchArtifactPath(baseVersion, patch, root)
+  assert(
+    [
+      patchRelativePath(baseVersion, patch),
+      'workbuddy/expert/' + artifactName,
+    ].includes(relativePath),
+  )
+  const file = join(patchDirectory(baseVersion, patch, root), relativePath)
   assert(existsSync(file), '缺少补丁产物 ' + file)
   const bytes = readFileSync(file)
   assert.equal(bytes.length, expected.fileSize)

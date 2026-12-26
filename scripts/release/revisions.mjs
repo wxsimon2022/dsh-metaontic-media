@@ -1,3 +1,4 @@
+import { connectorDirectory, connectorFile } from './workbuddy-layout.mjs'
 import { defaultConnectorId, connectorDefinition } from '../build/products.mjs'
 import { targetKey } from './targets.mjs'
 import assert from 'node:assert/strict'
@@ -126,7 +127,7 @@ export function connectorDeliveryPath(
 ) {
   return join(
     connectorDeliveryDir(version, root, id),
-    connectorDefinition(id).id + '-connector-' + version + '.zip',
+    connectorFile(id, version),
   )
 }
 export function connectorDeliveryDir(
@@ -135,13 +136,7 @@ export function connectorDeliveryDir(
   id = defaultConnectorId,
 ) {
   connectorDefinition(id)
-  return join(
-    root,
-    assertReleaseVersion(version),
-    'workbuddy',
-    'connector',
-    ...(id === defaultConnectorId ? [] : [id]),
-  )
+  return connectorDirectory(root, version, id)
 }
 export function connectorManifestPath(
   version,
@@ -151,7 +146,7 @@ export function connectorManifestPath(
   return join(connectorDeliveryDir(version, root, id), 'manifest.json')
 }
 
-// 新规范只在 releases/{version}/workbuddy/connector/ 保留提审版 ZIP、清单和校验和。
+// 新规范只在 releases/{version}/workbuddy/connector/<id>/ 保留提审版 ZIP、清单和校验和。
 export function writeConnectorDelivery({
   version,
   zip,
@@ -163,6 +158,11 @@ export function writeConnectorDelivery({
   const output = connectorDeliveryPath(version, root, id)
   assert.equal(manifest.file, id + '-connector-' + version + '.zip')
   checkConnector(zip, version, manifest.mcpDependencyVersion, id)
+  if (id === defaultConnectorId)
+    assert(
+      !existsSync(join(dirname(dir), manifest.file)),
+      '旧版同版本连接器已存在，请递增版本',
+    )
   mkdirSync(dir, { recursive: true })
   if (existsSync(output)) {
     assert(
@@ -191,9 +191,11 @@ export function readConnectorDelivery(
   root = 'releases',
   id = defaultConnectorId,
 ) {
-  const dir = connectorDeliveryDir(version, root, id)
-  const file = connectorDeliveryPath(version, root, id)
-  const manifestFile = connectorManifestPath(version, root, id)
+  let dir = connectorDeliveryDir(version, root, id)
+  // 旧版默认连接器没有 ID 目录。新归档残缺时不能用旧包替代。
+  if (id === defaultConnectorId && !existsSync(dir)) dir = dirname(dir)
+  const file = join(dir, connectorFile(id, version))
+  const manifestFile = join(dir, 'manifest.json')
   if (!existsSync(file) || !existsSync(manifestFile)) return null
   try {
     const record = JSON.parse(readFileSync(manifestFile, 'utf8'))
@@ -253,10 +255,7 @@ export function recordConnectorInRelease(
   const artifact = {
     artifactName: manifest.file,
     artifactType: 'connector',
-    relativePath:
-      'workbuddy/connector/' +
-      (id === defaultConnectorId ? '' : id + '/') +
-      manifest.file,
+    relativePath: 'workbuddy/connector/' + id + '/' + manifest.file,
     fileSize: manifest.size,
     sha256: manifest.sha256,
     sha512: manifest.sha512,
