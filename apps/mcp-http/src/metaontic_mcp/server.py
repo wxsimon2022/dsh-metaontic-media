@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from uuid import uuid4
 
 from mcp.server.fastmcp import FastMCP
@@ -14,14 +16,19 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.routing import Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import get_version
 from .auth import BearerAuthMiddleware, BearerTokenVerifier
+from .auth.market import MarketAuth
 from .config import Settings
 from .context import ModelCredentialMiddleware
+from .images import ImageStore
 from .sdk import MetaOnticClient
+from .sdk.images import ImageAPI
 from .tools import register_tools
+from .tools.images import register_images
 from .tools.system import utc_now
 
 LOGGER_NAME = "metaontic_mcp"
@@ -238,6 +245,7 @@ def create_mcp(
     settings: Settings | None = None,
     state: ServiceState | None = None,
     client: MetaOnticClient | None = None,
+    store: ImageStore | None = None,
 ) -> FastMCP:
     settings = settings or Settings.from_env()
     state = state or ServiceState()
@@ -246,7 +254,9 @@ def create_mcp(
 
     mcp = FastMCP(
         name=settings.server_name,
-        instructions=(
+        instructions="MetaOntic 云端助手。先授权再生成，成功后调用 media_deliver 获取临时链接。"
+        if store
+        else (
             "MetaOntic Media HTTP MCP 基础服务。提供 system_ping、"
             "media_connection_test 和 media_model_list；当前不生成图片、文章或视频，"
             "不代理现有 TypeScript MCP 工具。"
@@ -261,6 +271,8 @@ def create_mcp(
         transport_security=transport_security_for(settings),
     )
     register_tools(mcp, settings, client)
+    if store:
+        register_images(mcp, store)
     register_health_routes(mcp, settings, state)
     return mcp
 
@@ -274,7 +286,12 @@ def create_app(
     settings = settings or Settings.from_env()
     state = state or ServiceState()
     client = client or MetaOnticClient(base_url=settings.model_base_url)
-    mcp = create_mcp(settings, state, client)
+    store = (
+        ImageStore(Path("cloud-images"), ImageAPI(settings.model_base_url))
+        if settings.auth_mode == "model-key"
+        else None
+    )
+    mcp = create_mcp(settings, state, client, store)
     app: ASGIApp = ServiceLifecycleMiddleware(
         mcp.streamable_http_app(),
         state,
@@ -287,9 +304,30 @@ def create_app(
         else None
     )
     app = ModelCredentialMiddleware(app)
-    app = BearerAuthMiddleware(app, verifier=verifier, exempt_paths=PUBLIC_PATHS)
-    app = RequestContextMiddleware(app)
-    return app
+    if settings.auth_mode == "model-key":
+        app = MarketAuth(app, client, settings.path)
+    else:
+        app = BearerAuthMiddleware(app, verifier=verifier, exempt_paths=PUBLIC_PATHS)
+    wrapped = RequestContextMiddleware(app)
+    if not store:
+        return wrapped
+    files = Route("/files/{token}", store.serve, methods=["GET"])
+
+    async def dispatch(scope, receive, send):
+        if scope["type"] == "lifespan":
+            cleanup = asyncio.create_task(store.maintenance())
+            try:
+                await wrapped(scope, receive, send)
+            finally:
+                cleanup.cancel()
+                await asyncio.gather(cleanup, return_exceptions=True)
+            return
+        if scope["type"] == "http" and scope["path"].startswith("/files/"):
+            await files(scope, receive, send)
+            return
+        await wrapped(scope, receive, send)
+
+    return dispatch
 
 
 def _request_id(value: str | None) -> str:

@@ -10,3 +10,4 @@ log/
 .env
 .env.*
 !.env.example
+cloud-images/

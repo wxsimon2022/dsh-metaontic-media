@@ -12,7 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 from .sdk.models import DEFAULT_MODEL_BASE_URL
 
 ALLOWED_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
-ALLOWED_AUTH_MODES = ("bearer", "none")
+ALLOWED_AUTH_MODES = ("bearer", "none", "model-key")
 LOCAL_ENVIRONMENTS = frozenset({"local", "development", "test"})
 DEFAULT_SERVER_NAME = "MetaOntic Media MCP HTTP"
 DEFAULT_HOST = "127.0.0.1"
@@ -93,7 +93,7 @@ class Settings:
 
         auth_mode = (raw("MCP_AUTH_MODE", "bearer") or "").strip().lower()
         if auth_mode not in ALLOWED_AUTH_MODES:
-            raise SettingsError("MCP_AUTH_MODE 必须是 bearer 或 none")
+            raise SettingsError("MCP_AUTH_MODE 必须是 bearer、none 或 model-key")
 
         token_raw = raw("MCP_AUTH_TOKEN")
         auth_token: str | None = None
@@ -105,7 +105,7 @@ class Settings:
             if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in token_raw):
                 raise SettingsError("MCP_AUTH_TOKEN 不能包含空白或控制字符")
             auth_token = token_raw
-        elif environment not in LOCAL_ENVIRONMENTS:
+        elif auth_mode == "none" and environment not in LOCAL_ENVIRONMENTS:
             raise SettingsError("MCP_AUTH_MODE=none 仅允许 MCP_ENV 为 local、development 或 test")
 
         log_level = (raw("MCP_LOG_LEVEL", DEFAULT_LOG_LEVEL) or "").strip().upper()
@@ -131,6 +131,11 @@ class Settings:
         json_response = _parse_bool(raw("MCP_JSON_RESPONSE"), True, "MCP_JSON_RESPONSE")
         stateless_http = _parse_bool(raw("MCP_STATELESS_HTTP"), True, "MCP_STATELESS_HTTP")
 
+        if auth_mode == "model-key":
+            if not stateless_http:
+                raise SettingsError("市场连接器要求 MCP_STATELESS_HTTP=true")
+            if environment not in LOCAL_ENVIRONMENTS and not allowed_hosts:
+                raise SettingsError("市场连接器必须设置 MCP_ALLOWED_HOSTS")
         return cls(
             server_name=server_name,
             host=host,

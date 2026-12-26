@@ -1,0 +1,20 @@
+{
+  "name": "MetaOntic 云端助手",
+  "name_zh": "MetaOntic 云端助手",
+  "name_en": "MetaOntic Cloud",
+  "description": "在线生成图片，先查看小尺寸预览，确认构图后可单独生成高清图片，也可以查询历史任务并重新取图。",
+  "description_zh": "在线生成图片，先查看小尺寸预览，确认构图后可单独生成高清图片，也可以查询历史任务并重新取图。",
+  "description_en": "Generate image previews, request HD images after approval and retrieve recent results.",
+  "source": "metaontic-cloud",
+  "type": "mcp",
+  "auth_mode": "token",
+  "version": "1.0.0",
+  "examples_zh": [
+    "设计一张竖版新品海报，先给我看方案，等我确认后再生成预览。",
+    "找出最近的图片任务，取回我选择的那张图片。"
+  ],
+  "examples_en": [
+    "Plan a portrait poster and ask before generating a preview.",
+    "List recent image tasks and retrieve the one I select."
+  ]
+}
