@@ -27,11 +27,14 @@ test('英语专家可单独安装，保留原始标识和六项技能，不混�
     name: id,
     agentName: id,
     displayName: { zh: 'MetaOntic英语老师', en: 'MetaOntic ELT' },
+    profession: { zh: 'MetaOntic小学英语教师', en: 'Primary English Teacher' },
     skills: names.map((name) => './skills/' + name),
   })
   expect(plugin.dependencies).toEqual({ connectors: ['metaontic-education'] })
   const agent = file('agents/' + id + '.md')
   expect(agent).toContain('MetaOntic英语老师')
+  expect(agent).toContain(plugin.profession.zh)
+  expect(englishBrand.profession).toEqual(plugin.profession)
   expect(agent).toContain(englishBrand.roleIdentity)
   for (const name of names) {
     expect(agent).toContain(name)
