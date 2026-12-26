@@ -12,6 +12,7 @@ from pydantic import ConfigDict
 
 from ..context import CredentialState, identity_from_context
 from ..sdk import MetaOnticClient, apply_account_visibility, list_local_models
+from ..sdk.models import SEEDREAM_5_5
 from ._strict import UNSET, register_strict_tool, tool_failure, tool_success
 
 MODEL_LIST_DESCRIPTION = (
@@ -77,6 +78,8 @@ async def execute_model_list(
     operation: Any,
     context: Context | object | None,
     client: MetaOnticClient,
+    *,
+    market: bool = False,
 ) -> CallToolResult:
     try:
         checked, type_filter, operation_filter = _parse_filters(
@@ -88,6 +91,21 @@ async def execute_model_list(
         return tool_failure("INVALID_ARGUMENT", "输入参数无效")
 
     local = list_local_models(model_type=type_filter, operation=operation_filter)
+    if market:
+        # 市场工具只接受文本生成，高清沿用预览，不开放用户参考图编辑。
+        local["models"] = [
+            m for m in local["models"] if m["id"] == SEEDREAM_5_5 and operation_filter != "edit"
+        ]
+        for model in local["models"]:
+            model["operations"] = ["generate"]
+            model["capabilities"].update(
+                operations=["generate"],
+                inputMediaTypes=[],
+                imageToImage=False,
+                multiImage=False,
+                maxReferences=0,
+                maxInputImages=0,
+            )
     if not checked:
         return tool_success(local)
 
@@ -114,7 +132,7 @@ async def execute_model_list(
     return tool_success(apply_account_visibility(local, visible_ids, status))
 
 
-def register_model_tools(mcp: FastMCP, client: MetaOnticClient) -> None:
+def register_model_tools(mcp: FastMCP, client: MetaOnticClient, *, market: bool = False) -> None:
     async def media_model_list(
         checkAvailability: Any = UNSET,
         type: Any = UNSET,
@@ -127,12 +145,15 @@ def register_model_tools(mcp: FastMCP, client: MetaOnticClient) -> None:
             operation,
             ctx,
             client,
+            market=market,
         )
 
     register_strict_tool(
         mcp,
         name="media_model_list",
-        description=MODEL_LIST_DESCRIPTION,
+        description="仅支持 Seedream 5.5 文生图和预览转高清。可查账户可见性，不验证付费权限。"
+        if market
+        else MODEL_LIST_DESCRIPTION,
         parameters=MODEL_LIST_SCHEMA,
         args_model=ModelListArgs,
         fn=media_model_list,
