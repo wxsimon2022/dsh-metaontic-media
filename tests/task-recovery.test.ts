@@ -340,3 +340,53 @@ test('旧版遗留取件锁不抢占，已经明确失败的任务不重复查�
     await app.dispose()
   }
 })
+
+test('手机重连同一电脑后按原请求取件，换会话工作区补发相同附件，不重提或再查询渠道', async () => {
+  const root = await temp()
+  const args = request()
+  const query = vi
+    .fn()
+    .mockResolvedValueOnce({ status: 'running' })
+    .mockResolvedValue({ status: 'succeeded', bytes: await png() })
+  const client = clientFor({ query })
+  const first = await appFor(mcpStorage(root), client)
+  const lookup = { taskId: args.requestId }
+  try {
+    await data(first.tools.execute(submit, args))
+    expect(await data(first.tools.execute(get, lookup))).toMatchObject({
+      status: 'running',
+      retryable: true,
+    })
+  } finally {
+    await first.dispose()
+  }
+  async function collect() {
+    const workspace = await temp()
+    const app = await appFor(mcpStorage(root, undefined, workspace), client)
+    try {
+      const result = await data(app.tools.execute(get, lookup))
+      expect(result.status).toBe('succeeded')
+      const { assetId, versionId } = result.images![0]
+      const file = await app.tools.execute('media_deliver', {
+        kind: 'image',
+        assetId,
+        versionId,
+      })
+      if (!file.success) throw Error(JSON.stringify(file.error))
+      const { delivery } = file.data as {
+        delivery: { mode: string; relativeFile: string; size: number }
+      }
+      expect(delivery.mode).toBe('workspace')
+      const bytes = await readFile(join(workspace, delivery.relativeFile))
+      expect(bytes.length).toBeGreaterThan(0)
+      expect(bytes.length).toBe(delivery.size)
+      return { assetId, versionId, bytes }
+    } finally {
+      await app.dispose()
+    }
+  }
+  const original = await collect()
+  expect(await collect()).toEqual(original)
+  expect(client.submit).toHaveBeenCalledTimes(1)
+  expect(query).toHaveBeenCalledTimes(2)
+})
