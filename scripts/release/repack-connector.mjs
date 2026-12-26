@@ -1,8 +1,4 @@
-import {
-  defaultConnectorId,
-  connectorDefinition,
-  products,
-} from '../build/products.mjs'
+import { defaultConnectorId, connectorDefinition } from '../build/products.mjs'
 import assert from 'node:assert/strict'
 import { connectorFile } from './workbuddy-layout.mjs'
 import { execFileSync } from 'node:child_process'
@@ -55,19 +51,12 @@ assert(options['--version'], '请指定 Connector 自身版本 --version x.y.z')
 const id = options['--id'] ?? defaultConnectorId
 const version = options['--version']
 const override = options['--mcp-version']
-const pins = [...products.experts.values()]
-  .filter(
-    (expert) => expert.connectors.includes(id) && expert.workbuddyMcpVersion,
-  )
-  .map((expert) => expert.workbuddyMcpVersion)
 if (options['--dry-run']) {
   console.log(
     JSON.stringify(
       {
         connectorVersion: version,
-        mcpSelector:
-          override ?? 'npm latest（若落后于专家精确依赖则验证该精确版本）',
-        expertPins: pins,
+        mcpSelector: override ?? 'npm latest',
         output: connectorDeliveryPath(version, 'releases', id),
         manifest: connectorManifestPath(version, 'releases', id),
         npmPublish: false,
@@ -80,7 +69,7 @@ if (options['--dry-run']) {
   environment()
   assert(!git('status', '--porcelain'), '正式打包要求干净 Git 工作区')
   await locked(false, async () => {
-    const record = await resolveConnectorPublishedMcp(override, { pins })
+    const record = await resolveConnectorPublishedMcp(override)
     console.log('已解析官方 npm 精确版本', record.version, record.selectedVia)
     const dir = connectorDeliveryDir(version, 'releases', id)
     mkdirSync(dir, { recursive: true })

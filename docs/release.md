@@ -165,9 +165,9 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
 
-### 图片设计师内置 MCP 提审
+### 媒体专家市场连接器提审
 
-仅发布该专家时使用 `pnpm release:prepare --targets=expert:image-designer`。ZIP 中的 .mcp.json 从现有 Connector 模板生成，MCP 依赖版本读取 `packages/prompts/experts.json` 的 `workbuddyMcpVersion`，与专家自身版本独立。只改专家不要求重发 MCP npm 或独立 Connector。提审前必须运行 `node scripts/release/verify-expert-mcp.mjs --id=image-designer`，校验该精确 npm 版本已发布、下载摘要、npx 初始化及所需工具实际可用；联网失败立即停止，不回退到本地候选。随后在 WorkBuddy 新会话（未预装市场 Connector）验证内置 MCP 启动、API Key 安全表单与 env 注入、工具发现、历史与交付；若宿主跳过或不支持 stdio，不把本地 ZIP 验收当成提审通过。
+两个媒体专家均通过 `dependencies.connectors` 声明市场连接器 `metaontic-ai`。教育专家使用 `metaontic-education`。专家 ZIP 不包含 MCP 启动配置、凭证表单或密钥。只改专家且已上架连接器仍兼容时，无需重新发布 npm 或连接器。
 
 ### 备课助手单独打包与验收
 
@@ -183,12 +183,12 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 先构建并打包对应 Expert（`pnpm pack:expert --id=copywriter` 或 `--id=image-designer`），再执行：
 
-| Expert     | 正式依赖预检                                                                                 |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| 自媒体助手 | `pnpm verify:expert:preflight --id=copywriter --connector-zip=/path/to/formal-connector.zip` |
-| 图片设计师 | `pnpm verify:expert:preflight --id=image-designer`                                           |
+| Expert     | 正式依赖预检                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| 自媒体助手 | `pnpm verify:expert:preflight --id=copywriter --connector-zip=/path/to/formal-connector.zip`     |
+| 图片设计师 | `pnpm verify:expert:preflight --id=image-designer --connector-zip=/path/to/formal-connector.zip` |
 
-自媒体助手必须提供拟使用的实际正式 Connector ZIP；从其 `mcp.json` 读取 npm 精确版本，不读取 latest、不假设它等于 Expert/Connector 版本。图片设计师直接读取专家 ZIP 的内置配置。预检验证归档及安全凭证表单、npm 精确版本及下载 integrity、隔离 npx 初始化与实际服务版本、声明所需工具的输入 Schema（忽略说明性字段）、无 Key 或未替换占位符的结构化 CONFIG_MISSING 与测试 Key 本地注入。只检查本地健康，不提交生成任务、不请求真实账户、不打印原始诊断或凭证。失败返回非零退出码和结构化阶段/code；正式模式绝不回退到候选包。所需工具契约不一致时应复核新版 MCP 与 Expert 能力清单，不能只改版本号掩盖问题。
+两个媒体专家均须提供拟使用的实际正式 Connector ZIP；从其 `mcp.json` 读取 npm 精确版本，不读取 latest、不假设它等于 Expert/Connector 版本。预检验证归档及安全凭证表单、npm 精确版本及下载 integrity、隔离 npx 初始化与实际服务版本、声明所需工具的输入 Schema（忽略说明性字段）、无 Key 或未替换占位符的结构化 CONFIG_MISSING 与测试 Key 本地注入。只检查本地健康，不提交生成任务、不请求真实账户、不打印原始诊断或凭证。失败返回非零退出码和结构化阶段/code；正式模式绝不回退到候选包。所需工具契约不一致时应复核新版 MCP 与 Expert 能力清单，不能只改版本号掩盖问题。
 
 本地开发先执行 `pnpm pack:all`，再对上述两个 ID 执行 `pnpm verify:expert:preflight --id=... --local`（外部依赖自动读取离线 Connector 候选）。本地候选及其测试版本与 ZIP 声明锁定版本分别记录，`publishedDependencyVerified=false`，不能代替正式预检。`pnpm verify` 已包含双专家离线集成验收。预检通过不代表市场审核、真实宿主连接/安全表单、真实账户或生成交付验证通过；JSON 中保留 `not-tested` 与 `reviewReady=false`。正式预检后仍须在 WorkBuddy 中实测对应依赖及真实工具交付。
 
@@ -197,17 +197,20 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 `release:prepare`、`pack:expert`、`pnpm verify` 仍只准备与验收本地候选，不能证明已上架 Connector 或宿主授权。正式提审统一执行：
 
 - 自媒体助手：`pnpm release:expert:review --id=copywriter --connector-zip=/path/to/formal-connector.zip --evidence=/path/to/host-evidence.json`
-- 图片设计师：`pnpm release:expert:review --id=image-designer --evidence=/path/to/host-evidence.json`
+- 图片设计师：`pnpm release:expert:review --id=image-designer --connector-zip=/path/to/approved-connector.zip --evidence=/path/to/host-evidence.json`
 
-先运行对应 `verify:expert:preflight` 获取实际 ZIP SHA-512、精确 npm 版本及 integrity（独立 Connector 同时记录版本、ZIP SHA-512）。正式预检新增已校验 integrity 的发布 tgz 独立启动与契约检查，之后仍必须通过 ZIP 原始精确 npx 启动；两者独立缓存，失败不回退到本地候选。工具 Schema 不匹配一次列出缺失和不一致的工具名。不能将项目版本直接写成未发布的 MCP 版本；发布兼容 MCP 后再明确更新图片设计师内置精确版本、重建 Expert，市场 Connector 也单独重打并上架。
+先运行对应 `verify:expert:preflight` 获取实际 ZIP SHA-512、精确 npm 版本及 integrity（独立 Connector 同时记录版本、ZIP SHA-512）。正式预检新增已校验 integrity 的发布 tgz 独立启动与契约检查，之后仍必须通过 ZIP 原始精确 npx 启动；两者独立缓存，失败不回退到本地候选。工具 Schema 不匹配一次列出缺失和不一致的工具名。不能将项目版本直接写成未发布的 MCP 版本；如确需新 MCP，先发布并核验，再重打市场 Connector 并上架，最后重新验证对应专家。
 
 从真实 WorkBuddy 会话采集人工证据（不得包含 API Key、推广链接、未经授权的素材或原始日志），记录 JSON 字段：`source: "manual-host"`、`host: "workbuddy"`、`checkedAt`（ISO 日期时间）、`expertId`、`expertVersion`、`expertSha512`、`mcpVersion`、`npmIntegrity`；市场依赖另填 `connectorVersion`、`connectorSha512`。上述版本与摘要从正式预检报告复制，不手写猜测。每项人工验收记录到 `checks` 对象，键为下列 ID，值含 `status`（passed/failed/skipped）和 `reference`（真实脱敏会话/截图/文件实测记录的索引）。不得以 Mock 或用户自称沙箱填写 passed。
 
 | 验收 ID                           | 实际验收内容                                                       |
 | --------------------------------- | ------------------------------------------------------------------ |
-| market-connector-approved         | 仅自媒体：确认拟使用的 metaontic-ai 正式 ZIP 对应版本已上架        |
-| market-connector-connected        | 仅自媒体：通过市场依赖实际连接成功                                 |
-| inline-mcp-connected              | 仅图片设计师：未预装市场连接器的会话中内置 MCP 实际连接成功        |
+| market-connector-approved         | 两位媒体专家均须确认拟使用的 metaontic-ai 正式 ZIP 对应版本已上架  |
+| market-connector-connected        | 两位媒体专家均须通过市场依赖实际连接成功                           |
+| image-redelivery-same-version     | 附件不可见时免费重交付同一版本，没有重提交                         |
+| image-content-and-size-checked    | 实测尺寸，复核画面文字、主体和可见性                               |
+| article-resume-missing-slots      | 自媒体只补缺图并核对原文插槽                                       |
+| video-resume-same-task            | 自媒体恢复原任务、取件并交付 MP4                                   |
 | secure-key-configured             | 用户通过宿主安全表单配置 Key，真实连接测试通过，不记录密钥         |
 | skipped-recovery-safe             | 实际未连接/未授权时不提交任务；安全配置后重新发现工具              |
 | required-tools-exposed            | 核对该专家声明的必需 MCP 工具在真实宿主中可见、Schema 匹配         |
@@ -223,7 +226,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 ### 审核通过后的维护检查
 
 - `pnpm release:status --remote`：保留本地发布记录，并只读查询官方 npm 的 latest、next、当前项目版本是否存在及本地清单摘要是否匹配。网络错误为 unknown，摘要不一致必须先找回原始归档并核对 Git commit，不以重建同版本包或重复发布修复。独立发版时标签不一致可能正常，不自动修改标签。
-- `pnpm release:expert:review --id=copywriter --connector-zip=/path/to/approved-connector.zip --template`：对正式市场连接器 ZIP 和当前专家归档预检，输出带准确版本、摘要以及待填写项目的 JSON 模板。图片设计师使用 `--id=image-designer --template`，不传市场连接器 ZIP。将输出中的 JSON 保存为验收记录，实际完成宿主操作后填写 checkedAt、检查状态和证据引用，再用原有 `--evidence=...` 命令验收。模板本身不能通过验收；没有实际验证不允许填 passed。
+- `pnpm release:expert:review --id=copywriter --connector-zip=/path/to/approved-connector.zip --template`：对正式市场连接器 ZIP 和当前专家归档预检，输出带准确版本、摘要以及待填写项目的 JSON 模板。图片设计师仅将 ID 改为 `image-designer`，同样传市场连接器 ZIP。将输出中的 JSON 保存为验收记录，实际完成宿主操作后填写 checkedAt、检查状态和证据引用，再用原有 `--evidence=...` 命令验收。模板本身不能通过验收；没有实际验证不允许填 passed。
 - 已审核通过的 Connector 不因源码维护自动重打、改版本或发布。后续 MCP 新版必须锁定精确已发布版本并按新的 Connector 版本提交审核；已审核版本继续按原锁定依赖运行。
 
 ### 专家单独打包的提示词编译

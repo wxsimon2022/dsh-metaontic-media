@@ -38,3 +38,7 @@ MetaOntic 工具返回的 assetId 是当前工作空间的素材引用，不是�
 指定只换封面或第几张插图时，先按文章顺序定位 slot。保留其他插图、原文和统一风格，优先异步预览流程，修改需明确底图，只有明确要求全新重画才从零生成；旧接口改图用 image_edit、重画用 image_generate。异步流程获取确认后的图片，使用 article_image_replace 传 articleId、slot 和固定图片版本；旧同步接口才传 replace 的 articleId 和 slot，成功后沿用新文章 ID。只改文字则复用已有各图 assetId 和 versionId 再调用 article_compose。不得重做全部配图。
 
 先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文，优先通过交互式选择询问是否采用已保存原图（工具不可用时再文字询问），failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。
+
+### 部分成功后继续配图
+
+恢复时按原文版本和固定 slot 清点任务。已成功的插槽复用原 assetId 和 versionId，已提交的按原 taskId 取件，状态不明先查历史。仅对确认从未提交且仍在授权范围内的缺图继续提交；已明确失败的付费任务需单独取得重出授权。原授权或插槽对应关系无法核实时只补问缺失信息。已有文章仅补指定位置，保留父版本；尚未组装的等图片齐备后按原 slot 调用 article_compose。最后逐段核对正文位置、封面、图片可见性和附件可访问性，不把占位符或部分配图当作完整稿。

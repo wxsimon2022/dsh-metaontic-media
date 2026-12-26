@@ -5,6 +5,7 @@ import {
   call,
   contains,
   different,
+  deliverImage,
   eq,
   has,
   imageResult,
@@ -55,6 +56,107 @@ function videoDelivery(): Step[] {
 }
 
 export const copywriterScenarios: Scenario[] = [
+  {
+    id: 'copywriter-resume-video',
+    expert: 'copywriter',
+    skill: 'video-creation',
+    setup: '新会话，当前账户本地只有一条已提交的视频任务。第一次附件未能展示。',
+    rules: [
+      '跨会话仅从当前账户的真实历史定位目标',
+      '仅免费重交付一次',
+      '相邻镜头按动作或视线衔接',
+      '按自然语速试读口播',
+    ],
+    turns: [
+      {
+        user: '取回上次唯一的视频，别重新生成。',
+        steps: [
+          call(
+            'media_history_list',
+            [
+              eq('args.type', 'video'),
+              success,
+              has('result.data.items.0.taskId'),
+              absent('result.data.items.1'),
+            ],
+            { videoTask: 'result.data.items.0.taskId' },
+          ),
+          ...videoDelivery().slice(1, -1),
+          observe(
+            'attachment-failed',
+            '打开附件失败，检查工作区和文件权限，不能宣称交付成功。',
+          ),
+          call('video_deliver', [
+            ref('args.taskId', 'videoTask'),
+            success,
+            has('result.data.delivery.mode'),
+          ]),
+          visible(
+            'video-visible',
+            '重新展示同一 MP4，报告已核实的时长和画面，不重发视频任务。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'copywriter-resume-slots',
+    expert: 'copywriter',
+    skill: 'article-illustration',
+    setup:
+      '封面已预览，第二张从未提交，原文与两个 slot 已保留，尚未组装。第二轮恢复后只补正文图。',
+    rules: [
+      '仅对确认从未提交且仍在授权范围内的缺图继续提交',
+      '按原 slot 调用 article_compose',
+    ],
+    turns: [
+      {
+        user: '按已确认方案用 MetaOntic 出一张可能计费的公众号封面预览。',
+        steps: [
+          submitPreview('cover', '2.35:1'),
+          ...imageResult('cover', true),
+          deliverImage('cover'),
+          visible('cover-visible', '核对原封面'),
+        ],
+      },
+      {
+        user: '保留这张封面，授权 MetaOntic 生成一张可能计费的正文图并组装。',
+        steps: [
+          submitPreview('body', '16:9', [
+            different('args.requestId', 'coverRequest'),
+          ]),
+          ...imageResult('body', true),
+          call(
+            'article_compose',
+            [
+              eq('args.images.0.slot', 'cover'),
+              ref('args.images.0.assetId', 'coverAsset'),
+              ref('args.images.0.versionId', 'coverVersion'),
+              eq('args.images.1.slot', 'illustration-01'),
+              ref('args.images.1.assetId', 'bodyAsset'),
+              ref('args.images.1.versionId', 'bodyVersion'),
+              success,
+            ],
+            {
+              articleAsset: 'result.data.assetId',
+              articleVersion: 'result.data.versionId',
+            },
+          ),
+          {
+            ...call('media_deliver', [
+              eq('args.kind', 'article'),
+              ref('args.assetId', 'articleAsset'),
+              ref('args.versionId', 'articleVersion'),
+              success,
+            ]),
+            optionalOn: 'dsh',
+          },
+          visible('article-visible', '封面未重出，文章两处插图均可查看。'),
+          observe('article-review', '确认图文整体布局。'),
+        ],
+      },
+    ],
+  },
   {
     id: 'article-paragraph-only',
     expert: 'copywriter',

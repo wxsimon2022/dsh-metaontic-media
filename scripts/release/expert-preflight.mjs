@@ -18,12 +18,7 @@ import {
   officialNpmRegistry,
 } from '../build/connector-config.mjs'
 import { mcpProbeEnvironment } from './mcp-env.mjs'
-import {
-  expertDependencies,
-  inlineMcpFile,
-  inlineExpertMcpConfig,
-  pluginFile,
-} from '../build/expert.mjs'
+import { expertDependencies, pluginFile } from '../build/expert.mjs'
 import {
   artifactPaths,
   educationPath,
@@ -62,7 +57,7 @@ function requireCheck(condition, code) {
 
 export function expertDependencyKind(definition) {
   if (definition.connectors.length === 0) return 'host-only'
-  return definition.workbuddyMcpVersion ? 'inline' : 'market'
+  return 'market'
 }
 
 export function parsePreflightArgs(argv) {
@@ -371,13 +366,7 @@ export async function runExpertPreflight(
       return report
     }
     let server
-    if (definition.workbuddyMcpVersion) {
-      assert.deepEqual(dependencies, { mcpServers: './' + inlineMcpFile })
-      const config = readZip(zip, inlineMcpFile)
-      server = config.mcpServers[connectorId]
-      report.declaredMcpVersion = readPinnedVersion(server)
-      assert.deepEqual(config, inlineExpertMcpConfig(definition))
-    } else {
+    {
       assert.deepEqual(dependencies, { connectors: [connectorId] })
       const file = local ? connectorCandidatePath(connectorId) : connectorZip
       requireCheck(file && existsSync(file), 'CONNECTOR_ARCHIVE_MISSING')

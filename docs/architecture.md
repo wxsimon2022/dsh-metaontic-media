@@ -127,7 +127,7 @@ SDK 只在取件模块使用 Node 的 HTTPS 和 DNS，外部取件固定到核�
 
 Expert plugin.json 声明 `dependencies.connectors: ["metaontic-ai"]`，其值与 `connector-meta.json` 的 source 及 `mcp.json` 的 MCP Server 标识由构建校验。WorkBuddy 在召唤专家前引导连接，当前官方机制没有可选依赖字段。纯文章写作不调用模型连接测试；实际生图时仅调用当前会话中确认属于 MetaOntic AI Connector 的图片工具，无法用其他模型替代。Connector 的 stdio 配置由 WorkBuddy 注入 `METAONTIC_API_KEY`，并以 npx 启动 `metaontic-media-mcp`；服务只在工具执行时访问模型 API。
 
-图片设计师 Expert 独立采用 `dependencies.mcpServers: "./.mcp.json"`，构建由相同 Connector 模板生成内置 stdio 启动配置与 x-workbuddy Token 表单，精确 npm 版本由 `workbuddyMcpVersion` 锁定，不要求预装市场 Connector；该包不包含 MCP 业务代码或真实凭据。官方示例仅展示 HTTP，WorkBuddy 内置 stdio 启动与 env 凭证注入须在真实宿主验证。
+两个媒体专家均通过 `dependencies.connectors` 声明市场连接器 `metaontic-ai`。教育专家使用 `metaontic-education`。专家 ZIP 不包含 MCP 启动配置、凭证表单或密钥。宿主负责连接授权，已声明的依赖仍须验证工具是否真正暴露。
 
 ## 公共媒体协议
 

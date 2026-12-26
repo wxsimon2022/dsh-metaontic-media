@@ -11,9 +11,7 @@ import {
 } from '@metaontic/media-prompts'
 import {
   agentFile,
-  inlineExpertMcpConfig,
   expertLayout,
-  inlineMcpFile,
   avatarFile,
   expertFiles,
   pluginFile,
@@ -108,14 +106,14 @@ test('专家按当前工具 Schema 和命名空间发现能力，工具缺失时
   expect(agent).toContain('属于 MetaOntic AI Connector')
   expect(agent).toContain('若未提供该工具')
   expect(agent).toContain('不安装 npm 包')
-  expect(agent).toContain('WorkBuddy 连接器中添加 MetaOntic AI')
+  expect(agent).toContain('WorkBuddy 已声明 metaontic-ai 市场连接器依赖')
 })
 test('仅查询或设置模型也路由图片技能，不依赖实际生图意图', () => {
   expect(agent).toContain(
     '图片模型查询、选择、设置与重置：使用 `image-creation`',
   )
   expect(agent).toContain('即使用户只要求查询或修改模型、不需要创作')
-  expect(agent).toContain('连接器只配置 API Key')
+  expect(agent).toContain('图片模型通过专家对话选择')
   expect(agent).toContain('查询和设置不生图')
   expect(agent).toContain('缺少工具时说明当前连接器未提供，不假装已保存')
   expect(agent).not.toMatch(/Seedream|doubao-seedream-/i)
@@ -385,12 +383,11 @@ test('专家介绍、标签、对话入口与新版白底头像使用统一品�
   ).toBe(false)
 })
 
-test('图片设计师的内置 MCP 资源、独立 npm 版本与安全凭证严格校验', () => {
+test('图片设计师只绑定正式市场连接器，拒绝内置启动、错误依赖和自然语言凭证引导', () => {
   const id = 'image-designer'
   const { definition, agentFile, skillSpecs, expertFiles } = expertLayout(id)
   const dir = 'apps/workbuddy/experts/' + id + '/'
   const read = (file) => readFileSync(dir + file)
-  const config = inlineExpertMcpConfig(definition)
   const futureExpertVersion = '9.9.99'
   const plugin = {
     ...JSON.parse(read(pluginFile)),
@@ -403,7 +400,6 @@ test('图片设计师的内置 MCP 资源、独立 npm 版本与安全凭证严�
     ),
     [avatarFile]: read('assets/expert.png'),
     'README.md': read('README.md'),
-    [inlineMcpFile]: Buffer.from(JSON.stringify(config)),
   }
   for (const spec of skillSpecs)
     resources['skills/' + spec.name + '/SKILL.md'] = Buffer.from(
@@ -422,45 +418,28 @@ test('图片设计师的内置 MCP 资源、独立 npm 版本与安全凭证严�
       id,
     )
   }
-  expect(expertFiles).toContain(inlineMcpFile)
-  expect(config.mcpServers['metaontic-ai'].args).toEqual([
-    '-y',
-    'metaontic-media-mcp@' + definition.workbuddyMcpVersion,
-  ])
-  expect(config.mcpServers['metaontic-ai'].args.join(' ')).not.toContain(
-    futureExpertVersion,
-  )
+  expect(expertFiles).not.toContain('.mcp.json')
+  expect(definition).not.toHaveProperty('workbuddyMcpVersion')
+  expect(plugin.dependencies).toEqual({ connectors: ['metaontic-ai'] })
   expect(() => validate()).not.toThrow()
-  expect(() => validate({ [inlineMcpFile]: undefined })).toThrow()
-  for (const args of [
-    ['-y', 'metaontic-media-mcp@latest'],
-    ['-y', 'metaontic-media-mcp@9.9.99'],
-  ]) {
-    const changed = structuredClone(config)
-    changed.mcpServers['metaontic-ai'].args = args
+  for (const dependencies of [
+    {},
+    { connectors: ['metaontic-education'] },
+    { mcpServers: './.mcp.json' },
+    { ...plugin.dependencies, mcpServers: './.mcp.json' },
+  ])
     expect(() =>
-      validate({ [inlineMcpFile]: Buffer.from(JSON.stringify(changed)) }),
+      validate({
+        [pluginFile]: Buffer.from(JSON.stringify({ ...plugin, dependencies })),
+      }),
     ).toThrow()
-  }
-  const changed = structuredClone(config)
-  changed.mcpServers['metaontic-ai'].env.METAONTIC_API_KEY =
-    'unsafe-secret-value'
-  expect(() =>
-    validate({ [inlineMcpFile]: Buffer.from(JSON.stringify(changed)) }),
-  ).toThrow()
-  expect(() =>
-    validate({
-      [pluginFile]: Buffer.from(
-        JSON.stringify({
-          ...plugin,
-          dependencies: {
-            ...plugin.dependencies,
-            connectors: ['metaontic-ai'],
-          },
-        }),
-      ),
-    }),
-  ).toThrow()
+  for (const text of [
+    '请填写 API Key',
+    '请配置密钥',
+    '?aff=code',
+    '${METAONTIC_API_KEY}',
+  ])
+    expect(() => validate({ 'README.md': Buffer.from(text) })).toThrow()
 })
 
 test('图片设计师专属规格确认覆盖创作参数、批量及授权边界，不改变自媒体规则', () => {
