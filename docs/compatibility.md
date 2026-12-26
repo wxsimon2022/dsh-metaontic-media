@@ -253,3 +253,5 @@ DSH 插件、媒体 MCP、教育 MCP 各自携带根目录 README、中英文简
 ## 小学英语教学专家
 
 独立标识 metaontic-english，DSH 预设与 WorkBuddy 专家共用六项教学提示词。教育 MCP 负责可选的选课、字幕和文档导出。原版直连仅在宿主另行提供对应工具且教师授权时使用。通用备课助手保持独立。单独打包使用 `pnpm pack:expert --id=metaontic-english`。
+
+四个专家的中文显示名统一为 MetaOntic自媒体助手、MetaOntic图片设计师、MetaOntic备课助手、MetaOntic英语老师。DSH 与 WorkBuddy 沿用原有专家 ID 和英文名。

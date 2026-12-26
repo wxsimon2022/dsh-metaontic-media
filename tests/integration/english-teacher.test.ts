@@ -26,10 +26,12 @@ test('英语专家可单独安装，保留原始标识和六项技能，不混�
   expect(plugin).toMatchObject({
     name: id,
     agentName: id,
+    displayName: { zh: 'MetaOntic英语老师', en: 'MetaOntic ELT' },
     skills: names.map((name) => './skills/' + name),
   })
   expect(plugin).not.toHaveProperty('dependencies')
   const agent = file('agents/' + id + '.md')
+  expect(agent).toContain('MetaOntic英语老师')
   expect(agent).toContain(englishBrand.roleIdentity)
   for (const name of names) {
     expect(agent).toContain(name)
@@ -53,6 +55,7 @@ test('DSH 英语预设单独导出，不改写通用备课预设', () => {
     './' + id + '.js',
   )
   expect(file('cordis.patch.yml')).toContain('dsh-metaontic-media/' + id)
+  expect(getExpertProfile(id).brand.displayName.zh).toBe('MetaOntic英语老师')
   expect(file(id + '.js')).toContain('metaontic_generate')
   expect(file('lesson-planner.js')).not.toContain('metaontic_generate')
   expect(getExpertProfile(id).definition.skills.map((s) => s.name)).toEqual(
