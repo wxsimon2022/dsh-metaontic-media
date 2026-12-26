@@ -61,7 +61,7 @@ Seedance 支持单段 4–15 秒、480p 或 720p 视频。确认画幅、时长�
 
 | 服务                                                 | 适用场景                                       | 能力依据                                                       |
 | ---------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
-| [媒体 MCP](apps/mcp/README.md) · TypeScript stdio    | 图片生成与编辑、文章配图排版、短视频、作品管理 | [26 项公开工具契约](docs/mcp/tool-contract.json)               |
+| [媒体 MCP](apps/mcp/README.md) · TypeScript stdio    | 图片生成与编辑、文章配图排版、短视频、作品管理 | [31 项公开工具契约](docs/mcp/tool-contract.json)               |
 | [教育 MCP](apps/mcp/education.md) · TypeScript stdio | 外研课例、字幕记录、Word、PPTX、备课 ZIP       | [教育工具定义](packages/tools/src/education/tools.ts)          |
 | [HTTP MCP](apps/mcp-http/README.md) · Python FastMCP | Streamable HTTP 探活、连接测试和模型列表       | [开发说明](apps/mcp-http/DEVELOPMENT.md)，当前不生成图片或视频 |
 

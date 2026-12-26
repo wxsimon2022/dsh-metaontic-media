@@ -61,9 +61,17 @@ export class ToolRegistry {
           (input as { type?: unknown } | null)?.type === 'video')
       const secret = await this.runtime.credential(video ? 'video' : 'image')
       // 历史工具跨图片与视频，防止独立视频密钥被当成收藏标签或返回文本。
-      const other = name.startsWith('media_history_')
-        ? await this.runtime.credential('video').catch(() => undefined)
-        : undefined
+      const studio = [
+        'media_profile',
+        'media_project',
+        'media_export',
+        'media_plan',
+        'media_compare',
+      ].includes(name)
+      const other =
+        studio || name.startsWith('media_history_')
+          ? await this.runtime.credential('video').catch(() => undefined)
+          : undefined
       const secrets = [
         ...new Set([secret, other].filter((key): key is string => !!key)),
       ]
@@ -91,7 +99,8 @@ export class ToolRegistry {
       }
       if (
         secrets.length &&
-        (name === 'video_task_submit' ||
+        (studio ||
+          name === 'video_task_submit' ||
           name === 'media_history_favorite' ||
           name === 'article_compose' ||
           name === 'article_image_replace' ||

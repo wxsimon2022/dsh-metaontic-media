@@ -1,4 +1,7 @@
 const messages = {
+  STUDIO_CONFLICT: '资料已更新，请重新读取当前修订后合并改动。',
+  STUDIO_UNAVAILABLE: '当前宿主不支持本地工作室存储或文件交付。',
+  STUDIO_LIMIT: '资料或导出包超过容量限制，请分批处理。',
   MODEL_UNKNOWN:
     '模型名称未知、已失效或未启用。请用 media_model_list 查看可用名称，或重置对应模型偏好。',
   MODEL_AMBIGUOUS:

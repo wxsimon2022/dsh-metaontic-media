@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto'
 
 const limit = 48 * 1024 * 1024
 const validName =
-  /^(?:image-v[1-9]\d{0,8}\.(?:png|jpg|webp)|article-preview\.html|video\.mp4)$/
+  /^(?:image-v[1-9]\d{0,8}\.(?:png|jpg|webp)|article-preview\.html|video\.mp4|media-kit\.zip)$/
 
 // 路径由启动环境确定；工具输入既不能指定源文件，也不能选择目的目录。
 export function deliveryAdapter(

@@ -1,3 +1,4 @@
+import { studioTools } from '../system/studio.js'
 import { videoTools } from '../video/index.js'
 import { articleVersionTools } from '../article/versions.js'
 import { historyTools } from '../system/history.js'
@@ -31,4 +32,5 @@ export const publicTools = Object.freeze([
   ...historyTools,
   mediaDeliverTool,
   ...videoTools,
+  ...studioTools,
 ])

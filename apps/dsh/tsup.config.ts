@@ -11,6 +11,7 @@ export default {
     /^@metaontic\//,
     'zod',
     'fast-png',
+    'fflate',
     'jpeg-js',
     'iobuffer',
     'pako',

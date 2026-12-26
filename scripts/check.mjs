@@ -96,7 +96,7 @@ for (const manifest of globSync([
         return
       if (
         dir === 'packages/core' &&
-        ['fast-png', 'jpeg-js'].includes(path) &&
+        ['fast-png', 'jpeg-js', 'fflate'].includes(path) &&
         pkg.dependencies?.[path]
       )
         return

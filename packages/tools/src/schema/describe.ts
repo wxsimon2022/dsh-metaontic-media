@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 import type { ToolRegistry } from '../registry/tool-registry.js'
-export const toolContractVersion = 4
+export const toolContractVersion = 5
 export function describeTools(registry: ToolRegistry) {
   return registry.list().map(({ name, description, inputSchema }) => {
     if (!(inputSchema instanceof z.ZodObject))

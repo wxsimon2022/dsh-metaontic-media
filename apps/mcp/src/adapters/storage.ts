@@ -83,6 +83,10 @@ export function storageAdapter(
       ? async () => ({ mode: 'unavailable' as const })
       : deliveryAdapter(root, 'default_storage')
   return {
+    studioScope: createHash('sha256')
+      .update(JSON.stringify([process.getuid?.() ?? homedir(), scope]))
+      .digest('hex'),
+    stageBundle: (id, data) => stage(id, 'media-kit.zip', data),
     listVideoTaskIds: localVideoTaskIds(root, { join, realpath, readdir }),
     stageVideoDelivery: (id, data) => stage(id, 'video.mp4', data),
     writeOnce: (path, data) => createFile(safePath(path), data),
