@@ -4,6 +4,12 @@
 
 标识 `metaontic-cloud`，服务入口 `https://m.hadloop.com/mcp`。遵循 [WorkBuddy Connector 规范](https://open.workbuddy.cn/en/docs/connector)，通过密码字段向 HTTPS Authorization Bearer 注入单个模型密钥。市场模式每次 MCP 请求先访问上游模型列表验证身份。不要求用户提供部署令牌。密钥变更将切换历史空间，共享同一密钥即共享历史。
 
+## 单独打包与检查
+
+已有 Python 3.12 或 3.13 时，从仓库根目录直接执行 `python3 apps/mcp-http/package_connector.py`，只使用标准库。单独更新 Python 服务无需更换内容相同的 ZIP。
+
+在 `apps/mcp-http` 下执行 `uv run --locked python smoke_market.py --public`，无需输入密钥。若返回 bearer，说明站点仍在基础模式。此时不要重新上传 ZIP。先确认既有静态令牌客户端的迁移安排，再明确选择市场模式部署。只有授权后的工具清单与实际取件通过才可认定接入成功。
+
 ## 构建候选包
 
 从仓库根目录执行以下命令。使用 Python 3.12 或 3.13，无需 npm、专家或本地 stdio 连接器。
@@ -22,7 +28,7 @@ uv run --locked python package_connector.py
 ## 部署与验收顺序
 
 1. 确认域名、SSH 目标、证书和数据盘。切换现有站点会让原静态令牌客户端失效，应先迁移它们或保留独立旧站。单进程、持久工作目录，每份实例使用独占目录。公网入口需限制请求速率，禁用下载地址、请求体和鉴权头日志。不要将用户密钥写入部署配置。
-2. 获准后在本目录使用 `MCP_AUTH_MODE=model-key ./deploy.sh` 部署。脚本默认保留已有模式，新站默认 bearer。回退旧模式用 `MCP_AUTH_MODE=bearer ./deploy.sh`。市场部署脚本仅检查健康、运行模式和匿名拒绝。
+2. 获准后在本目录使用 `./deploy.sh --market`（等效于 `MCP_AUTH_MODE=model-key ./deploy.sh`） 部署。脚本默认保留已有模式，新站默认 bearer。回退旧模式用 `MCP_AUTH_MODE=bearer ./deploy.sh`。市场部署脚本仅检查健康、运行模式和匿名拒绝。
 3. 从交互终端运行 `uv run --locked python smoke_market.py`，输入测试账户密钥。只读核验匿名拒绝、初始化、七个工具、连接和历史。测试密钥须能读模型列表。检查实际宿主能否连接、拒绝错误密钥并显示图片链接。
 4. 经明确费用授权，提交一张预览，确认真实构图后另行确认高清费用。用原编号重查、从历史重新取件、验证另一账户无法取件和旧链接过期。记录脱敏结果，最后单独提交连接器 ZIP。无需切换现有专家依赖。平台标识是否可用以提审为准。
 

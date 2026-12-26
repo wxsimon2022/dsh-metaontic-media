@@ -13,7 +13,7 @@ def register_tools(mcp: FastMCP, settings: Settings, client: MetaOnticClient) ->
     """注册当前阶段允许的 Python 原生工具。"""
     register_system_tools(mcp, settings)
     register_connection_tools(mcp, client)
-    register_model_tools(mcp, client)
+    register_model_tools(mcp, client, market=settings.auth_mode == "model-key")
 
 
 __all__ = ["register_tools"]

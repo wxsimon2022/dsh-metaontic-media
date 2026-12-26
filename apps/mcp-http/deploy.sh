@@ -30,7 +30,9 @@ esac
 
 usage() {
   cat <<'EOF'
-用法: apps/mcp-http/deploy.sh [--dry-run]
+用法: apps/mcp-http/deploy.sh [--market] [--dry-run]
+  --market  明确切换到 model-key 市场模式，旧静态令牌客户端将失效。
+  未指定时保留现有配置，新站默认仅提供三个基础工具。
 
 环境变量:
   DEPLOY_HOST          目标主机，默认 39.107.85.202
@@ -60,6 +62,11 @@ die() { printf '[deploy] ERROR: %s\n' "$*" >&2; exit 1; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --market)
+      [[ "$MCP_AUTH_MODE" != bearer ]] || die "--market 与 MCP_AUTH_MODE=bearer 冲突"
+      MCP_AUTH_MODE=model-key
+      shift
+      ;;
     --dry-run)
       DRY_RUN=true
       shift
@@ -75,6 +82,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$MCP_AUTH_MODE" == model-key ]]; then
+  [[ "$DOMAIN" == m.hadloop.com ]] || die "市场包固定使用 m.hadloop.com"
+  warn "本次指定市场模式，旧静态令牌客户端需迁移"
+fi
 [[ "$DEPLOY_PATH" == /* ]] || die "DEPLOY_PATH 必须是绝对路径"
 [[ "$DEPLOY_PATH" != *".."* ]] || die "DEPLOY_PATH 不能包含 .."
 [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "DOMAIN 格式无效"
@@ -510,6 +521,7 @@ if [[ "$MODE" == model-key ]]; then
   echo "市场模式基础检查完成，提审前另行执行 smoke_market.py 验证有效凭证"
   exit 0
 fi
+echo "警告：bearer 仅提供三个基础工具，不能用于 metaontic-cloud 市场包。" >&2
 token="$(sed -n 's/^MCP_AUTH_TOKEN=//p' "$ENV_FILE" | tail -n 1 | tr -d '\r')"
 token="${token%\"}"
 token="${token#\"}"
@@ -542,4 +554,4 @@ if command -v curl >/dev/null 2>&1; then
 fi
 
 info "部署完成: https://${DOMAIN}/mcp"
-info "认证 Token 保存在远端 ${DEPLOY_PATH}/.env（权限 600），脚本未输出 Token"
+info "检查市场模式：uv run --locked python smoke_market.py --public"

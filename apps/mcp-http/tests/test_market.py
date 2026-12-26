@@ -65,6 +65,13 @@ async def test_single_key(tmp_path_factory, mock_model_server):
                         "media_history_list",
                         "media_deliver",
                     }
+                    catalog = await session.call_tool("media_model_list", {"type": "image"})
+                    [model] = catalog.structuredContent["data"]["models"]
+                    assert model["id"] == "doubao-seedream-5-5-261028"
+                    assert model["operations"] == ["generate"]
+                    assert not model["capabilities"]["imageToImage"]
+                    edits = await session.call_tool("media_model_list", {"operation": "edit"})
+                    assert edits.structuredContent["data"]["models"] == []
                     result = await session.call_tool("media_history_list", {})
                     assert result.structuredContent["data"]["total"] == 0
                     for args in (
@@ -206,3 +213,61 @@ def test_guide_examples_match_connector():
         and hd.highResolutionConfirmed
     )
     assert History.model_validate_json(history).page == 1
+
+
+@pytest.mark.parametrize(
+    ("mode", "anonymous", "guide", "error"),
+    [
+        ("bearer", 401, "metaontic-cloud", "bearer"),
+        ("none", 401, "metaontic-cloud", "市场模式"),
+        ("model-key", 200, "metaontic-cloud", "401"),
+        ("model-key", 401, "missing", "指南"),
+        ("model-key", 401, "metaontic-cloud", None),
+    ],
+)
+async def test_public_preflight(mode, anonymous, guide, error):
+    smoke = runpy.run_path(str(Path(__file__).parents[1] / "smoke_market.py"))
+
+    def respond(req):
+        assert req.method == "GET" and "authorization" not in req.headers
+        if req.url.path == "/readyz":
+            return httpx.Response(
+                200,
+                json={
+                    "auth_mode": mode,
+                    "status": "ready",
+                    "path": "/mcp",
+                    "transport": "streamable-http",
+                },
+            )
+        if req.url.path == "/mcp":
+            return httpx.Response(anonymous)
+        assert req.url.path == "/guide"
+        return httpx.Response(200, text=guide)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        if error:
+            with pytest.raises(smoke["PreflightError"], match=error):
+                await smoke["check_public"](client)
+        else:
+            await smoke["check_public"](client)
+
+
+def test_market_deployment_flags_reject_mismatch_before_ssh(tmp_path):
+    import shutil
+    import subprocess
+
+    (tmp_path / "dirname").symlink_to(shutil.which("dirname"))
+    script = Path(__file__).parents[1] / "deploy.sh"
+    for env, message in [
+        ({"MCP_AUTH_MODE": "bearer"}, "冲突"),
+        ({"DOMAIN": "invalid.example", "MCP_AUTH_MODE": "preserve"}, "固定使用"),
+    ]:
+        result = subprocess.run(
+            [shutil.which("bash"), str(script), "--market"],
+            capture_output=True,
+            text=True,
+            env={"PATH": str(tmp_path), **env},
+            check=False,
+        )
+        assert result.returncode == 1 and message in result.stderr

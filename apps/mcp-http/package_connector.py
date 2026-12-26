@@ -72,3 +72,6 @@ def build(destination: Path) -> Path:
 
 if __name__ == "__main__":
     build(ROOT.parents[1] / "releases")
+    print(
+        "仅生成候选包，未检查线上服务。提审前运行 uv run --locked python smoke_market.py --public"
+    )
