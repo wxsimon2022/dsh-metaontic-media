@@ -352,9 +352,9 @@ const dir = join(root, 'connector')
 mkdirSync(dir)
 execFileSync('unzip', [
   '-q',
-  'dist/workbuddy/connector-candidate/metaontic-ai-connector-' +
+  'dist/workbuddy/connector-candidate/metaontic-ai/metaontic-ai-connector-' +
     version +
-    '.zip',
+    '-candidate.zip',
   '-d',
   dir,
 ])

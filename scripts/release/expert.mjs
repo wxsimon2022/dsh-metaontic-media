@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  existsSync,
   copyFileSync,
   lstatSync,
   mkdtempSync,
@@ -61,7 +62,7 @@ function inspect(dir) {
 try {
   // 独立重建参考文件，避免把过期的脚本、清单或本地增补文件带入提交包。
   await buildExpert(expected, { id, prompts: promptResources })
-  inspect(expertDist)
+  if (action === 'pack' || existsSync(expertDist)) inspect(expertDist)
   if (action === 'pack')
     execFileSync('zip', ['-Xq', archive, ...expertFiles], { cwd: expertDist })
   else copyFileSync(out, archive)

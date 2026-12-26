@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-test.each(['mcp', 'dsh', 'workbuddy'])(
+test.each(['mcp', 'dsh', 'workbuddy', 'education'])(
   '清理 %s 仅影响本端构建产物并保留发布归档',
   (target) => {
     const cwd = mkdtempSync(join(tmpdir(), 'media-clean-'))
@@ -24,7 +24,7 @@ test.each(['mcp', 'dsh', 'workbuddy'])(
       writeFileSync(join(cwd, dist, '.gitkeep'), '')
       writeFileSync(join(cwd, dist, 'output'), '')
       writeFileSync(join(cwd, release, 'artifact.zip'), 'history')
-      for (const other of ['mcp', 'dsh', 'workbuddy']) {
+      for (const other of ['mcp', 'dsh', 'workbuddy', 'education']) {
         if (other === target) continue
         mkdirSync(join(cwd, `dist/${other}`), { recursive: true })
         writeFileSync(join(cwd, `dist/${other}/output`), '')
@@ -36,7 +36,7 @@ test.each(['mcp', 'dsh', 'workbuddy'])(
         expect(existsSync(join(cwd, dist, '.gitkeep'))).toBe(true)
       expect(existsSync(join(cwd, dist, 'output'))).toBe(false)
       expect(existsSync(join(cwd, release, 'artifact.zip'))).toBe(true)
-      for (const other of ['mcp', 'dsh', 'workbuddy'])
+      for (const other of ['mcp', 'dsh', 'workbuddy', 'education'])
         if (other !== target)
           expect(existsSync(join(cwd, `dist/${other}/output`))).toBe(true)
     } finally {

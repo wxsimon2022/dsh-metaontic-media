@@ -37,7 +37,7 @@ pnpm release:connector --id metaontic-ai --version 1.0.14 --dry-run
 
 新产品注册后，将命令中的 ID 替换为对应 ID。Connector 本地 pack 只产生候选，不能提交市场；正式命令需明确授权，读取官方 npm 精确版本并验证下载摘要及 MCP 协议。未注册 ID、重复 ID、未知工具或依赖立即失败。原有无参数单项命令默认操作已有产品，`--targets=all` 才处理所有注册项。组合目标复用共享编译。正式发布恢复使用任务记录的产品集合。
 
-默认产品保留既有 `dist/workbuddy/expert`、`dist/workbuddy/connector` 和归档路径，新增产品使用 `dist/workbuddy/experts/<id>`、`dist/workbuddy/connectors/<id>` 以及 `releases/{version}/workbuddy/expert/<id>/`、`releases/{version}/workbuddy/connector/<id>/`。候选 Connector 单独位于 `dist/workbuddy/connector-candidate/<id>/`。历史修订和自媒体 Expert 的 patchN 命令保留原有兼容逻辑；其他专家使用按 ID 的正常归档命令。
+默认产品和新增产品都使用注册 ID 子目录。专家 ID 与公开 packageId 可以不同。候选和正式连接器隔离。新目录、单项命令和清理时机统一见[打包规范](build.md)。历史归档不搬迁。
 
 ## 验收
 

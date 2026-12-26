@@ -10,7 +10,7 @@ const { load } = createRequire(import.meta.url)('js-yaml')
 const zip =
   'releases/' +
   version +
-  '/workbuddy/expert/metaontic-creator-' +
+  '/workbuddy/expert/copywriter/metaontic-creator-' +
   version +
   '.zip'
 const tgz =
