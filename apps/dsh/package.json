@@ -2,7 +2,7 @@
   "name": "dsh-metaontic-media",
   "private": true,
   "type": "module",
-  "version": "1.0.20",
+  "version": "1.0.26",
   "exports": {
     ".": {
       "import": "./dist/index.js"
