@@ -4,12 +4,12 @@
 
 `apps/mcp-http` 是独立的 Python Streamable HTTP MCP 服务，使用官方 Python MCP SDK 的 FastMCP 实现。第二阶段已接入 Python 原生 MetaOntic AI SDK、请求级模型凭证上下文、`media_connection_test` 和 `media_model_list`，并保留 `system_ping`。
 
-必须保持以下边界：
+市场模式的独立约束见 [MARKET.md](MARKET.md)，使用单密钥与持久化图片任务。下文默认指原有 bearer 模式。
 
 - 不代理现有 TypeScript stdio MCP 的工具。
 - 不在 Python 中重写现有 22 个媒体工具。
-- 不实现图片生成、图片编辑、文章创作或视频生成。
-- 不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
+- 默认模式不实现图片生成、图片编辑、文章创作或视频生成。
+- 不接入现有 WorkBuddy Expert、桌面 Connector 或 DSH。
 - 不修改现有 TypeScript 公共模块、构建流程、npm 发布流程和四个正式发布产物。
 - 不引入数据库、Redis、消息队列或跨语言进程通信。
 - 不实现旧版 SSE Transport。

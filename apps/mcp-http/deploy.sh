@@ -22,6 +22,11 @@ MCP_SERVER_NAME="${MCP_SERVER_NAME:-MetaOntic Media MCP HTTP}"
 MCP_MODEL_BASE_URL="${MCP_MODEL_BASE_URL:-https://ai.bileego.com/v1}"
 MCP_LOG_LEVEL="${MCP_LOG_LEVEL:-INFO}"
 DRY_RUN=false
+MCP_AUTH_MODE="${MCP_AUTH_MODE:-preserve}"
+case "$MCP_AUTH_MODE" in
+  preserve|bearer|model-key) ;;
+  *) echo "不支持的 MCP_AUTH_MODE" >&2; exit 1 ;;
+esac
 
 usage() {
   cat <<'EOF'
@@ -141,6 +146,7 @@ RSYNC_ARGS=(
   --exclude='build/'
   --exclude='*.egg-info/'
   --exclude='log/'
+  --exclude='cloud-images/'
   --exclude='.DS_Store'
   --include='.env.example'
   --exclude='.env'
@@ -160,7 +166,7 @@ info "安装依赖并配置 systemd/nginx"
 run_remote_script \
   "$DEPLOY_PATH" "$DOMAIN" "$MCP_PORT" "$SERVICE_NAME" "$NGINX_CONF" \
   "$SSL_DIR" "$WEBROOT" "$ACME_SH" "$MCP_SERVER_NAME" "$MCP_MODEL_BASE_URL" \
-  "$MCP_LOG_LEVEL" <<'REMOTE'
+  "$MCP_LOG_LEVEL" "$MCP_AUTH_MODE" <<'REMOTE'
 set -euo pipefail
 
 DEPLOY_PATH="$1"
@@ -174,6 +180,7 @@ ACME_SH="$8"
 MCP_SERVER_NAME="$9"
 MCP_MODEL_BASE_URL="${10}"
 MCP_LOG_LEVEL="${11}"
+MODE="${12}"
 
 export PATH="/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 UV_BIN="$(command -v uv || true)"
@@ -224,7 +231,7 @@ else
   set_env MCP_PORT "$MCP_PORT"
   set_env MCP_PATH /mcp
   set_env MCP_ENV production
-  set_env MCP_AUTH_MODE bearer
+  ensure_env MCP_AUTH_MODE bearer
   set_env MCP_LOG_LEVEL "$MCP_LOG_LEVEL"
   set_env MCP_SERVER_NAME "\"${MCP_SERVER_NAME}\""
   set_env MCP_ALLOWED_HOSTS "${DOMAIN},${DOMAIN}:443,${DOMAIN}:*"
@@ -245,6 +252,15 @@ else
     token="$(openssl rand -hex 32)"
     set_env MCP_AUTH_TOKEN "$token"
   fi
+fi
+if [[ "$MODE" != preserve ]]; then
+  sed -i "s/^MCP_AUTH_MODE=.*/MCP_AUTH_MODE=$MODE/" "$ENV_FILE"
+fi
+MODE="$(sed -n 's/^MCP_AUTH_MODE=//p' "$ENV_FILE" | tail -1)"
+if [[ "$MODE" == model-key ]]; then
+  [[ "$DOMAIN" == m.hadloop.com ]] || { echo "市场域名不一致" >&2; exit 1; }
+elif [[ "$MODE" != bearer ]]; then
+  echo "请明确指定 MCP_AUTH_MODE" >&2; exit 1
 fi
 chmod 600 "$ENV_FILE"
 unset token token_line
@@ -399,6 +415,22 @@ server {
         proxy_buffering off;
     }
 
+    location = /guide {
+        alias ${DEPLOY_PATH}/guide.html;
+        default_type text/html;
+        charset utf-8;
+        add_header X-Content-Type-Options nosniff;
+    }
+
+    location ^~ /files/ {
+        access_log off;
+        proxy_pass http://127.0.0.1:${MCP_PORT};
+        proxy_set_header Host \$host;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_cache off;
+    }
+
     location = /mcp {
         proxy_pass http://127.0.0.1:${MCP_PORT};
         proxy_http_version 1.1;
@@ -436,7 +468,7 @@ Environment=PYTHONUNBUFFERED=1
 ExecStart=${DEPLOY_PATH}/.venv/bin/metaontic-mcp-http
 DynamicUser=yes
 StateDirectory=${SERVICE_NAME}
-StateDirectoryMode=0755
+StateDirectoryMode=0700
 UMask=0077
 Restart=on-failure
 RestartSec=3
@@ -472,6 +504,12 @@ printf '%s' "$ready_body" | grep -q '"status"[[:space:]]*:[[:space:]]*"ready"'
 unauth_code="$(curl -sS -o /dev/null -w '%{http_code}' --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/mcp")"
 [[ "$unauth_code" == "401" ]] || { echo "未鉴权 /mcp 返回 ${unauth_code}，预期 401" >&2; exit 1; }
 
+if [[ "$MODE" == model-key ]]; then
+  printf '%s' "$ready_body" | grep -q '"auth_mode"[[:space:]]*:[[:space:]]*"model-key"'
+  curl -fsS --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/guide" | grep -q 'metaontic-cloud'
+  echo "市场模式基础检查完成，提审前另行执行 smoke_market.py 验证有效凭证"
+  exit 0
+fi
 token="$(sed -n 's/^MCP_AUTH_TOKEN=//p' "$ENV_FILE" | tail -n 1 | tr -d '\r')"
 token="${token%\"}"
 token="${token#\"}"

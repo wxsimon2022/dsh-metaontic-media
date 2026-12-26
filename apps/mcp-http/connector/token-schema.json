@@ -1,0 +1,15 @@
+{
+  "title": "连接 MetaOntic 云端助手",
+  "description": "密钥随请求发送至 m.hadloop.com，用于访问 MetaOntic AI。模型生成可能产生费用。",
+  "fields": [
+    {
+      "key": "METAONTIC_API_KEY",
+      "label": "MetaOntic AI API Key",
+      "type": "password",
+      "required": true,
+      "placeholder": "请输入 API Key"
+    }
+  ],
+  "docUrl": "https://m.hadloop.com/guide",
+  "docLabel": "获取 API Key 与接入指南"
+}

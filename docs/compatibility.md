@@ -45,7 +45,7 @@ DSH 通过 `lesson-planner` 子入口独立注册备课预设。WorkBuddy 的 `m
 
 ## 独立 HTTP MCP
 
-`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四类正式发布产物。当前提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。已通过 `apps/mcp-http/deploy.sh` 部署到 `https://m.hadloop.com/mcp`，验证 HTTPS `/healthz`、`/readyz`、未鉴权 401、鉴权 initialize 和 tools/list；真实外部宿主、真实模型服务和付费调用仍未验证。
+`apps/mcp-http` 是独立 Python 服务，不属于 DSH/WorkBuddy 双端媒体能力，也不进入四类正式发布产物。默认模式提供 `system_ping`、`media_connection_test` 和 `media_model_list`，并实现 Python 原生模型 SDK、请求级模型凭证上下文和账户模型可见性查询；默认模式不实现图片、文章或视频生成，不代理现有 TypeScript MCP 的 22 个工具，不调用真实付费模型。自动化覆盖配置、Bearer Token 鉴权、模型 API Key 隔离、SDK 生命周期与错误分类、工具契约兼容、`/healthz`、`/readyz`、异常处理，以及官方 MCP Python 客户端对真实 uvicorn 子进程的 initialize、tools/list、tools/call 和 401 拒绝。旧版曾通过 `apps/mcp-http/deploy.sh` 部署到 `https://m.hadloop.com/mcp`，验证 HTTPS `/healthz`、`/readyz`、未鉴权 401、鉴权 initialize 和 tools/list；真实外部宿主、真实模型服务和付费调用仍未验证。
 
 MCP 文档验收覆盖通用接入示例、WorkBuddy 专家说明、构建 README 和本地 tgz 的工具表与 `tools/list` 一致性。DSH 不加载 MCP README。
 
@@ -268,6 +268,10 @@ DSH 和 stdio MCP 保留原有 26 项工具，新增 media_profile、media_proje
 
 ### WorkBuddy 手机连接电脑
 
-自媒体助手和视觉设计师共用手机交互与恢复规则，沿用电脑端 metaontic-ai 市场依赖。执行和存储均在所连电脑，未接入手机独立云端执行。预留远程 MCP 域名为 `m.hadloop.com`，不注入专家包或连接器，未启用。DSH、教育专家和 Python HTTP MCP 不变。
+自媒体助手和视觉设计师共用手机交互与恢复规则，沿用电脑端 metaontic-ai 市场依赖。执行和存储均在所连电脑，未接入手机独立云端执行。独立远程连接器不会注入现有专家或桌面连接器。DSH、教育专家和 Python HTTP MCP 不变。
 
 真机验收须分别记录手机端操作与实际可打开的附件。验证弹窗缺失时编号回答、断线后原任务续查、重复取件只补缺失附件、图文 HTML 无法打开时按图位交付，以及超限 MP4 留存。电脑离线或切换工作区时不得以空历史作为重新提交依据。离线用例不代表真机通过。
+
+### 独立远程连接器 metaontic-cloud
+
+[单发流程](../apps/mcp-http/MARKET.md)使用独立的 Streamable HTTP 和单 API Key。市场模式新增图片提交、查询、历史、临时链接，默认模式维持三个工具。独立候选包不走 npm，不修改现有专家、DSH 或桌面连接器。Python 本地协议和模拟渠道单独验证。市场模式线上部署、真实付费和宿主验收待完成。

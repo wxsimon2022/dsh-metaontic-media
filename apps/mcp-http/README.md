@@ -1,8 +1,12 @@
 # MetaOntic Media HTTP MCP
 
+[用户接入指南](guide.html) 随服务部署到 `https://m.hadloop.com/guide`，从连接器凭证表单打开。
+
 `apps/mcp-http` 是 MetaOntic Media 的独立 Python HTTP MCP 服务，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP 传输。它与现有 TypeScript stdio MCP 并行存在，使用独立的 `uv` 依赖管理，不纳入 pnpm workspace，也不参与现有 npm 发布流程。
 
-第二阶段在原有 `system_ping` 基础上增加了 Python 原生 MetaOntic AI SDK、请求级模型凭证上下文、`media_connection_test` 和 `media_model_list`。本阶段不实现图片生成、图片编辑、文章创作或视频生成，不代理 TypeScript 媒体 MCP 的工具，也不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
+独立市场连接器见 [单独打包、部署和验收](MARKET.md)。启用 `model-key` 后由每个用户提供单个 API Key，新增图片预览、高清、历史和取件。下文描述默认 bearer 模式。
+
+默认模式在原有 `system_ping` 基础上增加了 Python 原生 MetaOntic AI SDK、请求级模型凭证上下文、`media_connection_test` 和 `media_model_list`。默认模式不实现图片生成、图片编辑、文章创作或视频生成，不代理 TypeScript 媒体 MCP 的工具，也不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
 
 ## 当前能力
 
@@ -49,7 +53,7 @@ set +a
 | `MCP_PORT`                  | `8000`                      | 监听端口，1-65535                                                  |
 | `MCP_PATH`                  | `/mcp`                      | Streamable HTTP MCP 路径                                           |
 | `MCP_MODEL_BASE_URL`        | `https://ai.bileego.com/v1` | 模型服务基础地址，仅由服务端配置；生产必须使用 HTTPS               |
-| `MCP_AUTH_MODE`             | `bearer`                    | `bearer` 或 `none`；`none` 仅允许本地开发环境                      |
+| `MCP_AUTH_MODE`             | `bearer`                    | `bearer`、`model-key` 或 `none`；`none` 仅允许本地开发环境         |
 | `MCP_AUTH_TOKEN`            | 无                          | MCP 访问 Bearer Token，至少 16 个字符，不能包含空白或控制字符      |
 | `MCP_ENV`                   | `production`                | 环境标识，影响 `MCP_AUTH_MODE=none` 和本地 HTTP 模型地址的安全约束 |
 | `MCP_LOG_LEVEL`             | `INFO`                      | `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`                  |
@@ -192,7 +196,7 @@ apps/mcp-http/deploy.sh
 
 ## 已知限制
 
-- 当前只有 `system_ping`、`media_connection_test`、`media_model_list`，不提供图片生成、图片编辑、文章创作或视频工具。
+- 默认模式只有 `system_ping`、`media_connection_test`、`media_model_list`，不提供图片生成、图片编辑、文章创作或视频工具。
 - 不代理 TypeScript 媒体 MCP 的工具。
 - 不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
 - Python 侧暂不提供模型偏好持久化，`media_model_list` 的 `userDefault` 固定为 `null`，也不提供 `media_preferences_get/set`。
