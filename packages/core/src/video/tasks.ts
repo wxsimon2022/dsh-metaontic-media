@@ -387,7 +387,7 @@ async function getVideoTaskOnce(
     )
   }
 }
-export async function deliverVideoTask(taskId: string, ctx: ToolContext) {
+export async function readSavedVideo(taskId: string, ctx: ToolContext) {
   const id = taskId.toLowerCase()
   const start = await authorizedStart(ctx, id)
   const result = await json<Result>(ctx, id, 'result')
@@ -396,6 +396,10 @@ export async function deliverVideoTask(taskId: string, ctx: ToolContext) {
   if (!bytes || bytes.length !== result.video.size)
     throw new MediaError('VIDEO_INVALID')
   if ((await account(ctx)) !== start.account) throw new MediaError('VIDEO_AUTH')
+  return { id, bytes, result }
+}
+export async function deliverVideoTask(taskId: string, ctx: ToolContext) {
+  const { id, bytes, result } = await readSavedVideo(taskId, ctx)
   const delivery = ctx.storage.stageVideoDelivery
     ? await ctx.storage
         .stageVideoDelivery(id, bytes)

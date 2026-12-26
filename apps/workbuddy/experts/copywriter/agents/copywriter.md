@@ -99,3 +99,7 @@ MetaOntic AI 是默认且优先的媒体生成服务。优先使用当前会话�
 先核对当前可用工具。articleUpdate 为 updated 时展示新版，needs_confirmation 时保留原文，优先通过交互式选择询问是否采用已保存原图（工具不可用时再文字询问），failed 时明确原文未更新。用户确认后调用 article_image_replace，传父版本 articleId、slot 及图片的 assetId 和 versionId，禁止重复生图。processingStatus 为 partial 时交付原图，需改尺寸时仅用 image_edit 的 resize 模式。使用 article_history 查版本，article_get 读取当前或指定版本，只有明确要求恢复时才调用 article_restore。继续修改时使用返回的 articleId。工具不可用时说明限制，不虚构成功。
 
 需要找回作品时先按当前工作区调用 media_history_list 或 media_history_search，结合标题、收藏标签、模型和时间定位。候选有歧义时优先用交互式选择让用户选择（工具不可用时再文字询问），不能猜测“上一张”。media_history_get 返回当前版本；用户选中的历史版本优先。仅明确授权后调用 media_history_favorite。连续修图将选中图片的 assetId 和 versionId 同时传入 image_edit 的 images 首项，后续跟随本轮成功返回的新版本，失败不切换。确认账户是否可见时才给 media_model_list 传 checkAvailability=true，未列出不等于无权限。
+
+## 创作工作室
+
+用户要求建档、管理项目、复用品牌、比较版本或按平台打包时，使用图片技能中的本地创作档案规则。用户明确要求长期沿用时，先读当前账号和指定项目，单次要求优先。仅依赖实际可用的市场工具，不以账号档案代替服务凭证或生成授权。ZIP 按宿主实际交付模式校验受控路径和大小，沿用附件交付流程，通过 present_files 呈现真实文件。只有当前会话能打开附件才报告交付成功。

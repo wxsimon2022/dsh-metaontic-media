@@ -44,38 +44,43 @@
 
 - **预览与高清**：向调用方提供先确认画幅、风格、设计方案及预览授权的创作指引，使用 1K 原生档生成最长边 768px 的本地预览，确认构图并另行确认高清生成后再调用 2K 模型。
 
-当前提供 26 项公开工具。文章文本由调用方创作，MCP 不独立生成文章正文。历史搜索不识别图片画面，模型可见性不等于调用权限。实际生图和模型编辑可能收费，本地处理不调用图片模型。支持单段 4–15 秒、480p/720p；未开放续拍、拼接和多参考素材。
+当前提供 31 项公开工具。文章文本由调用方创作，MCP 不独立生成文章正文。历史搜索不识别图片画面，模型可见性不等于调用权限。实际生图和模型编辑可能收费，本地处理不调用图片模型。支持单段 4–15 秒、480p/720p；未开放续拍、拼接和多参考素材。
 
 ### 能力工具清单
 
-| 工具                     | 能力                                   |
-| ------------------------ | -------------------------------------- |
-| `media_health_check`     | 查看运行状态及密钥配置情况             |
-| `media_connection_test`  | 按需检查模型服务连接                   |
-| `media_model_list`       | 查看本地图片或视频模型目录             |
-| `media_preferences_get`  | 查看当前模型偏好                       |
-| `media_preferences_set`  | 选择模型并保存偏好                     |
-| `image_generate`         | 按照描述生成图片                       |
-| `image_edit`             | 连续改图、多图参考及本地调整尺寸与压缩 |
-| `image_inspect`          | 查看图片信息和素材版本                 |
-| `image_task_submit`      | 提交预览或已确认的高清图片任务         |
-| `video_task_submit`      | 提交已确认的单段视频任务               |
-| `video_task_get`         | 查询同一视频任务并保存 MP4             |
-| `video_deliver`          | 免费准备已保存视频文件                 |
-| `image_task_get`         | 查询同一任务并获取实际图片             |
-| `asset_history`          | 查看图片历史版本                       |
-| `asset_get`              | 读取指定图片版本                       |
-| `media_deliver`          | 免费准备指定图片或图文版本的交付文件   |
-| `asset_restore`          | 恢复历史图片版本                       |
-| `article_compose`        | 将已有图片按位置组装成图文作品         |
-| `article_get`            | 查看指定文章版本                       |
-| `article_history`        | 查看文章的历史版本                     |
-| `article_image_replace`  | 替换文章指定位置的配图                 |
-| `article_restore`        | 恢复历史文章版本                       |
-| `media_history_favorite` | 收藏或取消收藏作品                     |
-| `media_history_get`      | 查看作品历史详情                       |
-| `media_history_list`     | 分页查看作品及视频任务历史             |
-| `media_history_search`   | 搜索标题及标签等作品信息               |
+| 工具                     | 能力                                                 |
+| ------------------------ | ---------------------------------------------------- |
+| `media_health_check`     | 查看运行状态及密钥配置情况                           |
+| `media_connection_test`  | 按需检查模型服务连接                                 |
+| `media_model_list`       | 查看本地图片或视频模型目录                           |
+| `media_preferences_get`  | 查看当前模型偏好                                     |
+| `media_preferences_set`  | 选择模型并保存偏好                                   |
+| `image_generate`         | 按照描述生成图片                                     |
+| `image_edit`             | 连续改图、多图参考及本地调整尺寸与压缩               |
+| `image_inspect`          | 查看图片信息和素材版本                               |
+| `image_task_submit`      | 提交预览或已确认的高清图片任务                       |
+| `video_task_submit`      | 提交已确认的单段视频任务                             |
+| `video_task_get`         | 查询同一视频任务并保存 MP4                           |
+| `video_deliver`          | 免费准备已保存视频文件                               |
+| `media_profile`          | 管理多个本地创作账号、写作偏好和品牌参考图           |
+| `media_project`          | 保存项目、日历、平台稿和版本引用，按关键词或收藏筛选 |
+| `media_plan`             | 选题去重、排期和按提供单价估算费用                   |
+| `media_compare`          | 按顺序核对指定图片版本的预览与实测规格               |
+| `media_export`           | 将文案、固定版本素材、日历和成片按平台打包           |
+| `image_task_get`         | 查询同一任务并获取实际图片                           |
+| `asset_history`          | 查看图片历史版本                                     |
+| `asset_get`              | 读取指定图片版本                                     |
+| `media_deliver`          | 免费准备指定图片或图文版本的交付文件                 |
+| `asset_restore`          | 恢复历史图片版本                                     |
+| `article_compose`        | 将已有图片按位置组装成图文作品                       |
+| `article_get`            | 查看指定文章版本                                     |
+| `article_history`        | 查看文章的历史版本                                   |
+| `article_image_replace`  | 替换文章指定位置的配图                               |
+| `article_restore`        | 恢复历史文章版本                                     |
+| `media_history_favorite` | 收藏或取消收藏作品                                   |
+| `media_history_get`      | 查看作品历史详情                                     |
+| `media_history_list`     | 分页查看作品及视频任务历史                           |
+| `media_history_search`   | 搜索标题及标签等作品信息                             |
 
 ## 接入与支持
 

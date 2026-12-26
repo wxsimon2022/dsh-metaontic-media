@@ -47,6 +47,8 @@ export interface StorageProvider {
     data: Uint8Array,
   ): Promise<DeliveryFile>
   readPreview?(path: string, limit: number): Promise<Uint8Array | undefined>
+  studioScope?: string
+  stageBundle?(id: string, data: Uint8Array): Promise<DeliveryFile>
   manifests?: import('./media/asset-version.js').ManifestStorage
   importImage?(path: string): Promise<Uint8Array>
   saveImage?(filename: string, data: Uint8Array): Promise<string>

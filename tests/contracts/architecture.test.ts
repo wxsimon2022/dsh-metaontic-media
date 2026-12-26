@@ -8,7 +8,7 @@ import {
 } from '@metaontic/media-tools'
 import { createConfig, errorCodes } from '@metaontic/media-shared'
 import { memoryStorage } from '../../apps/dsh/src/adapters/storage-adapter'
-test('二十六项公开工具描述、输入契约、返回字段和错误码', async () => {
+test('三十一项公开工具描述、输入契约、返回字段和错误码', async () => {
   const baseline = JSON.parse(
     readFileSync('docs/mcp/tool-contract.json', 'utf8'),
   )

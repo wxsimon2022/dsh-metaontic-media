@@ -66,6 +66,19 @@ async function checkVideo(execute) {
     readFileSync(join(root, '.metaontic-media', deliver.delivery.relativeFile)),
     mockVideo,
   )
+  const kit = await execute('media_export', {
+    confirmed: true,
+    items: [{ platform: 'douyin', content: { kind: 'video', ...task } }],
+  })
+  const { unzipSync } = require('fflate')
+  const bytes = readFileSync(
+    join(root, '.metaontic-media', kit.delivery.relativeFile),
+  )
+  assert.equal(bytes.length, kit.delivery.size)
+  assert.deepEqual(
+    Buffer.from(unzipSync(bytes)['douyin/01-video.mp4']),
+    mockVideo,
+  )
   assert(!JSON.stringify(deliver).includes(root))
   assert(!JSON.stringify(deliver).includes(key))
 }
@@ -384,7 +397,16 @@ try {
     (item) => item.name === name,
   )
   assert.deepEqual(tool.inputSchema, tools.get(name).parameters)
-  for (const name of ['video_task_submit', 'video_task_get', 'video_deliver'])
+  for (const name of [
+    'video_task_submit',
+    'video_task_get',
+    'video_deliver',
+    'media_profile',
+    'media_project',
+    'media_plan',
+    'media_export',
+    'media_compare',
+  ])
     assert.deepEqual(
       (await client.listTools()).tools.find((t) => t.name === name).inputSchema,
       tools.get(name).parameters,

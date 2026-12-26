@@ -33,7 +33,12 @@
       "article_restore",
       "video_task_submit",
       "video_task_get",
-      "video_deliver"
+      "video_deliver",
+      "media_profile",
+      "media_project",
+      "media_plan",
+      "media_compare",
+      "media_export"
     ],
     "skills": [
       {
@@ -77,7 +82,14 @@
         "media_deliver"
       ],
       "article-history": ["article_history", "article_get", "article_restore"],
-      "video-task": ["video_task_submit", "video_task_get", "video_deliver"]
+      "video-task": ["video_task_submit", "video_task_get", "video_deliver"],
+      "studio": [
+        "media_profile",
+        "media_project",
+        "media_plan",
+        "media_compare",
+        "media_export"
+      ]
     }
   },
   {
@@ -106,7 +118,12 @@
       "media_history_list",
       "media_history_search",
       "media_history_get",
-      "media_history_favorite"
+      "media_history_favorite",
+      "media_profile",
+      "media_project",
+      "media_plan",
+      "media_compare",
+      "media_export"
     ],
     "skills": [
       {
@@ -130,7 +147,14 @@
         "media_history_get",
         "media_history_favorite"
       ],
-      "image-delivery": ["media_deliver", "asset_get"]
+      "image-delivery": ["media_deliver", "asset_get"],
+      "studio": [
+        "media_profile",
+        "media_project",
+        "media_plan",
+        "media_compare",
+        "media_export"
+      ]
     }
   },
   {

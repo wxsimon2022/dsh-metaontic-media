@@ -21,7 +21,7 @@
 
 ## What each MCP server provides
 
-- [Media MCP](apps/mcp/README.md) exposes [26 tools](docs/mcp/tool-contract.json) for image generation and editing, illustrated article assembly, short video generation and asset history. The host model writes the article text.
+- [Media MCP](apps/mcp/README.md) exposes [31 tools](docs/mcp/tool-contract.json) for image generation and editing, illustrated article assembly, short video generation and asset history. The host model writes the article text.
 - [Education MCP](apps/mcp/education.md) exports local PowerPoint and Word files and a lesson ZIP. A classroom analysis report requires evidence from the lesson. Blackboard PNG rendering requires desktop Chrome. Teachers sign in to Unischool separately and authorize caption collection.
 - [Python HTTP MCP](apps/mcp-http/README.md) uses FastMCP with Streamable HTTP for health checks, connection testing and model discovery only.
 
