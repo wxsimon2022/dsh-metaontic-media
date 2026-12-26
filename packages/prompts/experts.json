@@ -140,7 +140,7 @@
     "brand": "lessonPlannerBrand",
     "prompt": "lessonPlannerPrompt",
     "categoryId": "15-Education",
-    "connectors": [],
+    "connectors": ["metaontic-education"],
     "capabilities": ["teaching"],
     "requiredTools": [],
     "skills": [
@@ -171,7 +171,7 @@
     "brand": "englishBrand",
     "prompt": "englishPrompt",
     "categoryId": "15-Education",
-    "connectors": [],
+    "connectors": ["metaontic-education"],
     "capabilities": ["teaching"],
     "requiredTools": [],
     "skills": [

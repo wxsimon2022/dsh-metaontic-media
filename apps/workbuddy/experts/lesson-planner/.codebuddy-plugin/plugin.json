@@ -14,6 +14,7 @@
     "./skills/unit-practice"
   ],
   "expertType": "agent",
+  "dependencies": { "connectors": ["metaontic-education"] },
   "agentName": "lesson-planner",
   "displayName": {
     "zh": "MetaOntic备课助手",

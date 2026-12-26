@@ -24,7 +24,7 @@ WorkBuddy Connector 经 MCP 启动时，未替换的 `${METAONTIC_API_KEY}` 按�
 DSH 通过 `lesson-planner` 子入口独立注册备课预设。WorkBuddy 的 `metaontic-lesson-planner` ZIP 包含实录分析、教学设计、教学课件和单元练习四个技能。两端共用教学规则，均无需媒体凭证。保留自媒体助手的市场依赖、图片设计师的内置依赖和现有 MCP 工具契约。
 
 - 备课助手在 DSH 预设、WorkBuddy Agent 和四个技能中按需调用宿主 `AskUserQuestion`，可用同类工具时兼容 `ask_user_question`。复用已选规格，缺少工具或关闭弹窗时仅对未答项提供文字选项。它不属于媒体 MCP 契约，归档检查与模拟轨迹无法证明真实弹窗已出现。
-- 核验归档内的预设注册、技能内容、独立打包和无连接器依赖。离线场景覆盖实录与建议分离、课时合计、学生版去答案、逐单元梳理、分层作业与教师解析。
+- 核验归档内的预设注册、技能内容、独立打包和教育连接器声明。离线场景覆盖实录与建议分离、课时合计、学生版去答案、逐单元梳理、分层作业与教师解析。
 - 实机需用获授权的课堂片段核对出处、匿名化、页码与教学目标，实际打开可编辑 PPTX。缺少视频能力时用字幕或课堂笔记继续，缺少导出能力时提供逐页讲稿。离线测试不能代替这两项宿主验证。
 
 ## 图片设计师专家
@@ -252,4 +252,4 @@ DSH 插件、媒体 MCP、教育 MCP 各自携带根目录 README、中英文简
 
 ## 小学英语教学专家
 
-独立标识 metaontic-english，DSH 预设与 WorkBuddy 专家共用六项教学提示词。教育 MCP 负责可选的选课、字幕和文档导出。原版直连仅在宿主另行提供对应工具且教师授权时使用。通用备课助手保持独立。单独打包使用 `pnpm pack:expert --id=metaontic-english`。
+独立标识 metaontic-english，DSH 预设与 WorkBuddy 专家共用六项教学提示词。教育 MCP 负责可选的选课、字幕和文档导出。WorkBuddy 两个教学专家均通过 dependencies.connectors 声明 metaontic-education，使用平台连接卡片。禁止在 Agent、README 和技能中加入自然语言鉴权步骤。DSH 保留独立使用方式，英语预设仅在教师授权且已提供对应工具时使用原版直连。通用备课助手保持独立。单独打包使用 `pnpm pack:expert --id=metaontic-english`。

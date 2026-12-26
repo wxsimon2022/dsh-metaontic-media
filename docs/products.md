@@ -11,9 +11,9 @@
 3. 在 `apps/workbuddy/experts/<id>/` 增加官方插件清单、`agents/<id>.md`、声明的 `skills/<skill>.md` 模板、README、`assets/expert.png`。模板沿用品牌占位符和技能正文占位符。技能列表、依赖 ID 与注册表必须一致。DSH 自动生成对应 npm 子入口与 Cordis 注册项；不额外实现业务。
 4. 校验品牌、工具、技能、ZIP 内容、DSH 预设注册与双端体验。WorkBuddy 市场名称等元数据继续遵循既有审核约束。实际宿主支持须实测。
 
-## 仅使用宿主能力的备课专家
+## 教育专家
 
-`lesson-planner` 只声明 `teaching`，不混用媒体能力。`connectors` 和 `requiredTools` 必须显式为空数组，`toolGroups` 仅保留空的 `text-only` 组。禁止声明 `workbuddyMcpVersion`。插件清单省略 `dependencies`，归档不包含启动配置。宿主视频和文稿能力需在真实会话核对，不能作为已接入的 MCP 工具登记。
+`lesson-planner` 与 `metaontic-english` 使用 teaching 能力。注册表的 connectors 与 WorkBuddy 清单的 dependencies.connectors 均为 `["metaontic-education"]`，对应教育连接器的 source。平台在进入对话前处理连接，专家不内置 MCP，不用自然语言引导鉴权。教育连接器使用独立发版流程，不进入媒体连接器构建目标。课堂采样与截图仍需分别取得教师同意。
 
 ## 新增连接器
 

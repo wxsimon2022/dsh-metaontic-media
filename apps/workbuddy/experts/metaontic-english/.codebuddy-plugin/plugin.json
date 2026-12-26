@@ -16,6 +16,7 @@
     "./skills/metaontic-video"
   ],
   "expertType": "agent",
+  "dependencies": { "connectors": ["metaontic-education"] },
   "agentName": "metaontic-english",
   "displayName": {
     "zh": "MetaOntic 英语老师",

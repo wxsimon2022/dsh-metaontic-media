@@ -16,7 +16,7 @@ import {
   downloadPublishedMcp,
 } from '../scripts/release/connector-registry.mjs'
 
-test('备课助手正式、离线均无媒体连接器，拒绝额外 Connector ZIP', () => {
+test('教育专家正式模式使用市场依赖，离线模式拒绝混入正式归档', () => {
   for (const local of [true, false]) {
     const args = ['--id=lesson-planner', ...(local ? ['--local'] : [])]
     expect(parsePreflightArgs(args)).toEqual({
@@ -24,13 +24,25 @@ test('备课助手正式、离线均无媒体连接器，拒绝额外 Connector 
       local,
       connectorZip: undefined,
     })
-    expect(() =>
-      parsePreflightArgs([...args, '--connector-zip=other.zip']),
-    ).toThrow()
+    const withZip = () =>
+      parsePreflightArgs([...args, '--connector-zip=other.zip'])
+    if (local) expect(withZip).toThrow()
+    else expect(withZip().connectorZip).toMatch(/other.zip$/)
   }
-  expect(expertDependencyKind(expertDefinition('lesson-planner'))).toBe(
-    'host-only',
-  )
+  for (const id of ['lesson-planner', 'metaontic-english'])
+    expect(expertDependencyKind(expertDefinition(id))).toBe('market')
+  expect(
+    readPinnedVersion(
+      { args: ['-y', 'metaontic-education-mcp@1.0.20'] },
+      'metaontic-education-mcp',
+    ),
+  ).toBe('1.0.20')
+  expect(() =>
+    readPinnedVersion(
+      { args: ['-y', 'metaontic-media-mcp@1.0.20'] },
+      'metaontic-education-mcp',
+    ),
+  ).toThrow()
   expect(expertDependencyKind(expertDefinition('copywriter'))).toBe('market')
   expect(expertDependencyKind(expertDefinition('image-designer'))).toBe(
     'inline',
