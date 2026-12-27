@@ -68,13 +68,22 @@ async def test_single_key(tmp_path_factory, mock_model_server):
                     catalog = await session.call_tool("media_model_list", {"type": "image"})
                     [model] = catalog.structuredContent["data"]["models"]
                     assert model["id"] == "doubao-seedream-5-5-261028"
-                    assert model["operations"] == ["generate"]
-                    assert not model["capabilities"]["imageToImage"]
+                    assert model["operations"] == ["generate", "edit"]
+                    assert model["capabilities"]["imageToImage"]
+                    assert model["capabilities"]["maxReferences"] == 1
                     edits = await session.call_tool("media_model_list", {"operation": "edit"})
-                    assert edits.structuredContent["data"]["models"] == []
+                    assert edits.structuredContent["data"]["models"] == [model]
                     result = await session.call_tool("media_history_list", {})
                     assert result.structuredContent["data"]["total"] == 0
                     for args in (
+                        {
+                            "stage": "preview",
+                            "confirmed": True,
+                            "requestId": str(uuid4()),
+                            "prompt": "改色",
+                            "aspectRatio": "1:1",
+                            "sourceConfirmed": True,
+                        },
                         {"stage": "final", "confirmed": True, "previewTaskId": str(uuid4())},
                         {"stage": "preview", "confirmed": False},
                         {"confirmed": True, "stage": "preview", "apiKey": "bypass"},
@@ -121,9 +130,9 @@ async def test_preview_final_and_recovery(tmp_path, monkeypatch):
         store.deliver("other", task)
     link = store.deliver(KEY, task)
     token = link["url"].split("/")[-1]
-    req = Request({"type": "http", "path_params": {"token": token}})
+    req = Request({"type": "http", "query_string": b"", "path_params": {"token": token}})
     assert (await store.serve(req)).status_code == 200
-    store.links[token] = (0, store.links[token][1])
+    store.links[token] = (0, *store.links[token][1:])
     assert (await store.serve(req)).status_code == 404
     assert store.deliver(KEY, task)["url"] != link["url"]
     final = await store.submit(KEY, None, None, None, task)
@@ -199,7 +208,9 @@ def test_guide_examples_match_connector():
     root = Path(__file__).parents[1]
     guide = (root / "guide.html").read_text()
     assert "https://m.hadloop.com/mcp" in guide
-    auth, models, preview, lookup, final, history = re.findall(r"<pre>(.*?)</pre>", guide, re.S)
+    auth, models, preview, lookup, final, history, edit, related = re.findall(
+        r"<pre>(.*?)</pre>", guide, re.S
+    )
     assert auth == "Authorization: Bearer ${METAONTIC_API_KEY}"
     assert json.loads(models)["type"] == "image"
     request = Submit.model_validate_json(preview)
@@ -213,6 +224,11 @@ def test_guide_examples_match_connector():
         and hd.highResolutionConfirmed
     )
     assert History.model_validate_json(history).page == 1
+    revision = Submit.model_validate_json(edit)
+    assert revision.sourceConfirmed and revision.confirmed and revision.requestId != target.taskId
+    assert (
+        revision.sourceTaskId == target.taskId == History.model_validate_json(related).relatedTaskId
+    )
 
 
 @pytest.mark.parametrize(

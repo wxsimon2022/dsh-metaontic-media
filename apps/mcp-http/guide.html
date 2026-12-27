@@ -130,8 +130,8 @@
       </ol>
       <p>
         图片链接最长有效十分钟，持有链接的人均可查看。服务重启后旧链接失效，可用原密钥重新取件。每个密钥最多保留
-        200 个有效任务，七天后不可访问。请及时保存
-        PNG。首版仅提供图片生成与取件。
+        200 个有效任务，七天后不可访问。请及时保存 PNG。点开 url 预览，使用
+        downloadUrl 保存。
       </p>
       <h2>4. 接入其他 MCP 客户端</h2>
       <p>
@@ -188,6 +188,29 @@
         <code>media_history_list</code>，按任务时间、比例和阶段核对目标。
       </p>
       <pre>{"page":1,"pageSize":10}</pre>
+      <h3>保留原图，再改一版</h3>
+      <p>
+        从历史选择自己的成功预览或高清图，确认底图、改动和本次预览费用后，调用
+        image_task_submit。用新的
+        UUID，省略比例会沿用底图比例。生成式改稿可能改变细节，原版仍可取件。
+      </p>
+      <pre>
+{
+  "stage": "preview",
+  "confirmed": true,
+  "requestId": "5043f557-bfe0-4de8-8451-b28b05d30aae",
+  "sourceTaskId": "6d31c330-c368-42b0-802c-4651532f3c63",
+  "sourceConfirmed": true,
+  "prompt": "保留主体和构图，把背景换成浅蓝色"
+}</pre>
+      <p>
+        用 media_history_list
+        查同源的成功版本。高清必须基于选中的预览另行确认。中断后按 status 筛选
+        running，使用原 taskId 续查。只有 retryable 为真才按 retryAfterMs
+        自动续查，连续三次暂时性错误后暂停，排查后手动查询原任务。
+      </p>
+      <pre>
+{"relatedTaskId":"6d31c330-c368-42b0-802c-4651532f3c63","status":"succeeded"}</pre>
       <h2>常见问题</h2>
       <dl>
         <dt>401 或 403</dt>
