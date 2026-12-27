@@ -280,4 +280,4 @@ DSH 和 stdio MCP 保留原有 26 项工具，新增 media_profile、media_proje
 
 [单发流程](../apps/mcp-http/MARKET.md)使用独立的 Streamable HTTP 和单 API Key。市场模式新增图片提交、查询、历史、临时链接，默认模式维持三个工具。独立候选包不走 npm，不修改现有专家、DSH 或桌面连接器。Python 本地协议和模拟渠道单独验证。市场模式线上部署、真实付费和宿主验收待完成。
 
-云端助手单独打包只依赖 Python 标准库。市场模式的模型列表仅展示实际支持的 Seedream 5.5 文生图、同账户历史单图改稿与预览转高清。保留七工具及原请求格式，旧高清记录按 previewTaskId 归组。支持按版本和状态恢复查询，取件保留 url 并增加 downloadUrl，默认基础模式保留原模型目录。只读公网预检检查市场模式、匿名拒绝和接入文档，不能替代授权后的七工具检查。市场域名新站默认 model-key。已有基础站必须显式选择 --market 迁移或通过 MCP_AUTH_MODE=bearer 保留基础模式。公网就绪检查必须确认市场模式。桌面连接器和专家 ZIP 无需变更。
+云端助手单独打包只依赖 Python 标准库。市场模式的模型列表仅展示实际支持的 Seedream 5.5 文生图、同账户多图改稿与预览转高清。保留原七个工具及请求格式，增加 image_import、image_transform、image_preview_batch、media_version、media_preferences。市场模式使用账户级 SQLite 保存版本标签、选中状态和偏好，原任务文件继续负责去重。后台续查仅显式启用，密钥不落盘。旧高清记录按 previewTaskId 归组。支持按版本和状态恢复查询，取件保留 url 并增加 downloadUrl，默认基础模式保留原模型目录。只读公网预检检查市场模式、匿名拒绝和接入文档，不能替代授权后的十二工具及参数检查。市场域名新站默认 model-key。已有基础站必须显式选择 --market 迁移或通过 MCP_AUTH_MODE=bearer 保留基础模式。公网就绪检查必须确认市场模式。桌面连接器和专家 ZIP 无需变更。

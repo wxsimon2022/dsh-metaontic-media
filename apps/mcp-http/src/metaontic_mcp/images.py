@@ -15,7 +15,8 @@ import httpx
 from PIL import Image
 from starlette.responses import FileResponse, Response
 
-from .sdk.images import ImageAPI
+from . import studio
+from .sdk.images import ArtifactPending, ImageAPI
 from .sdk.models import IMAGE_SIZES, SEEDREAM_5_5
 
 TTL = 600
@@ -60,7 +61,7 @@ def info(record):
         if k not in {"provider", "digest", "checksum", "failures", "blocked", "createdNs"}
     }
     result["rootTaskId"] = root_id(record)
-    result["operation"] = (
+    result["operation"] = record.get("operation") or (
         "upscale"
         if record["stage"] == "final"
         else ("edit" if "sourceTaskId" in record else "generate")
@@ -79,13 +80,20 @@ class ImageStore:
         self.slots = asyncio.Semaphore(4)
         self.locks = [asyncio.Lock() for _ in range(64)]
         self.links: dict[str, tuple[float, Path, os.stat_result]] = {}
+        self.workers = {}
+        self.accounts = {}
+        self.processing = asyncio.Semaphore(2)
         self.submit_slots = asyncio.Semaphore(4)
 
     def purge(self):
         # 过期保留空目录作为去重标记，迟到的请求不能再次触发费用。
+        for db in self.root.glob("*/studio.sqlite"):
+            studio.expire(db)
         for record in self.root.glob("*/*/task.json"):
             try:
                 if time.time() - json.loads(record.read_bytes())["createdAt"] >= MAX_AGE:
+                    for ext in ("jpg", "webp"):
+                        (record.parent / ("image." + ext)).unlink(missing_ok=True)
                     (record.parent / "image.png").unlink(missing_ok=True)
                     record.unlink(missing_ok=True)
             except (OSError, ValueError, KeyError):
@@ -121,10 +129,12 @@ class ImageStore:
             except (ValueError, FileNotFoundError):
                 continue
         rows.sort(key=lambda r: (r["createdAt"], r.get("createdNs", 0), r["taskId"]), reverse=True)
-        return [info(row) for row in rows]
+        result = [info(row) for row in rows]
+        studio.annotate(self.owner(key), result)
+        return result
 
     def stored_image(self, key, task, record):
-        path = self.owner(key) / str(task) / "image.png"
+        path = self.owner(key) / str(task) / ("image." + record.get("extension", "png"))
         if (
             record["status"] != "succeeded"
             or path.is_symlink()
@@ -137,7 +147,17 @@ class ImageStore:
             raise FileNotFoundError
         return data
 
-    async def submit(self, key, request_id, prompt, ratio, preview, source_task=None):
+    async def submit(
+        self, key, request_id, prompt, ratio, preview, source_task=None, references=()
+    ):
+        if (
+            len(references) > 4
+            or len(set(references)) != len(references)
+            or (references and (source_task or preview))
+        ):
+            raise ValueError
+        if references:
+            source_task = references[0]
         if preview and source_task:
             raise ValueError
         parent_id = preview or source_task
@@ -159,21 +179,38 @@ class ImageStore:
         inputs = [prompt, ratio, str(preview)]
         if source_task:
             inputs.append(str(source_task))
+        inputs.extend(map(str, references[1:]))
         digest = hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
         if existing:
             if existing["digest"] != digest:
                 raise ValueError
             return info(existing)
+        if ratio not in IMAGE_SIZES:
+            raise ValueError
         if len(self.history(key)) >= MAX_TASKS:
             return {"status": "quota_exceeded", "retryable": False}
         # 限制并发编码高清底图，避免排队后延迟发起计费请求。
-        if self.submit_slots.locked():
+        account = self.owner(key)
+        if self.submit_slots.locked() or self.accounts.get(account, 0) >= 2:
             return {"status": "busy", "retryable": False}
         async with self.submit_slots:
             reference = None
             if parent:
-                source = self.stored_image(key, parent_id, parent)
-                reference = "data:image/png;base64," + base64.b64encode(source).decode()
+                images = []
+                total = 0
+                for uid in references or [parent_id]:
+                    row = self.read(key, uid)
+                    total += row.get("size", 0)
+                    if total > 24 * 1024**2:
+                        raise ValueError
+                    source = self.stored_image(key, uid, row)
+                    images.append(
+                        "data:"
+                        + row.get("mimeType", "image/png")
+                        + ";base64,"
+                        + base64.b64encode(source).decode()
+                    )
+                reference = images if len(images) > 1 else images[0]
             folder.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
             folder.mkdir(mode=0o700)
             size = IMAGE_SIZES[ratio][int(bool(preview))]
@@ -192,21 +229,50 @@ class ImageStore:
                 rec["rootTaskId"] = root_id(parent)
             if source_task:
                 rec["sourceTaskId"] = str(source_task)
+            if references:
+                rec["referenceTaskIds"] = list(map(str, references))
             if preview:
                 rec["previewTaskId"] = str(preview)
             path = folder / "task.json"
             save(path, json.dumps(rec).encode())
+            self.accounts[account] = self.accounts.get(account, 0) + 1
             try:
                 async with asyncio.timeout(45):
                     uid = await self.api.submit(key, prompt, size, reference)
-            except Exception:
+            except httpx.HTTPStatusError as exc:
+                code = exc.response.status_code
+                reason = {
+                    400: "INVALID_INPUT",
+                    401: "AUTH_FAILED",
+                    402: "PAYMENT_REQUIRED",
+                    403: "FORBIDDEN",
+                    413: "TOO_LARGE",
+                    422: "INVALID_INPUT",
+                    429: "RATE_LIMITED",
+                }.get(code)
+                if reason:
+                    rec.update(status="failed", errorCode=reason)
+                else:
+                    rec["errorCode"] = "UPSTREAM_UNCERTAIN"
+                save(path, json.dumps(rec).encode())
                 return info(rec)
+            except Exception:
+                rec["errorCode"] = "SUBMISSION_UNCERTAIN"
+                save(path, json.dumps(rec).encode())
+                return info(rec)
+            finally:
+                self.accounts[account] -= 1
+                if not self.accounts[account]:
+                    self.accounts.pop(account)
             rec.update(provider=uid, status="running")
             save(path, json.dumps(rec).encode())
             return info(rec)
 
     async def get(self, key, task):
-        async with self.locks[task.int % len(self.locks)]:
+        lock = self.locks[hash((self.owner(key), task)) % len(self.locks)]
+        if lock.locked():
+            return info(self.read(key, task))
+        async with lock:
             rec = self.read(key, task)
             if rec["status"] != "running":
                 return info(rec)
@@ -223,25 +289,33 @@ class ImageStore:
                         rec["checksum"] = hashlib.sha256(image).hexdigest()
             except Exception as exc:
                 # 只为可恢复的只读请求提供有限退避。未知提交严禁自动重发。
-                transient = isinstance(exc, (TimeoutError, httpx.TransportError)) or (
+                transient = isinstance(
+                    exc, (TimeoutError, httpx.TransportError, ArtifactPending, ConnectionError)
+                ) or (
                     isinstance(exc, httpx.HTTPStatusError)
                     and exc.response.status_code in (408, 429, 500, 502, 503, 504)
                 )
                 rec["failures"] = min(3, rec.get("failures", 0) + 1)
                 rec["blocked"] = not transient or rec["failures"] >= 3
                 rec["phase"] = "query_interrupted" if transient else "query_or_artifact_error"
+                if isinstance(exc, ArtifactPending):
+                    rec["phase"] = "artifact_pending"
                 save(folder / "task.json", json.dumps(rec).encode())
                 return info(rec)
             if status != "running" or "failures" in rec:
                 for field in ("failures", "blocked", "phase"):
                     rec.pop(field, None)
                 rec["status"] = status
+                if status == "failed":
+                    rec["errorCode"] = "GENERATION_FAILED"
+                if status in {"succeeded", "failed"}:
+                    rec["durationMs"] = max(0, int((time.time() - rec["createdAt"]) * 1000))
                 save(folder / "task.json", json.dumps(rec).encode())
             return info(rec)
 
     def deliver(self, key, task):
         rec = self.read(key, task)
-        path = self.owner(key) / str(task) / "image.png"
+        path = self.owner(key) / str(task) / ("image." + rec.get("extension", "png"))
         snapshot = path.stat()
         self.stored_image(key, task, rec)
         now = time.time()
@@ -253,8 +327,8 @@ class ImageStore:
         self.links[token] = (expires, path, snapshot)
         return {
             **info(rec),
-            "filename": f"metaontic-{task}.png",
-            "mimeType": "image/png",
+            "filename": f"metaontic-{task}{path.suffix}",
+            "mimeType": rec.get("mimeType", "image/png"),
             "url": "https://m.hadloop.com/files/" + token,
             "downloadUrl": "https://m.hadloop.com/files/" + token + "?download=1",
             "expiresAt": int(expires),
@@ -273,8 +347,10 @@ class ImageStore:
             return Response(status_code=404)
         return FileResponse(
             link[1],
-            media_type="image/png",
-            filename=f"metaontic-{link[1].parent.name}.png"
+            media_type={".jpg": "image/jpeg", ".webp": "image/webp"}.get(
+                link[1].suffix, "image/png"
+            ),
+            filename=f"metaontic-{link[1].parent.name}{link[1].suffix}"
             if request.query_params.get("download") == "1"
             else None,
             headers={
@@ -283,3 +359,94 @@ class ImageStore:
                 "X-Content-Type-Options": "nosniff",
             },
         )
+
+    async def local(self, key, request_id, options, source=None, encoded=None):
+        fingerprint = hashlib.sha256(
+            json.dumps([str(source), options, encoded], sort_keys=True).encode()
+        ).hexdigest()
+        folder = self.owner(key) / str(request_id)
+        if self.processing.locked():
+            return {"taskId": str(request_id), "status": "busy", "retryable": False}
+        async with self.processing:
+            if folder.exists():
+                record = self.read(key, request_id)
+                if record["digest"] != fingerprint:
+                    raise ValueError
+                return info(record)
+            if source:
+                parent = self.read(key, source)
+                data = self.stored_image(key, source, parent)
+            else:
+                data = encoded
+            content, w, h = await asyncio.to_thread(studio.convert, data, options)
+            if folder.exists():
+                record = self.read(key, request_id)
+                if record["digest"] != fingerprint:
+                    raise ValueError
+                return info(record)
+            if len(self.history(key)) >= MAX_TASKS:
+                return {"status": "quota_exceeded", "retryable": False}
+            fmt = options.get("format", "PNG")
+            ext = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}[fmt]
+            rec = dict(
+                taskId=str(request_id),
+                status="succeeded",
+                stage="asset",
+                operation="transform" if source else "import",
+                createdAt=int(time.time()),
+                createdNs=time.time_ns(),
+                width=w,
+                height=h,
+                size=len(content),
+                aspectRatio=studio.ratio_of(w, h),
+                extension=ext,
+                mimeType="image/" + fmt.lower(),
+                checksum=hashlib.sha256(content).hexdigest(),
+                digest=fingerprint,
+            )
+            if source:
+                rec.update(sourceTaskId=str(source), rootTaskId=root_id(parent))
+            folder.mkdir(parents=True, mode=0o700)
+            try:
+                save(folder / ("image." + ext), content)
+                save(folder / "task.json", json.dumps(rec).encode())
+            except OSError:
+                (folder / ("image." + ext)).unlink(missing_ok=True)
+                folder.rmdir()
+                raise
+            return info(rec)
+
+    def watch(self, key, task, row):
+        # 仅经本次请求显式启用。凭证只在短时协程中使用，不落盘。
+        identity = (self.owner(key), task)
+        if identity in self.workers:
+            return True
+        if (
+            not row["retryable"]
+            or len(self.workers) >= 32
+            or sum(a == identity[0] for a, _ in self.workers) >= 4
+        ):
+            return False
+
+        async def poll():
+            current = row
+            try:
+                async with asyncio.timeout(600):
+                    while current["retryable"]:
+                        await asyncio.sleep(current["retryAfterMs"] / 1000)
+                        current = await self.get(key, task)
+            except (TimeoutError, OSError, ValueError):
+                return
+            finally:
+                if self.workers.get(identity) is asyncio.current_task():
+                    self.workers.pop(identity, None)
+
+        self.workers[identity] = asyncio.create_task(poll())
+        return True
+
+    async def shutdown(self):
+        pending = list(self.workers.values())
+        for job in pending:
+            job.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+        self.workers.clear()

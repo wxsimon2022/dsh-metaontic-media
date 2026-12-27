@@ -42,6 +42,17 @@ async def check_public(client: httpx.AsyncClient):
         raise PreflightError("接入指南不可用，请检查 /guide。")
 
 
+def validate_market_tools(tools):
+    for name, fields in {
+        "image_task_submit": {"referenceTaskIds", "sourceTaskId", "sourceConfirmed"},
+        "image_task_get": {"background"},
+        "media_history_list": {"keyword", "relatedTaskId", "startDate", "endDate", "includeStats"},
+        "image_transform": {"maxBytes", "format", "crop"},
+    }.items():
+        if not fields.issubset(tools.get(name, {})):
+            raise RuntimeError(name)
+
+
 async def main(public_only=False):
     async with httpx.AsyncClient(
         timeout=15,
@@ -64,7 +75,10 @@ async def main(public_only=False):
         async with streamable_http_client(URL, http_client=client) as (read, write, _):
             async with ClientSession(read, write) as session:
                 await session.initialize()
-                tools = {t.name for t in (await session.list_tools()).tools}
+                tools = {
+                    t.name: t.inputSchema.get("properties", {})
+                    for t in (await session.list_tools()).tools
+                }
                 required = {
                     "system_ping",
                     "media_connection_test",
@@ -73,9 +87,24 @@ async def main(public_only=False):
                     "image_task_get",
                     "media_history_list",
                     "media_deliver",
+                    "image_preview_batch",
+                    "image_import",
+                    "image_transform",
+                    "media_version",
+                    "media_preferences",
                 }
-                if tools != required:
+                if set(tools) != required:
                     raise RuntimeError("tools")
+                validate_market_tools(tools)
+                models = await session.call_tool("media_model_list", {"operation": "edit"})
+                if (
+                    models.isError
+                    or models.structuredContent["data"]["models"][0]["capabilities"][
+                        "maxReferences"
+                    ]
+                    != 4
+                ):
+                    raise RuntimeError("image capabilities")
                 for name in ("system_ping", "media_connection_test", "media_history_list"):
                     result = await session.call_tool(name, {})
                     if result.isError or (

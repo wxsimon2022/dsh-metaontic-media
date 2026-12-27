@@ -187,7 +187,7 @@ def _start_running_server(
     process = subprocess.Popen(
         [sys.executable, "-m", "metaontic_mcp"],
         env=env,
-        cwd=Path(__file__).resolve().parents[1],
+        cwd=log_file.parent,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,

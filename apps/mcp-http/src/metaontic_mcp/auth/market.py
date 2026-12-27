@@ -1,5 +1,7 @@
 """市场单密钥入口。由模型服务校验 Bearer，拒绝第二条身份来源。"""
 
+import asyncio
+
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -26,7 +28,11 @@ class MarketAuth:
         key = build_request_identity("-", token).model_api_key
         status = 401
         if key and MODEL_API_KEY_HEADER not in headers:
-            check = await self.client.test_connection(key)
+            try:
+                async with asyncio.timeout(10):
+                    check = await self.client.test_connection(key)
+            except TimeoutError:
+                check = {"success": False, "httpStatus": 503}
             if check["success"]:
                 clean = [(k, v) for k, v in scope["headers"] if k.lower() != b"authorization"]
                 clean.append((MODEL_API_KEY_HEADER.encode(), key.encode()))

@@ -320,6 +320,7 @@ def create_app(
                 await wrapped(scope, receive, send)
             finally:
                 cleanup.cancel()
+                await store.shutdown()
                 await asyncio.gather(cleanup, return_exceptions=True)
             return
         if scope["type"] == "http" and scope["path"].startswith("/files/"):
