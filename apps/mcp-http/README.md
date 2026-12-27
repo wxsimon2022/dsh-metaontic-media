@@ -4,7 +4,7 @@
 
 `apps/mcp-http` 是 MetaOntic Media 的独立 Python HTTP MCP 服务，使用官方 Python MCP SDK（FastMCP）和 Streamable HTTP 传输。它与现有 TypeScript stdio MCP 并行存在，使用独立的 `uv` 依赖管理，不纳入 pnpm workspace，也不参与现有 npm 发布流程。
 
-独立市场连接器见 [单独打包、部署和验收](MARKET.md)。启用 `model-key` 后由每个用户提供单个 API Key，新增图片预览、高清、历史和取件。下文描述默认 bearer 模式。
+独立市场连接器见 [单独打包、部署和验收](MARKET.md)。启用 `model-key` 后由每个用户提供单个 API Key，新增图片预览、历史改稿、高清、同源版本查询、任务续查和临时下载。下文描述默认 bearer 模式。
 
 默认模式在原有 `system_ping` 基础上增加了 Python 原生 MetaOntic AI SDK、请求级模型凭证上下文、`media_connection_test` 和 `media_model_list`。默认模式不实现图片生成、图片编辑、文章创作或视频生成，不代理 TypeScript 媒体 MCP 的工具，也不接入 WorkBuddy Expert、WorkBuddy Connector 或 DSH。
 

@@ -58,6 +58,10 @@ def test_isolated_deploy_preflight(tmp_path, domain, previous, requested, expect
 
 def test_preflight_keeps_remote_variables_literal(tmp_path):
     script = Path(__file__).parents[1] / "deploy.sh"
+    # 仅验证 SSH 预检。误执行同步应立即失败。
+    rsync = tmp_path / "rsync"
+    rsync.write_text("#!/bin/bash\nexit 99\n")
+    rsync.chmod(0o700)
     ssh = tmp_path / "ssh"
     ssh.write_text('#!/bin/bash\ncat > "$CAPTURE"\nexit 42\n')
     ssh.chmod(0o700)
