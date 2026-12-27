@@ -1,6 +1,7 @@
 """独立市场包和真实 HTTP 服务，所有模型调用使用本机模拟。"""
 
 import asyncio
+import base64
 import io
 import json
 import runpy
@@ -64,17 +65,62 @@ async def test_single_key(tmp_path_factory, mock_model_server):
                         "image_task_get",
                         "media_history_list",
                         "media_deliver",
+                        "image_preview_batch",
+                        "image_import",
+                        "image_transform",
+                        "media_version",
+                        "media_preferences",
                     }
                     catalog = await session.call_tool("media_model_list", {"type": "image"})
                     [model] = catalog.structuredContent["data"]["models"]
                     assert model["id"] == "doubao-seedream-5-5-261028"
                     assert model["operations"] == ["generate", "edit"]
                     assert model["capabilities"]["imageToImage"]
-                    assert model["capabilities"]["maxReferences"] == 1
+                    assert model["capabilities"]["maxReferences"] == 4
                     edits = await session.call_tool("media_model_list", {"operation": "edit"})
                     assert edits.structuredContent["data"]["models"] == [model]
                     result = await session.call_tool("media_history_list", {})
                     assert result.structuredContent["data"]["total"] == 0
+                    schema = {
+                        t.name: t.inputSchema.get("properties", {})
+                        for t in (await session.list_tools()).tools
+                    }
+                    validate = runpy.run_path(str(Path(__file__).parents[1] / "smoke_market.py"))[
+                        "validate_market_tools"
+                    ]
+                    validate(schema)
+                    with pytest.raises(RuntimeError):
+                        validate(schema | {"image_task_get": {}})
+                    uploaded = await session.call_tool(
+                        "image_import",
+                        {
+                            "confirmed": True,
+                            "base64Data": base64.b64encode(png(80)).decode(),
+                            "requestId": str(uuid4()),
+                        },
+                    )
+                    ref = uploaded.structuredContent["data"]["taskId"]
+                    processed = await session.call_tool(
+                        "image_transform",
+                        {
+                            "sourceTaskId": ref,
+                            "requestId": str(uuid4()),
+                            "format": "WEBP",
+                            "width": 40,
+                            "height": 40,
+                            "maxBytes": 100000,
+                        },
+                    )
+                    product = processed.structuredContent["data"]
+                    delivery = await session.call_tool(
+                        "media_deliver", {"taskId": product["taskId"]}
+                    )
+                    url = httpx.URL(delivery.structuredContent["data"]["downloadUrl"])
+                    async with httpx.AsyncClient(trust_env=False) as anonymous:
+                        response = await anonymous.get(service.base_url + url.raw_path.decode())
+                    assert response.headers["content-type"] == "image/webp"
+                    assert len(response.content) == product["size"] <= 100000
+                    assert Image.open(io.BytesIO(response.content)).size == (40, 40)
                     for args in (
                         {
                             "stage": "preview",
@@ -193,7 +239,10 @@ async def test_account_checks_and_failed_artifact(tmp_path):
     task = uuid4()
     await store.submit(KEY, task, "poster", "1:1", None)
     result = await store.get(KEY, task)
-    assert result["phase"] == "query_or_artifact_error" and not result["retryable"]
+    assert result["phase"] == "artifact_pending" and result["retryAfterMs"] == 10000
+    assert (await store.get(KEY, task))["retryAfterMs"] == 20000
+    result = await store.get(KEY, task)
+    assert result["phase"] == "artifact_pending" and not result["retryable"]
     with pytest.raises(FileNotFoundError):
         store.deliver(KEY, task)
     with pytest.raises(ValueError):

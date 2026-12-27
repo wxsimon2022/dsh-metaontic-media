@@ -136,8 +136,9 @@
       <h2>4. 接入其他 MCP 客户端</h2>
       <p>
         使用 Streamable HTTP 连接
-        <code>https://m.hadloop.com/mcp</code>，超时建议 60
-        秒。下面的变量仅用于示意，请使用客户端支持的密钥管理功能替换。不要同时发送
+        <code>https://m.hadloop.com/mcp</code>，建议将每次 HTTP 请求的超时设为
+        60
+        秒。提交取得编号后即可结束本次请求，生成可持续数分钟。等待期间按建议间隔多次查询原任务，客户端断开后可以续查。下面的变量仅用于示意，请使用客户端支持的密钥管理功能替换。不要同时发送
         X-MetaOntic-API-Key。
       </p>
       <pre>Authorization: Bearer ${METAONTIC_API_KEY}</pre>
@@ -188,6 +189,33 @@
         <code>media_history_list</code>，按任务时间、比例和阶段核对目标。
       </p>
       <pre>{"page":1,"pageSize":10}</pre>
+      <h3>导入参考图、批量预览和处理成品</h3>
+      <p>
+        先确认图片允许上传。客户端需能将附件转换为纯 Base64，逐张调用
+        image_import，每张原文件最多 2 MiB。无需把编码粘贴进对话。按顺序将 1 至
+        4 个返回编号交给 image_task_submit 的 referenceTaskIds，替代
+        sourceTaskId。说明各图用途，明确构图比例，并确认底图与本次费用。
+      </p>
+      <p>
+        需要多种设计时，先确认所有方案和计费张数。image_preview_batch 支持 2 至
+        4
+        张文生图预览，每项用独立编号。逐项检查结果，只查询已提交的原任务。高清仍需逐张确认。
+      </p>
+      <p>
+        image_transform 可裁剪、缩放、转换格式和限制字节数。例如要求“另存为 1080
+        × 1440 的 JPEG，居中裁剪，不超过 100000
+        字节”。成功后查看实际宽高和大小，用 media_deliver 取件，原图不变。
+      </p>
+      <p>
+        用 media_version 命名、对照或选回同一作品的旧版本。按名称或日期搜索
+        media_history_list。media_preferences
+        可按要求记住风格、比例和目标清晰度，偏好不代表付费授权。共享密钥的成员可看到这些信息。
+      </p>
+      <p>
+        经同意在 image_task_get 设置 background=true 后，若 backgroundActive
+        为真，服务会在内存中暂留本次密钥，最多续查十分钟。stopBackground=true
+        可提前停止续查，上游任务仍会继续。服务重启后需要重新用原编号查询。当前服务只支持图片。
+      </p>
       <h3>保留原图，再改一版</h3>
       <p>
         从历史选择自己的成功预览或高清图，确认底图、改动和本次预览费用后，调用

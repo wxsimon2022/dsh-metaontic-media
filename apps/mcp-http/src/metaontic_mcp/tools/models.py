@@ -92,7 +92,7 @@ async def execute_model_list(
 
     local = list_local_models(model_type=type_filter, operation=operation_filter)
     if market:
-        # 市场模式仅接受同账户单张历史底图。
+        # 市场模式仅接受同账户已导入或已生成的图片。
         local["models"] = [m for m in local["models"] if m["id"] == SEEDREAM_5_5]
         for model in local["models"]:
             model["operations"] = ["generate", "edit"]
@@ -101,9 +101,9 @@ async def execute_model_list(
                 inputMediaTypes=["image"],
                 referenceSource="historyTask",
                 imageToImage=True,
-                multiImage=False,
-                maxReferences=1,
-                maxInputImages=1,
+                multiImage=True,
+                maxReferences=4,
+                maxInputImages=4,
             )
     if not checked:
         return tool_success(local)

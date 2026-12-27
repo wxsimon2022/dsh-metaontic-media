@@ -14,6 +14,10 @@ from .models import SEEDREAM_5_5
 MAX_BYTES = 24 * 1024 * 1024
 
 
+class ArtifactPending(Exception):
+    """渠道已完成，产物仍在同步。"""
+
+
 def download(url: str) -> bytes:
     parsed = urllib.parse.urlsplit(url)
     host = parsed.hostname
@@ -36,6 +40,8 @@ def download(url: str) -> bytes:
         target = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
         conn.request("GET", target, headers={"Connection": "close"})
         res = conn.getresponse()
+        if res.status in {404, 408, 429, 500, 502, 503, 504}:
+            raise ArtifactPending
         if res.status != 200 or (res.length and res.length > MAX_BYTES):
             raise ValueError("invalid response")
         data = res.read(MAX_BYTES + 1)
@@ -86,7 +92,7 @@ class ImageAPI:
             "watermark": False,
         }
         if reference:
-            body["image"] = [reference]
+            body["image"] = reference if isinstance(reference, list) else [reference]
         data = await self.request(key, "tasks/doubao", body)
         uid = data.get("task_id") or data.get("id")
         if (
@@ -116,10 +122,18 @@ class ImageAPI:
             return "running", None
         if status not in {"succeeded", "success", "completed", "complete", "done", "finished"}:
             raise ValueError("unknown status")
-        items = (await self.request(key, path + "/artifacts"))["artifacts"]
-        url = next(
-            i["content_url"]
-            for i in items
-            if "image" in str(i.get("type")).lower() and i.get("content_url")
-        )
-        return "succeeded", await asyncio.to_thread(download, url)
+        try:
+            items = (await self.request(key, path + "/artifacts")).get("artifacts")
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise ArtifactPending from exc
+            raise
+        if not isinstance(items, list):
+            raise ValueError("invalid artifacts")
+        for item in items:
+            if not isinstance(item, dict):
+                raise ValueError("invalid artifact")
+            url = item.get("content_url")
+            if "image" in str(item.get("type")).lower() and isinstance(url, str) and url:
+                return "succeeded", await asyncio.to_thread(download, url)
+        raise ArtifactPending
