@@ -170,3 +170,42 @@ test('连接器校验密钥，拒绝占位符、无效密钥，独立本地导�
   await auth(tool)
   expect(verify).toHaveBeenCalledTimes(2)
 })
+
+test('教师流程按实际页码计时，续页引用起始页，单页改标题保留自写讲稿', async ({
+  onTestFinished,
+}) => {
+  const { call } = await start(onTestFinished)
+  const kit = await call('kit_export', {
+    ...input,
+    materials: { ...materials, board: ['核心板书'] },
+    slides: [...input.slides, { ...slide, minutes: 2, heading: '离堂检测' }],
+  })
+  const doc = async (files: typeof kit.files, name: string) =>
+    strFromU8(
+      unzipSync(await readFile(files[name + '.docx']))['word/document.xml'],
+    )
+  const plan = await doc(kit.files, '教学设计')
+  expect(kit.minutes).toBe(12)
+  for (const label of [
+    '第 0–5 分钟 · P1',
+    '接上页 · P3',
+    '第 10–12 分钟 · P4',
+    '核心板书',
+    '教师先示范',
+    '沿用 P2',
+  ])
+    expect(plan).toContain(label)
+  const student =
+    (await doc(kit.files, '课堂练习')) + (await doc(kit.files, '分层课后作业'))
+  expect(student).not.toMatch(/教师先示范|核心板书|参考答案/)
+  const update = (deckId: string, changes: Record<string, string>) =>
+    call('slide_update', { deckId, page: 3, changes })
+  const renamed = await update(kit.deckId, { heading: '跟读' })
+  expect(await doc(renamed.files, '教师授课逐字稿')).toContain(
+    '继续“跟读”。沿用 P2',
+  )
+  const edited = await update(renamed.deckId, { notes: '请同桌交换角色' })
+  const final = await update(edited.deckId, { heading: '交换' })
+  expect(await doc(final.files, '教师授课逐字稿')).toContain('请同桌交换角色')
+  expect(final.minutes).toBe(12)
+})

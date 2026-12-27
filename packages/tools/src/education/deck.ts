@@ -122,12 +122,23 @@ function check(deck: TeachingDeck) {
   if (deck.style === '学校模板' && !deck.school) throw Error('INVALID_INPUT')
   return deck
 }
+// 自动续页共享原活动的时间，提示教师回看起始页的完整讲稿。
+function continuationNotes(first: number, heading: string) {
+  return (
+    '继续“' +
+    heading +
+    '”。沿用 P' +
+    first +
+    ' 的讲稿与活动要求，本页不另计时。'
+  )
+}
 export function plan(
   input: z.infer<typeof deckSchema> & { materials?: TeachingDeck['materials'] },
 ) {
   const { slides, ...meta } = input
   const pages: DeckPage[] = []
   for (const s of slides) {
+    const first = pages.length + 1
     const lines = rows(s)
     for (let i = 0; i < lines.length; i += 6) {
       const screen = lines
@@ -143,7 +154,7 @@ export function plan(
         ...s,
         screen,
         ...(continuation
-          ? { minutes: 0, notes: '延续上一页活动，结合本页内容继续讲解。' }
+          ? { minutes: 0, notes: continuationNotes(first, s.heading) }
           : {}),
       })
     }
@@ -173,12 +184,26 @@ export async function revise(
   }
   const lines = rows(updated)
   if (lines.length > 6) throw Error('DECK_LIMIT')
+  // 仅刷新仍使用自动提示的续页，保留教师手写备注。
+  if (!old.minutes && args.changes.heading && !args.changes.notes) {
+    let first = args.page - 1
+    while (first > 0 && !deck.pages[first].minutes) first--
+    if (old.notes === continuationNotes(first + 1, old.heading))
+      updated.notes = continuationNotes(first + 1, updated.heading)
+  }
   deck.pages[args.page - 1] = { ...updated, screen: lines.join('\n') }
   return files.exportDeck(check(deck))
 }
 
 export function documents(deck: TeachingDeck) {
   const m = deck.materials!
+  let elapsed = 0
+  const timeline = deck.pages.map((p) => {
+    if (!p.minutes) return '接上页'
+    const start = elapsed
+    elapsed += p.minutes
+    return '第 ' + start + '–' + elapsed + ' 分钟'
+  })
   const headings = deck.pages.map(
     (p, i) =>
       'P' +
@@ -222,12 +247,25 @@ export function documents(deck: TeachingDeck) {
             ' · ' +
             deck.pages.reduce((n, p) => n + p.minutes, 0) +
             ' 分钟',
-          body: deck.goal,
+          body: '学习目标\n' + deck.goal,
+        },
+        {
+          heading: '课堂流程',
+          body: deck.pages
+            .map((p, i) => timeline[i] + ' · P' + (i + 1) + ' · ' + p.heading)
+            .join('\n'),
         },
         ...deck.pages.map((p, i) => ({
           heading: headings[i],
-          body: p.activity + '\n投影：' + p.screen,
+          body:
+            '课堂活动\n' +
+            p.activity +
+            '\n投影内容\n' +
+            p.screen +
+            '\n教师提示\n' +
+            p.notes,
         })),
+        { heading: '板书设计', body: m.board.join('\n') },
       ],
     },
     {
