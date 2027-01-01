@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { copyExact, seal, sha, validate } from './archive.mjs'
 import { moveLatest, tags } from './channels.mjs'
-import { dependencies, git, names, registry, remote, run } from './check.mjs'
+import { dependencies, git, names, registry, remote } from './check.mjs'
 import { read, save } from './journal.mjs'
 import {
   createManifest,
@@ -13,7 +13,13 @@ import {
   writeReleaseManifest,
 } from './manifest.mjs'
 import { projectVersion, releaseDir } from './paths.mjs'
-import { packTargets, verifyProduct, verifyTargets } from './pipeline.mjs'
+import {
+  parallel,
+  runCommand,
+  packTargets,
+  verifyProduct,
+  verifyTargets,
+} from './pipeline.mjs'
 import { verifyRemote } from './registry.mjs'
 import {
   assertArtifactIntegrity,
@@ -71,7 +77,7 @@ export async function distribute(version, artifacts, api) {
   const pending = []
   // 先检查全部包，防止最后一个包的版本冲突导致前两个包已上传。
   for (const key of targets) {
-    const current = api.tags(names[key])
+    const current = await api.tags(names[key])
     previous[key] = current.latest
     for (const channel of ['latest', 'next']) {
       const value = current[channel]
@@ -97,15 +103,20 @@ export async function distribute(version, artifacts, api) {
         '已发布版本不在预期渠道',
       )
   }
-  for (const key of pending) await api.submit(key)
-  for (const key of targets) await api.verify(key)
+  // 每阶段等待所有在途任务结束。任何失败都阻止进入下一阶段。
+  await parallel(pending.map((key) => async () => api.submit(key)))
+  await parallel(targets.map((key) => async () => api.verify(key)))
+  const promotions = []
   for (const key of targets) {
-    const current = api.tags(names[key])
+    const current = await api.tags(names[key])
     if (current.latest === version) continue
     assert.equal(current.latest, previous[key], 'latest 已变化')
     assert.equal(current.next, version, 'next 已变化')
-    await api.promote(key, version, previous[key], 'promote')
+    promotions.push(async () =>
+      api.promote(key, version, previous[key], 'promote'),
+    )
   }
+  await parallel(promotions)
 }
 
 async function publishPackages(state) {
@@ -125,7 +136,7 @@ async function publishPackages(state) {
       const file = join(dir, item.artifactName)
       copyExact(join(releaseDir, item.relativePath), file)
       assertArtifactIntegrity(item, readFileSync(file))
-      run(
+      await runCommand([
         'npm',
         'publish',
         file,
@@ -136,7 +147,7 @@ async function publishPackages(state) {
         '--ignore-scripts',
         '--provenance',
         '--registry=' + registry,
-      )
+      ])
       for (let i = 0; i < 12; i++) {
         if (await remote(names[key], projectVersion)) return
         await delay(5000)

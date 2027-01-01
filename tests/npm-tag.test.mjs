@@ -86,3 +86,50 @@ test('远程验收失败不提升，部分上传后重跑不重复提交', async
   await expect(f.run()).rejects.toThrow('probe')
   expect(f.events).toEqual(['submit education', 'submit dsh'])
 })
+
+test('上传、验收和提升各自并发，前一阶段全部结束才进入下一阶段', async () => {
+  const f = fixture()
+  const stages = ['submit', 'verify', 'promote']
+  const done = { submit: 0, verify: 0, promote: 0 }
+  for (const [i, stage] of stages.entries()) {
+    const original = f.api[stage]
+    let started = 0
+    f.api[stage] = async (...args) => {
+      if (i) expect(done[stages[i - 1]]).toBe(3)
+      started++
+      await new Promise((resolve) => setImmediate(resolve))
+      expect(started).toBe(3)
+      original(...args)
+      done[stage]++
+    }
+  }
+  await f.run()
+  expect(done.promote).toBe(3)
+})
+
+test('并行上传失败仍等其他包完成，重跑只补失败包', async () => {
+  const f = fixture()
+  const submit = f.api.submit
+  f.api.submit = async (key) => {
+    if (key === 'education') throw Error('upload failed')
+    await new Promise((resolve) => setImmediate(resolve))
+    submit(key)
+  }
+  await expect(f.run()).rejects.toThrow('upload failed')
+  expect(f.events).toEqual(['submit mcp', 'submit dsh'])
+  f.events.length = 0
+  f.api.submit = submit
+  await f.run()
+  expect(f.events.filter((x) => x.startsWith('submit'))).toEqual([
+    'submit education',
+  ])
+})
+
+test('任一渠道改变时三个包都不提升', async () => {
+  const f = fixture()
+  f.api.verify = () => {
+    f.current[names.dsh].next = '2.0.1'
+  }
+  await expect(f.run()).rejects.toThrow(/next/)
+  expect(f.events.some((x) => x.startsWith('promote'))).toBe(false)
+})

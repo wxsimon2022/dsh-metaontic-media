@@ -1,3 +1,4 @@
+import { runCommand } from './pipeline.mjs'
 import { createInterface } from 'node:readline/promises'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -36,12 +37,12 @@ export async function verifyRemote(key, dir, state, start = false) {
     await probeNpx(state.targetVersion)
   }
   if (start && key === 'mcp')
-    run(
+    await runCommand([
       process.execPath,
       'tests/integration/mcp-npx.mjs',
       join(dir, local.relativePath),
       state.targetVersion,
-    )
+    ])
 }
 export async function publish(key, dir, state) {
   guard(state)
