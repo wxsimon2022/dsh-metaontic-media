@@ -1,5 +1,7 @@
 # 兼容性清单
 
+GitHub 标签 `npm-vX.Y.Z` 将媒体 MCP、教育 MCP 和 DSH 插件按根版本一起发布。两个 WorkBuddy 连接器仍需独立生成 ZIP，已上架配置继续锁定原 MCP 版本。自动化覆盖标签、摘要冲突、失败重试与渠道提升。
+
 WorkBuddy 注册表同时登记媒体连接器 `metaontic-ai` 和教育连接器 `metaontic-education`。教育连接器沿用独立打包流程，使用 `metaontic-education-mcp`，不进入媒体构建目标。DSH 注册与独立 HTTP MCP 服务保持不变。
 
 DSH 在写入新凭证前通过模型列表接口逐项鉴权，相同密钥只验证一次，失败保留原设置。WorkBuddy 的保存由宿主管理，表单提示保存后运行连接测试。

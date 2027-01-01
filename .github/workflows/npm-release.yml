@@ -1,0 +1,93 @@
+name: 三包统一发布
+on:
+  push:
+    tags: ['npm-v*']
+
+permissions:
+  contents: read
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'wxsimon2022/dsh-metaontic-media' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: npm install -g npm@11.21.0
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/release/npm-tag.mjs check
+      - run: pnpm verify:source
+      - run: node scripts/release/npm-tag.mjs build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-candidates
+          path: releases/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: build
+    environment: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g npm@11.21.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-candidates
+          path: releases/
+      - run: node scripts/release/npm-tag.mjs publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-verified
+          path: releases/
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-verified
+          path: releases/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd "releases/${GITHUB_REF_NAME#npm-v}"
+          sha256sum -c checksums.sha256
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/assets"
+            for file in npm/*.tgz manifest.json release-manifest.json checksums.sha256; do
+              if ! grep -Fxq "$(basename "$file")" "$RUNNER_TEMP/assets"; then
+                gh release upload "$GITHUB_REF_NAME" "$file"
+              fi
+            done
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes npm/*.tgz manifest.json release-manifest.json checksums.sha256
+          fi

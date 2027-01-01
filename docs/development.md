@@ -55,7 +55,7 @@ Python HTTP MCP 的 pytest 与 Ruff 结果和 TypeScript 的 `pnpm verify` 结�
 
 每项公共变更同步维护[兼容性清单](compatibility.md)。工具仅加入 packages/tools 的 publicTools，使用严格 Zod 对象校验并从同一对象生成 JSON Schema。两端自动发现，协议专属能力单独标明宿主和原因，禁止按平台过滤公共清单。新增参数要补有效输入、缺失必填、非法输入、错误码和输出断言。公共配置只接收 apiKey，地址由 shared 固定为 https://ai.bileego.com/v1。
 
-执行 `pnpm install --frozen-lockfile` 后运行 `pnpm verify`。类型、ESLint、AST 边界、单测、契约、适配器兼容、单端构建打包、归档隔离、MCP 子进程、集成和格式检查任一失败均阻止验收。CI 不发布或改版本。新增或变更公共接口、提示词和 SDK 都必须通过完整验证。
+执行 `pnpm install --frozen-lockfile` 后运行 `pnpm verify`。类型、ESLint、AST 边界、单测、契约、适配器兼容、单端构建打包、归档隔离、MCP 子进程、集成和格式检查任一失败均阻止验收。双端兼容性 CI 不发布或改版本。独立的 npm 标签工作流按根版本发布三个包。新增或变更公共接口、提示词和 SDK 都必须通过完整验证。
 
 ## 扩展媒体领域
 
@@ -68,7 +68,7 @@ Python HTTP MCP 的 pytest 与 Ruff 结果和 TypeScript 的 `pnpm verify` 结�
 - 在 contracts 定义数据，在 core 通过接口注入客户端，在 tools 定义唯一 Zod 输入和公开描述。加入 registry/public-tools 后用 describeTools 检查转换，比较 [十二项契约基线](mcp/tool-contract.json) 中的名称、说明、必填项、默认值、返回字段及错误码。严禁直接刷新快照掩盖不兼容。DSH 与 MCP 只处理传输和展示。
 - 模型以 shared/src/constants/models.ts 为准。区分适配器限制、渠道证据和账户实测。新增型号先核实接口，再补参数映射、拒绝不支持参数、Mock 报文和输出文件回读测试。基础地址由 shared 提供。连接测试和请求走同一个凭证选择器，不得在初始化时保存明文。
 - 设置迁移按 schemaVersion 逐字段校验，存储单元版本单独管理。新增字段须补缺省值、旧数据、非法值、未来版本保护测试。产品发布版本、设置版本、工具契约版本、图片版本和文章版本分别演进。
-- Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、四个内置技能和 latest 启动参数。发布仍由原 release 命令独立控制。
+- Node 22 与 pnpm 10.20.0 下执行 pnpm verify 及 pnpm test:release。已有同版本正式归档时使用隔离副本。检查本地 tgz 的 stdio 握手、工具发现与调用，核对两个 ZIP 的绑定、四个内置技能和 latest 启动参数。标签联发和本地发布的范围见[发布手册](release.md)。
 
 多 Expert / Connector 的注册、独立打包及产品 ID 选择详见 [多产品扩展](products.md)。旧命令和历史产物路径保持兼容；新增产品使用独立目录。
 
