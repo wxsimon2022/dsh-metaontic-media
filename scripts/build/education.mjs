@@ -16,7 +16,7 @@ await build({
   },
   outfile: out + '/index.js',
   tsconfig: 'tsconfig.json',
-  loader: { '.md': 'text' },
+  loader: { '.md': 'text', '.wasm': 'binary' },
 })
 const path = out + '/index.js'
 writeFileSync(

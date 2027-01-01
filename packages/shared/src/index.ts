@@ -18,3 +18,4 @@ export * from './utils/preferences.js'
 export * from './utils/exclusive-file.js'
 
 export * from './utils/video-delivery.js'
+export * from './utils/design-font.js'

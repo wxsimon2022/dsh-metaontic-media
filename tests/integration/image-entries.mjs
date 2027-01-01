@@ -257,6 +257,25 @@ assert.equal(
   'preview',
 )
 checkCorrected(corrected)
+const composeArgs = ({ assetId, versionId }) => ({
+  action: 'compose',
+  layout: {
+    base: { assetId, versionId },
+    layers: [
+      { kind: 'rect', x: 0, y: 0, width: 513, height: 684, color: '#185A44' },
+    ],
+    outputs: [{ width: 90, height: 120 }],
+  },
+})
+const designed = await tools
+  .get('image_design')
+  .execute(composeArgs(corrected.data.images[0]))
+assert.equal(designed.success, true)
+assert.equal(designed.data.reports[0].palette[0].color, '#185A44')
+assert.equal(
+  designed.data.images[0].parentVersionId,
+  corrected.data.images[0].versionId,
+)
 const generated = await executeApproved(args)
 assert.equal(
   tools.get(name).output.render(args, generated)[1].attachment.attachmentId,
@@ -406,6 +425,7 @@ try {
     'media_plan',
     'media_export',
     'media_compare',
+    'image_design',
   ])
     assert.deepEqual(
       (await client.listTools()).tools.find((t) => t.name === name).inputSchema,
@@ -422,6 +442,16 @@ try {
   })
   const correction = await client.callTool({ name, arguments: correctionArgs })
   assert.equal(correction.isError, false)
+  const composed = await client.callTool({
+    name: 'image_design',
+    arguments: composeArgs(correction.structuredContent.data.images[0]),
+  })
+  assert.equal(composed.isError, false)
+  assert.equal(composed.content[1].type, 'image')
+  assert.deepEqual(
+    composed.structuredContent.data.reports,
+    designed.data.reports,
+  )
   assert.deepEqual(
     Buffer.from(correction.content[1].data, 'base64'),
     checkCorrected(correction.structuredContent),

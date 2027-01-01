@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "tools": [
     {
       "name": "media_health_check",
@@ -1626,6 +1626,305 @@
                 "minLength": 1,
                 "maxLength": 100
               },
+              "designs": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "layout": {
+                      "type": "object",
+                      "properties": {
+                        "base": {
+                          "description": "原版底图，必须固定版本",
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "versionId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            }
+                          },
+                          "required": ["assetId", "versionId"],
+                          "additionalProperties": false
+                        },
+                        "font": {
+                          "description": "整稿系统中文黑体或宋体",
+                          "type": "string",
+                          "enum": ["sans", "serif"]
+                        },
+                        "layers": {
+                          "description": "从下到上，左上原点像素坐标，文字 y 为首行基线，图片等比居中，蒙版用同尺寸 alpha",
+                          "minItems": 1,
+                          "maxItems": 24,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "text"
+                                  },
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 4095
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 4095
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 240,
+                                    "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Cs}]+(?:\\n[^\\p{Cc}\\p{Cf}\\p{Cs}]+)*$"
+                                  },
+                                  "size": {
+                                    "type": "integer",
+                                    "minimum": 8,
+                                    "maximum": 512
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[a-fA-F0-9]{6}$"
+                                  },
+                                  "gradientEnd": {
+                                    "type": "string",
+                                    "pattern": "^#[a-fA-F0-9]{6}$"
+                                  },
+                                  "spacing": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 80
+                                  },
+                                  "lineHeight": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 4096
+                                  },
+                                  "stroke": {
+                                    "type": "object",
+                                    "properties": {
+                                      "color": {
+                                        "type": "string",
+                                        "pattern": "^#[a-fA-F0-9]{6}$"
+                                      },
+                                      "width": {
+                                        "type": "number",
+                                        "minimum": 0.5,
+                                        "maximum": 16
+                                      }
+                                    },
+                                    "required": ["color", "width"],
+                                    "additionalProperties": false
+                                  },
+                                  "shadow": {
+                                    "type": "object",
+                                    "properties": {
+                                      "color": {
+                                        "type": "string",
+                                        "pattern": "^#[a-fA-F0-9]{6}$"
+                                      },
+                                      "dx": {
+                                        "type": "integer",
+                                        "minimum": -64,
+                                        "maximum": 64
+                                      },
+                                      "dy": {
+                                        "type": "integer",
+                                        "minimum": -64,
+                                        "maximum": 64
+                                      }
+                                    },
+                                    "required": ["color", "dx", "dy"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "x",
+                                  "y",
+                                  "text",
+                                  "size",
+                                  "color"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "rect"
+                                  },
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 4095
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 4095
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 4096
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 4096
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[a-fA-F0-9]{6}$"
+                                  },
+                                  "gradientEnd": {
+                                    "type": "string",
+                                    "pattern": "^#[a-fA-F0-9]{6}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "x",
+                                  "y",
+                                  "width",
+                                  "height",
+                                  "color"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "image"
+                                  },
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 4095
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 4095
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 4096
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 4096
+                                  },
+                                  "source": {
+                                    "type": "object",
+                                    "properties": {
+                                      "assetId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                      },
+                                      "versionId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                      }
+                                    },
+                                    "required": ["assetId", "versionId"],
+                                    "additionalProperties": false
+                                  },
+                                  "mask": {
+                                    "type": "object",
+                                    "properties": {
+                                      "assetId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                      },
+                                      "versionId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                      }
+                                    },
+                                    "required": ["assetId", "versionId"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "x",
+                                  "y",
+                                  "width",
+                                  "height",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "outputs": {
+                          "description": "各自从排版原稿导出，默认 PNG 等比补透明边，裁切须明确同意",
+                          "minItems": 1,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 4096
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 4096
+                              },
+                              "fit": {
+                                "type": "string",
+                                "enum": ["contain", "cover"]
+                              },
+                              "format": {
+                                "type": "string",
+                                "enum": ["png", "jpeg"]
+                              }
+                            },
+                            "required": ["width", "height"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["base", "layers"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["name", "layout"],
+                  "additionalProperties": false
+                }
+              },
               "brief": {
                 "type": "string",
                 "maxLength": 1500
@@ -2063,6 +2362,335 @@
         "required": ["confirmed"],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "image_design",
+      "description": "免费本地视觉设计。review 提取主色、明暗、对比首图差异与品牌色，不识别语义或文字。compose 从固定版本叠加文字、矩形、Logo 或透明蒙版图片，新增多尺寸 PNG 或不含透明的 JPEG 版本。可将 layout 存入 media_project 的 designs。无字体时不替换或上传。",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "action": {
+            "description": "review 只分析，compose 新增本地版本",
+            "type": "string",
+            "enum": ["review", "compose"]
+          },
+          "versions": {
+            "description": "review 按顺序对照首张",
+            "minItems": 1,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "versionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                }
+              },
+              "required": ["assetId", "versionId"],
+              "additionalProperties": false
+            }
+          },
+          "layout": {
+            "description": "compose 专用，可在项目保存后重新排版",
+            "type": "object",
+            "properties": {
+              "base": {
+                "description": "原版底图，必须固定版本",
+                "type": "object",
+                "properties": {
+                  "assetId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "versionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  }
+                },
+                "required": ["assetId", "versionId"],
+                "additionalProperties": false
+              },
+              "font": {
+                "description": "整稿系统中文黑体或宋体",
+                "type": "string",
+                "enum": ["sans", "serif"]
+              },
+              "layers": {
+                "description": "从下到上，左上原点像素坐标，文字 y 为首行基线，图片等比居中，蒙版用同尺寸 alpha",
+                "minItems": 1,
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "text"
+                        },
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4095
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4095
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 240,
+                          "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Cs}]+(?:\\n[^\\p{Cc}\\p{Cf}\\p{Cs}]+)*$"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 512
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[a-fA-F0-9]{6}$"
+                        },
+                        "gradientEnd": {
+                          "type": "string",
+                          "pattern": "^#[a-fA-F0-9]{6}$"
+                        },
+                        "spacing": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 80
+                        },
+                        "lineHeight": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4096
+                        },
+                        "stroke": {
+                          "type": "object",
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[a-fA-F0-9]{6}$"
+                            },
+                            "width": {
+                              "type": "number",
+                              "minimum": 0.5,
+                              "maximum": 16
+                            }
+                          },
+                          "required": ["color", "width"],
+                          "additionalProperties": false
+                        },
+                        "shadow": {
+                          "type": "object",
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[a-fA-F0-9]{6}$"
+                            },
+                            "dx": {
+                              "type": "integer",
+                              "minimum": -64,
+                              "maximum": 64
+                            },
+                            "dy": {
+                              "type": "integer",
+                              "minimum": -64,
+                              "maximum": 64
+                            }
+                          },
+                          "required": ["color", "dx", "dy"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["kind", "x", "y", "text", "size", "color"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "rect"
+                        },
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4095
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4095
+                        },
+                        "width": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4096
+                        },
+                        "height": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4096
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[a-fA-F0-9]{6}$"
+                        },
+                        "gradientEnd": {
+                          "type": "string",
+                          "pattern": "^#[a-fA-F0-9]{6}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "x",
+                        "y",
+                        "width",
+                        "height",
+                        "color"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "image"
+                        },
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4095
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4095
+                        },
+                        "width": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4096
+                        },
+                        "height": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4096
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "versionId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            }
+                          },
+                          "required": ["assetId", "versionId"],
+                          "additionalProperties": false
+                        },
+                        "mask": {
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            "versionId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            }
+                          },
+                          "required": ["assetId", "versionId"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "x",
+                        "y",
+                        "width",
+                        "height",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "outputs": {
+                "description": "各自从排版原稿导出，默认 PNG 等比补透明边，裁切须明确同意",
+                "minItems": 1,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4096
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4096
+                    },
+                    "fit": {
+                      "type": "string",
+                      "enum": ["contain", "cover"]
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": ["png", "jpeg"]
+                    }
+                  },
+                  "required": ["width", "height"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["base", "layers"],
+            "additionalProperties": false
+          },
+          "profileId": {
+            "description": "按用户指定档案检查品牌色",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "safeMargin": {
+            "description": "各边安全区比例，默认 0.05",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.25
+          }
+        },
+        "required": ["action"],
+        "additionalProperties": false
+      }
     }
   ],
   "requiredResults": {
@@ -2096,7 +2724,8 @@
     "media_project": "revision",
     "media_plan": "calendar duplicates unfilledDays remaining estimate",
     "media_compare": "images comparison",
-    "media_export": "files delivery"
+    "media_export": "files delivery",
+    "image_design": "images reports warnings"
   },
   "errorCodes": [
     "STUDIO_CONFLICT",

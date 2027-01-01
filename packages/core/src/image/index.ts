@@ -274,6 +274,10 @@ export class ImageService {
       latestAssetId: history.at(-1)?.assetId,
     }
   }
+  async saveDesign(bytes: Uint8Array, parent: ImageAsset) {
+    await validatePixels(bytes)
+    return this.save(bytes, parent, 'edit')
+  }
   private async save(
     bytes: Uint8Array,
     parent?: ImageAsset,

@@ -13,6 +13,7 @@ import type { StorageProvider } from '@metaontic/media-contracts'
 import {
   manifestStorage,
   imageImporter,
+  designFont,
   imageSaver,
 } from '@metaontic/media-shared'
 import {
@@ -100,6 +101,7 @@ export function storageAdapter(
       { join, mkdir, readdir, readFile, writeFile, link, rename, rm, realpath },
     ),
     importImage: imageImporter(root, { join, lstat, open, realpath }),
+    readDesignFont: designFont(process.platform, readFile),
     saveImage: imageSaver(images, {
       mkdir,
       writeFile: writeImage,

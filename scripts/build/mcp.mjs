@@ -27,6 +27,7 @@ await build({
   dts: false,
   splitting: false,
   bundle: true,
+  loader: { '.wasm': 'binary' },
   noExternal: [/.*/],
   banner: { js: '#!/usr/bin/env node' },
 })

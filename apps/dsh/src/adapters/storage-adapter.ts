@@ -9,6 +9,7 @@ export function storageAdapter(host: StorageProvider): StorageProvider {
     readPreview: host.readPreview?.bind(host),
     manifests: host.manifests,
     importImage: host.importImage?.bind(host),
+    readDesignFont: host.readDesignFont?.bind(host),
     saveImage: host.saveImage?.bind(host),
     read: (path) => host.read(path),
     write: (path, data) => host.write(path, data),

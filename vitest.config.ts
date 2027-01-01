@@ -14,7 +14,19 @@ export default defineConfig({
   plugins: [
     {
       name: 'markdown-text',
+      enforce: 'pre',
+      resolveId(id) {
+        if (id === '@resvg/resvg-wasm/index_bg.wasm') return '\0design-wasm'
+      },
       load(id) {
+        if (id === '\0design-wasm')
+          return (
+            'export default Buffer.from("' +
+            readFileSync(
+              'packages/core/node_modules/@resvg/resvg-wasm/index_bg.wasm',
+            ).toString('base64') +
+            '","base64")'
+          )
         if (id.endsWith('.md'))
           return 'export default ' + JSON.stringify(readFileSync(id, 'utf8'))
       },

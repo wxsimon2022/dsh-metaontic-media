@@ -62,6 +62,7 @@ export class ToolRegistry {
       const secret = await this.runtime.credential(video ? 'video' : 'image')
       // 历史工具跨图片与视频，防止独立视频密钥被当成收藏标签或返回文本。
       const studio = [
+        'image_design',
         'media_profile',
         'media_project',
         'media_export',

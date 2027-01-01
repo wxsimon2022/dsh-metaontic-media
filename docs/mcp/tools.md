@@ -190,3 +190,46 @@ article_compose、article_image_replace、article_get 和 article_restore 保留
 ```
 
 图片和文章分别使用 image 和 article，传入作品及版本 ID。视频使用 video 和 taskId，只读取当前视频账户已成功保存的 MP4。导出不发起生成、上传或发布，须经宿主验证附件可打开后才说明已交付。
+
+## image_design
+
+本地操作只接收固定版本。review 传 versions（1–4 份），按顺序返回 images 和 reports。主色按 32 级间隔量化每通道为 8 档，取前六个色簇的平均色。contrast 是亮度标准差，changedFraction 是相对首张归一化采样点变化占比。profileId 可选，核对六位十六进制品牌色。此工具不识别字符或人脸。
+
+compose 传 layout，可通过 media_project 的 designs 保存带名称的排版参数。像素原点在左上，文字 y 为首行基线。最多 24 层、4 个输出。单份目标边长最多 4096，合计最多 3200 万像素，底图像素乘层数最多 6400 万。默认等比补透明边，透明输出不能用 JPEG。仅用宿主已安装的中文字体（macOS 黑体及宋体、Windows 微软雅黑及宋体、Linux Noto CJK 系统字体）。无字体、无可绘制字形或透明 JPEG 时返回 IMAGE_UNSUPPORTED。请核对字形和导出裁切。
+
+```json
+{
+  "action": "compose",
+  "layout": {
+    "base": {
+      "assetId": "11111111-1111-4111-8111-111111111111",
+      "versionId": "22222222-2222-4222-8222-222222222222"
+    },
+    "font": "sans",
+    "layers": [
+      {
+        "kind": "rect",
+        "x": 40,
+        "y": 60,
+        "width": 320,
+        "height": 100,
+        "color": "#192F40"
+      },
+      {
+        "kind": "text",
+        "x": 60,
+        "y": 130,
+        "text": "新品 168 元",
+        "size": 44,
+        "color": "#FFFFFF"
+      }
+    ],
+    "outputs": [
+      { "width": 1080, "height": 1080 },
+      { "width": 640, "height": 640 }
+    ]
+  }
+}
+```
+
+用真实底图版本替换示例 ID。image 图层用 source 指定素材，mask 可选且只读取对应目标框大小的 PNG 透明通道。每个结果以底图为父版本。按 reports.position 对照输出，检查 warnings 后再交付。

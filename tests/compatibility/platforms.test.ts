@@ -80,7 +80,7 @@ test.each([true, false])(
             version,
             runtimeStatus,
             toolCount: names.length,
-            toolContractVersion: 5,
+            toolContractVersion: 6,
             latestVersion: null,
             updateAvailable: null,
             versionCheckStatus: 'skipped',

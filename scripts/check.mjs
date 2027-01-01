@@ -96,8 +96,13 @@ for (const manifest of globSync([
         return
       if (
         dir === 'packages/core' &&
-        ['fast-png', 'jpeg-js', 'fflate'].includes(path) &&
-        pkg.dependencies?.[path]
+        ((['fast-png', 'jpeg-js', 'fflate'].includes(path) &&
+          pkg.dependencies?.[path]) ||
+          (file === 'packages/core/src/image/typography.ts' &&
+            ['@resvg/resvg-wasm', '@resvg/resvg-wasm/index_bg.wasm'].includes(
+              path,
+            ) &&
+            pkg.dependencies?.['@resvg/resvg-wasm']))
       )
         return
       if (

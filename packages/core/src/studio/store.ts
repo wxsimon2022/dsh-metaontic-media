@@ -1,3 +1,4 @@
+import { layout } from '../image/design-schema.js'
 import { z } from 'zod/v4'
 import type { ToolContext } from '@metaontic/media-contracts'
 import { MediaError } from '@metaontic/media-shared'
@@ -65,6 +66,10 @@ export const item = z.strictObject({
 })
 export const project = z.strictObject({
   name: label,
+  designs: z
+    .array(z.strictObject({ name: label, layout }))
+    .max(12)
+    .optional(),
   brief: z.string().max(1500).optional(),
   favorite: z.boolean().optional(),
   calendar: z.array(slot).max(186).optional(),
@@ -238,6 +243,20 @@ export async function projects(
   let id = q.projectId
   if (q.action === 'save') {
     const data = q.data ?? invalid()
+    const service = new ImageService(undefined, ctx.storage, ctx.assets)
+    for (const { layout } of data.designs ?? []) {
+      const refs = [
+        layout.base,
+        ...layout.layers.flatMap((l) =>
+          l.kind === 'image' ? [l.source, ...(l.mask ? [l.mask] : [])] : [],
+        ),
+      ]
+      for (const ref of refs) {
+        const asset = await service.get(ref.assetId, ref.versionId)
+        if (asset.assetId !== ref.assetId || asset.versionId !== ref.versionId)
+          invalid()
+      }
+    }
     if (id) Object.assign(find(q.profileId, id), data)
     else {
       id = crypto.randomUUID()

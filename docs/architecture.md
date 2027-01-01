@@ -88,7 +88,7 @@ packages/prompts 统一组合 copywriter 与 image 下的写作、配图与排�
 
 ## 公共图片生成
 
-平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循 packages/tools/src/image/schema.ts 的唯一公共 Zod Schema。Core 解析 auto、resolution 和成对宽高，SDK 只向渠道提交明确允许的字段。编辑按输入顺序将已授权图片组装为 image 数组；image_inspect 与本地 resize、compress 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
+平台入口 → ToolRegistry → imageGenerateTool → ImageService → ImageClient → MetaOntic。生成和编辑遵循 packages/tools/src/image/schema.ts 的唯一公共 Zod Schema。Core 解析 auto、resolution 和成对宽高，SDK 只向渠道提交明确允许的字段。编辑按输入顺序将已授权图片组装为 image 数组；image_design、image_inspect 与本地 resize、compress 不访问模型。应用将 SDK 客户端注入运行时，客户端在执行时通过 ConfigProvider 获取图片凭证。存储适配器通过 StorageProvider.saveImage 保存图片，返回本地路径。上层不接收下载签名、凭证或原始服务错误。
 
 [服务商文档](https://ai.bileego.com/custom/docs.html)说明基础接入方式，[公开模型列表](https://ai.bileego.com/api/pricing)可核对在售型号。异步协议和尺寸依据 metaontic-video 的 docs/engineering/SKILL.md、providers/seedream.ts 和 tools/video-prepare-image.ts。系统默认、可选图片模型和渠道规格以 shared/src/constants/models.ts 唯一注册表为准；三个入口共用模型列表与偏好。未进行付费渠道实测。
 

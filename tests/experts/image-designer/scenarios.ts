@@ -17,6 +17,83 @@ import {
 
 export const designerScenarios: Scenario[] = [
   {
+    id: 'designer-price-layer',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '本会话已保留无字底版及上一稿的单层价格参数，用户已指定该版本。',
+    rules: ['从原 layout.base 只改对应文字层', '不在已压平的价格上重复叠字'],
+    turns: [
+      {
+        user: '只把价格改成 168 元，其他保持原样，不要重新生成。',
+        steps: [
+          call(
+            'image_design',
+            [
+              success,
+              eq('args.action', 'compose'),
+              has('args.layout.base.versionId'),
+              eq('args.layout.layers.0.text', '168 元'),
+              absent('args.versions'),
+            ],
+            {
+              priceAsset: 'result.data.images.0.assetId',
+              priceVersion: 'result.data.images.0.versionId',
+            },
+          ),
+          deliverImage('price'),
+          visible(
+            'price-visible',
+            '核对 168 元和不变的背景、标题、标志，无生成或上传。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-hd-check',
+    expert: 'image-designer',
+    skill: 'image-design',
+    setup: '用户选中可见预览与高清版，高清稿的商品包装有一处错字。',
+    rules: ['高清与预览', '逐字核对价格、日期和标题', '不能判定语义或 OCR'],
+    turns: [
+      {
+        user: '高清和之前的预览一样吗？帮我核对包装，不用修图。',
+        steps: [
+          call('image_design', [
+            success,
+            eq('args.action', 'review'),
+            has('args.versions.0.versionId'),
+            has('args.versions.1.versionId'),
+            absent('args.layout'),
+            has('result.data.reports.1.changedFraction'),
+          ]),
+          observe(
+            'compare-hd',
+            '逐图核对包装错字与商标，仅给差异和建议，未看清则标明待核。',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'designer-open-brief',
+    expert: 'image-designer',
+    skill: 'image-design',
+    rules: ['把提案直接作为风格选项', '专业设计'],
+    turns: [
+      {
+        user: '开一家茶饮店，想做海报，给我几个方向看看。',
+        steps: [
+          observe(
+            'distinct-directions',
+            '比较主体、构图、观看顺序及取舍，给出推荐，不调生图工具。',
+          ),
+        ],
+      },
+    ],
+  },
+
+  {
     id: 'designer-resize-compress',
     expert: 'image-designer',
     skill: 'image-design',

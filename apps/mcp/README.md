@@ -44,7 +44,7 @@
 
 - **预览与高清**：向调用方提供先确认画幅、风格、设计方案及预览授权的创作指引，使用 1K 原生档生成最长边 768px 的本地预览，确认构图并另行确认高清生成后再调用 2K 模型。
 
-当前提供 31 项公开工具。文章文本由调用方创作，MCP 不独立生成文章正文。历史搜索不识别图片画面，模型可见性不等于调用权限。实际生图和模型编辑可能收费，本地处理不调用图片模型。支持单段 4–15 秒、480p/720p；未开放续拍、拼接和多参考素材。
+当前提供 32 项公开工具。文章文本由调用方创作，MCP 不独立生成文章正文。历史搜索不识别图片画面，模型可见性不等于调用权限。实际生图和模型编辑可能收费，本地处理不调用图片模型。支持单段 4–15 秒、480p/720p；未开放续拍、拼接和多参考素材。
 
 ### 能力工具清单
 
@@ -57,6 +57,7 @@
 | `media_preferences_set`  | 选择模型并保存偏好                                   |
 | `image_generate`         | 按照描述生成图片                                     |
 | `image_edit`             | 连续改图、多图参考及本地调整尺寸与压缩               |
+| `image_design`           | 本地文字与图层排版、多尺寸输出、主色和版本差异评估   |
 | `image_inspect`          | 查看图片信息和素材版本                               |
 | `image_task_submit`      | 提交预览或已确认的高清图片任务                       |
 | `video_task_submit`      | 提交已确认的单段视频任务                             |
@@ -91,3 +92,5 @@
 ## English
 
 Run `metaontic-media-mcp` with Node.js 22 over stdio. Use `media_health_check` before configuring model access. MetaOntic Media MCP provides image generation and editing, asynchronous task submission and retrieval, preview-first creation with separate HD confirmation, local image processing, article assembly, asset version history, favorites, model preferences and service checks. It supports asynchronous single-clip text-to-video and first-frame image-to-video generation. It does not independently write article text. Model calls may incur charges; model visibility does not guarantee generation permission. See the integration guide above for setup and client-specific limitations.
+
+本地排版使用 [@resvg/resvg-wasm 2.6.2 源码](https://github.com/yisibl/resvg-js/tree/v2.6.2)，采用 [MPL-2.0](https://www.mozilla.org/MPL/2.0/) 许可。字体由本机提供。

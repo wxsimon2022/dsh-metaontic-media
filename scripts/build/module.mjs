@@ -45,7 +45,27 @@ if (target !== 'connector') {
       bundle: true,
       minifyWhitespace: app,
       packages: app ? 'bundle' : 'external',
-      loader: { '.md': 'text', '.svg': 'text', '.json': 'json' },
+      plugins:
+        !app && basename(dir) === 'core'
+          ? [
+              {
+                name: 'inline-renderer',
+                setup(build) {
+                  build.onResolve({ filter: /^@resvg\// }, (args) => ({
+                    path: createRequire(join(dir, 'package.json')).resolve(
+                      args.path,
+                    ),
+                  }))
+                },
+              },
+            ]
+          : [],
+      loader: {
+        '.wasm': 'binary',
+        '.md': 'text',
+        '.svg': 'text',
+        '.json': 'json',
+      },
       tsconfig: 'tsconfig.json',
     })
     if (!app) {
