@@ -1,6 +1,49 @@
 # 正式发布操作手册
 
-本项目有四类正式产物：公开 npm 的 `metaontic-media-mcp`、公开 npm 的 `dsh-metaontic-media`、供 WorkBuddy 审核的 Connector ZIP 和 Expert ZIP。Skill 只包含在 Expert 中。未获得本次发布授权时，只做本地开发、打包或 dry-run。
+项目发布三个公开 npm 包，另有供 WorkBuddy 审核的 Connector ZIP 和 Expert ZIP。Skill 只包含在 Expert 中。未获得本次发布授权时，只做本地开发、打包或 dry-run。
+
+## 一个 Git 标签发布三个 npm 包
+
+正式联发入口为 `.github/workflows/npm-release.yml`。新建并推送 `npm-vX.Y.Z` 会以根 `package.json` 的同一版本发布以下三个包。即使只改动其中一个包，联发也会发布全部三个。
+
+| npm 包                    | 使用方                                       |
+| ------------------------- | -------------------------------------------- |
+| `metaontic-media-mcp`     | 媒体 MCP 客户端和 metaontic-ai 连接器        |
+| `metaontic-education-mcp` | 教育 MCP 客户端和 metaontic-education 连接器 |
+| `dsh-metaontic-media`     | DSH 插件                                     |
+
+### 一次性配置
+
+1. 在 GitHub 创建 `npm` 环境，只允许 `npm-v*` 标签部署。用标签规则集限制创建者，禁止移动和删除发布标签。工作流只接受已合入 `master` 的提交。需要全自动时，环境无需额外人工审批。
+2. 在三个包各自的 npm 设置中添加 [GitHub Actions Trusted Publisher](https://docs.npmjs.com/trusted-publishers/)。Owner 为 `wxsimon2022`，Repository 为 `dsh-metaontic-media`，Workflow filename 为 `npm-release.yml`，Environment 为 `npm`。每个包都要同时允许 `npm publish` 和 `npm dist-tag`。工作流使用 npm 11.21.0、OIDC 和 provenance，无需保存 npm Token。
+3. 允许发布作业申请 OIDC 令牌，允许归档作业写入 GitHub Releases。构建作业仅有仓库读取权限。
+
+### 每次发版
+
+用 `pnpm version:next` 查看下一版，确认高于三个包的 latest 和 next。只改一次根版本，执行 `pnpm version:sync`、`pnpm version:check`，更新 CHANGELOG 并将版本变更合入 master。在已同步的干净 master 上经授权执行以下命令。
+
+```bash
+version=$(node -p "require('./package.json').version")
+git tag "npm-v$version"
+git push origin "refs/tags/npm-v$version"
+```
+
+CI 不递增版本。源码检查通过后只打包并验收三个 tgz，封存同一提交的摘要。发布作业复核归档，先检查所有远程版本，再发 next。逐包下载核对 SHA-512、integrity，两个 MCP 还要通过精确版本 npx 验收。全部通过后依次提升 latest，最后生成 GitHub Release，附三个 tgz、清单和校验文件。下载后将 tgz 放入 npm/ 目录再运行 `sha256sum -c checksums.sha256`。
+
+npm 不支持跨包原子发布。如中断，先核实远程状态，再在原 Actions 运行中重跑失败作业，复用原归档。已存在且摘要匹配的版本只复验，已提升的包不重复提升。摘要冲突、渠道已被更新或版本回退时停止，禁止移动标签或覆盖历史包。一次只推送一个发布标签。
+
+### 故障处理
+
+| 失败位置            | 处理方式                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 构建或测试          | 查看 build 日志。临时故障可重跑原任务。若需改源码，走新的版本 PR 和新标签。                                                                                 |
+| 发布或验收          | 在官方源逐包执行 `npm view <包名>@<版本> dist.integrity` 和 `npm view <包名> dist-tags`，对照 npm-candidates 中的 manifest.json。确认一致后只重跑失败作业。 |
+| 部分 latest 已提升  | 保留已成功的包，核对其余包的 next 和摘要。重跑 publish 会复验三包并补齐未完成的提升。                                                                       |
+| GitHub Release 归档 | 三包已验收，单独重跑 release，复用 npm-verified 补齐附件。                                                                                                  |
+
+发现同版本摘要冲突时停止重试，核对来源并安排新版本。禁止通过删除 npm 版本或重打原标签恢复。
+
+联发不上传 WorkBuddy ZIP、不改连接器锁定的版本、不触发镜像同步。连接器仍需单独打包和提审。以下本地命令保留原有目标范围，同一版本不要混用本地发布与标签联发。
 
 ## 日常开发
 
@@ -12,7 +55,7 @@
 
 普通打包、分目标清理和命名规则见[打包速查](build.md)。发版任务中不要清理工作副本。
 
-## 命令与授权边界
+## 本地分模块命令与授权边界
 
 所有命令均从仓库根目录执行。下列发布入口支持 --dry-run（只读 status 和 verify 除外）。预览不会执行上传、写入版本、创建提交或标签，也不能替代联网预检。status 和 verify 是只读命令。
 
@@ -72,7 +115,7 @@ pnpm pack:workbuddy:expert && pnpm verify:workbuddy:expert
 
 准备成功后，目标包含 MCP/DSH 时执行 release:npm；全量发版再执行 release:tag。部分发版不创建全量版本标签，后续使用对应单项发布或人工上传流程。全流程命令与分段方式二选一。版本提交仅包含产品清单和更新日志，格式为 chore(release): vX.Y.Z。不推送 Git，不自动提交市场。提交、上传、打标签均需相应授权。交互终端在缺少批准值时逐个要求核对并输入 SHA-512。非交互环境需先使用分段准备，审核摘要后提供批准值。禁止把 npm 凭证、验证码写入归档或日志。
 
-## 正式 npm 发布
+## 本地 npm 发布（独立授权）
 
 先完成准备并检查 `release-manifest.json` 的哈希。只发布已验收的指定 tgz，命令不重新构建或打包。登录 npm 官方源后，在当前 shell 明确设置与 manifest SHA-512 一致的批准值：
 
@@ -116,7 +159,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 3. 重启后核实运行版本，旧固定版本 Connector 须一次性升级。
 4. 在主线修复并以更高版本重新发布，保留事故版本、原始归档和操作记录。
 
-## 常见恢复
+## 本地发版的常见恢复
 
 - 版本已存在且 integrity 相同：核验并记录已发布，不能再 publish。
 - 版本已存在但 integrity 不同：终止，查明归档来源；禁止覆盖或换文件冒充原包。
@@ -128,20 +171,20 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 ## 发布前清单
 
-- 已确认正式发布授权、目标 registry 与 npm 登录账号。
+- 已确认正式发布授权与官方 registry。标签联发检查三个包的 OIDC 配置，本地发布检查登录账号。
 - 根版本和所有 apps/packages 通过 `pnpm version:check`。
 - 只发生一次统一版本递增；恢复流程没有再次 bump。
 - 完整工程 `pnpm verify` 或本次目标对应的验证通过；目标归档均有 SHA-512 和验证记录。
-- MCP/DSH 包无 workspace 依赖、凭证和本机绝对路径。
+- 三个 npm 包均无 workspace 依赖、凭证和本机绝对路径。
 - 正式 Connector 构建时解析 npm latest 或专家注册表已锁定的更新精确版本，ZIP 锁定实际精确版本，Expert 依赖 Connector source。
 - 归档 Git commit、文件哈希和 release manifest 一致。
 
 ## 发布后清单
 
-- npm 官方 registry 版本和 integrity 与本地 tgz 匹配。
-- MCP 在隔离缓存通过 npx 启动和 MCP 协议验收。
+- 标签联发后，三个包的 latest 都指向根版本，官方 registry 的 integrity 与 GitHub Release 归档逐包匹配。
+- 媒体与教育 MCP 分别在隔离缓存通过 npx 启动和 MCP 协议验收。
 - DSH tgz 独立加载通过，真实宿主状态单独记录。
-- 镜像完整清单和 tarball SHA-512 均通过。
+- 如另行授权同步镜像，单独核验镜像清单和 tarball SHA-512。
 - Connector/Expert 市场审核状态来自人工实际结果，不由本地脚本推断。
 
 ## MCP 文档验收
@@ -151,7 +194,7 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 - 发布前运行 `pnpm verify`，核对源码与构建 README、包内能力表和 stdio 实测工具清单。人工检查参数、权限、费用和中英文说明。已发布版本的归档不可覆盖，同版本开发验证使用隔离副本。
 - 发布后核对官方版本、integrity、下载包 SHA-512，并比对 registry 的 readme 和 tgz 中的 README。若有差异，记录状态并排查，禁止重复发布同一版本。
 
-## 独立发布与回滚
+## 本地独立发布与回滚
 
 先用 `pnpm release:mcp --dry-run` 预览。获得授权后运行 `pnpm release:mcp`，核准 MCP SHA-512，流程以 next 发布候选，核对官方精确版本下载摘要及隔离 npx 协议后才提升 latest 并回读。候选阶段失败保留原 latest。提升请求结果不确定时先回读标签。使用 `pnpm release:resume` 续发，沿用版本和归档。仅 MCP 业务变化无需重发 DSH 或 Expert。旧 Connector 不自动升级；希望用户端使用新的 MCP 时，单独打包并重提 Connector。修改启动参数、凭证表单、图标或元数据时同样重提 Connector。修改专家提示、内置技能或依赖时重提 Expert。
 
@@ -233,9 +276,9 @@ MEDIA_APPROVED_SHA512=<DSH记录的sha512十六进制值> pnpm release:dsh
 
 单独执行 `pnpm pack:expert --id=lesson-planner` 和 `pnpm verify:expert --id=lesson-planner` 时，专家命令直接从当前 TypeScript 和 Markdown 源码生成内存模块，不改写共享 dist，不生成 ZIP 不使用的类型声明。验收进程独立编译源码，重新生成参考文件，逐字节比对归档。完整构建仍生成声明，正式发版和 CI 仍须通过类型、源码和产物检查。
 
-## 教育 MCP 与连接器
+## 教育 MCP 本地独立发版与连接器
 
-教育 MCP 是独立的 npm 发布目标，沿用根版本、发版锁、日志、归档、审核摘要和断点恢复。只接受单独的 education 目标，不改变已有 all、npm 或媒体连接器的发布范围。无需同步发布媒体 MCP。
+在本地发布命令中，教育 MCP 是独立的 npm 发布目标，沿用根版本、发版锁、日志、归档、审核摘要和断点恢复。只接受单独的 education 目标，不改变已有 all、npm 或媒体连接器的发布范围。无需同步发布媒体 MCP。
 
 1. 本地运行 pnpm pack:education、pnpm verify:education 和 pnpm pack:education:connector。检查 dist/workbuddy/connector-candidate/metaontic-education 下的候选 ZIP。候选版本可能尚未上架，本地启动请按[本机配置](../apps/mcp/education.md)安装 tgz，禁止提交候选 ZIP。
 2. 在干净主线执行 pnpm release:prepare --targets=education --dry-run 预览。获准后去掉 --dry-run 准备独立版本。首次发布且 npm 明确返回包不存在时，确认名称和发布账号后才设置 EDUCATION_FIRST_PUBLISH=1。对已有包仍校验所有者。

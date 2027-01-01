@@ -80,7 +80,7 @@ export function seal(dir, state) {
   )
   const manifest = {
     ...legacy,
-    gitTag: 'v' + legacy.version,
+    gitTag: state.gitTag ?? 'v' + legacy.version,
     gitCommit: state.base,
     builtAt: legacy.updatedAt,
     nodeVersion: process.version,
@@ -117,7 +117,7 @@ export function validate(dir, state) {
   assert.equal(manifest.version, state.targetVersion)
   checkCandidateDependency(manifest, state)
   assert.equal(legacy.mcpDependencyVersion, manifest.mcpDependencyVersion)
-  assert.equal(manifest.gitTag, 'v' + state.targetVersion)
+  assert.equal(manifest.gitTag, state.gitTag ?? 'v' + state.targetVersion)
   assert.equal(manifest.gitCommit, state.commit ?? state.base)
   assert.equal(sha(join(dir, 'checksums.sha256')), state.checksum)
   assert.equal(

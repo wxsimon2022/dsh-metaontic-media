@@ -10,15 +10,15 @@
 
 ## 根目录命令
 
-| 命令                 | 行为                                   |
-| -------------------- | -------------------------------------- |
-| `pnpm version:show`  | 只读显示根版本                         |
-| `pnpm version:next`  | 只读预览下一版本                       |
-| `pnpm version:check` | 校验根和全部模块，异常时以非零状态退出 |
-| `pnpm version:sync`  | 用根版本修复合法但不同步的模块，不递增 |
-| `pnpm version:bump`  | 兼容入口，仅递增统一版本，不做发布准备 |
+| 命令                 | 行为                                        |
+| -------------------- | ------------------------------------------- |
+| `pnpm version:show`  | 只读显示根版本                              |
+| `pnpm version:next`  | 只读预览下一版本                            |
+| `pnpm version:check` | 校验根和全部模块，异常时以非零状态退出      |
+| `pnpm version:sync`  | 用根版本修复合法但不同步的模块，不递增      |
+| `pnpm version:bump`  | 本地 release:prepare 的兼容入口，需指定目标 |
 
-正式发版使用 `pnpm release:prepare --targets=...`，仅在明确准备正式版本时执行。该命令一次升级版本，并只构建、打包、验证本次目标模块；`--targets=all` 才处理四个归档。`pnpm release:prepare --targets=expert --dry-run` 只预览，不改版本；未指定 `--targets` 时拒绝执行；`--resume` 使用待恢复记录中的原目标版本和模块，不重复升级。
+三个 npm 包通过 `npm-vX.Y.Z` 标签共用同一根版本，操作见[发布手册](release.md)。本地分模块发版使用 `pnpm release:prepare --targets=...`，仅在明确准备正式版本时执行。该命令一次升级版本，并只构建、打包、验证本次目标模块；`--targets=all` 才处理四个归档。`pnpm release:prepare --targets=expert --dry-run` 只预览，不改版本；未指定 `--targets` 时拒绝执行；`--resume` 使用待恢复记录中的原目标版本和模块，不重复升级。
 
 默认 patch。minor 清零 Z 并递增 Y，major 递增 X 并清零 Y、Z。指定版本必须合法且严格高于当前值。用 pnpm version:next minor 或 pnpm release:prepare --targets=all --version 2.0.0 --dry-run 预览。详见[发版与恢复](release.md)。
 
@@ -26,7 +26,9 @@
 
 **不发版不递增。** 开发、测试、清理、构建、打包和验证均沿用当前版本。仅要求打包时，不执行 `pnpm version:bump`。
 
-用户明确要求正式发版后，先核对本次发版是否已递增。若尚未递增，在构建发布包前执行一次 `pnpm version:bump`，再执行 `pnpm version:check`，按新版本只重新构建、打包和验证本次目标模块。同次发版的模块共用该版本，重打包和重试均不重复递增。
+获准联发三个 npm 包时，先用 `pnpm version:next` 预览下一版。若尚未升版，只更新根 `package.json` 的 version 一次，执行 `pnpm version:sync` 和 `pnpm version:check`，连同更新日志提交版本 PR。合入 master 后，获授权的发布者从该版本提交推送一个 `npm-vX.Y.Z` 标签。CI 校验三个包的版本，重跑沿用原标签、提交和版本。
+
+本地分模块发版由 `pnpm release:prepare --targets=...` 负责一次升版。该命令与标签联发分开使用，禁止在标签联发前额外执行 `pnpm version:bump`。
 
 禁止使用 `npm version patch`，禁止在构建、打包或发布脚本中隐式升级。版本递增不自动提交、打标签或发布。
 

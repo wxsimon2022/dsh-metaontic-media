@@ -78,7 +78,7 @@ DSH、stdio MCP 和 WorkBuddy 分别从源码及公共模块生成完整运行�
 
 ## 发布单元
 
-私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。只有 DSH 插件 `dsh-metaontic-media` 和 MCP `metaontic-media-mcp` 生成公开 npm tgz；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录。`apps/mcp-http` 使用自身 Python 版本，不参与根版本同步或发布，详见[版本管理](version.md)。
+私有根工作区 `metaontic-media-workspace` 负责工程编排与统一版本。公共 packages、WorkBuddy 与根工程保持私有。DSH 插件 `dsh-metaontic-media`、媒体 MCP `metaontic-media-mcp` 和教育 MCP `metaontic-education-mcp` 生成公开 npm tgz，共用一个根版本和发布标签；Connector 和 Expert 分别生成 ZIP。Skill 不再独立打包。本地候选归档共享根版本，正式 Connector 的自身版本独立于 npm MCP 依赖版本，构建时读取官方 npm 并锁定精确版本；工程发布状态由 `release-manifest.json` 记录，独立 Connector 由修订清单记录。`apps/mcp-http` 使用自身 Python 版本，不参与根版本同步或发布，详见[版本管理](version.md)。
 
 ## 媒体创作助手
 

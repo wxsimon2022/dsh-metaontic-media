@@ -11,7 +11,7 @@ import { assertArtifactIntegrity } from './release-state.mjs'
 import { guard } from './git.mjs'
 
 const flag = '--registry=' + registry
-function tags(name) {
+export function tags(name) {
   return JSON.parse(
     output('npm', 'view', name, 'dist-tags', '--json', '--prefer-online', flag),
   )

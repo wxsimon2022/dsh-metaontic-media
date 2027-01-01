@@ -82,7 +82,7 @@
     "release:tag": "node scripts/release/release.mjs tag",
     "release:resume": "node scripts/release/release.mjs resume",
     "release": "node scripts/release/release.mjs all",
-    "test:release": "vitest run tests/version.test.mjs tests/release.test.mjs tests/release-flow.test.mjs tests/release-pipeline.test.mjs tests/release-mirror.test.mjs",
+    "test:release": "vitest run tests/npm-tag.test.mjs tests/version.test.mjs tests/release.test.mjs tests/release-flow.test.mjs tests/release-pipeline.test.mjs tests/release-mirror.test.mjs",
     "test:updates": "node tests/integration/update.mjs",
     "repack:workbuddy:connector": "node scripts/release/repack-connector.mjs",
     "release:connector": "node scripts/release/repack-connector.mjs",

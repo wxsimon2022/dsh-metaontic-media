@@ -1,6 +1,6 @@
 # 构建、打包与清理规范
 
-根目录 `package.json` 是唯一版本来源。完整工程有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP、WorkBuddy Expert ZIP。只有 MCP 与 DSH 发布 npm；Connector 与 Expert 由用户提交 WorkBuddy 审核。Skill 只作为 Expert 内部资源，不独立打包或发布。
+根目录 `package.json` 是唯一版本来源。完整工程有四类正式发布产物：MCP npm 包、DSH npm 插件、WorkBuddy Connector ZIP、WorkBuddy Expert ZIP。媒体 MCP、教育 MCP 和 DSH 通过一个 `npm-vX.Y.Z` 标签同版发布，详见[发布手册](release.md)；Connector 与 Expert 由用户提交 WorkBuddy 审核。Skill 只作为 Expert 内部资源，不独立打包或发布。
 
 ## 打包速查
 
@@ -81,7 +81,7 @@
 
 例如自媒体助手 ZIP 位于 `releases/1.0.20/workbuddy/expert/copywriter/metaontic-creator-1.0.20.zip`。Skill 仅随所属专家交付。历史目录不迁移，旧任务按清单中的 relativePath 读取。正式发版以 manifest.json 和 checksums.sha256 为准，历史补丁仍按原清单验证。普通打包不会自动发布或封存。
 
-MCP 和 DSH 仅从 `dist/mcp` 与 `dist/dsh` 生成 npm tgz。Connector 通过 `npx -y metaontic-media-mcp@{精确版本}` 启动 MCP，本地构建使用工作区 MCP 版本供离线验证；正式 ZIP 使用 `pnpm release:connector --version X.Y.Z`（或 `pnpm pack:workbuddy:connector --version X.Y.Z`）读取 npm 已发布版本并验证后锁定；不跟踪 next。新包指定官方 npmRegistry，历史归档仍按原配置校验，Connector 自身版本独立。正式打包使用隔离暂存目录，不污染本地构建与历史归档。Connector 只包含官方元数据、Token 表单、图标和 mcp.json。两个媒体专家均通过 `dependencies.connectors` 声明市场连接器 `metaontic-ai`。教育专家使用 `metaontic-education`。专家 ZIP 不包含 MCP 启动配置、凭证表单或密钥。
+媒体 MCP、教育 MCP 和 DSH 分别从 `dist/mcp`、`dist/education` 和 `dist/dsh` 生成 npm tgz。媒体 Connector 通过 `npx -y metaontic-media-mcp@{精确版本}` 启动 MCP，本地构建使用工作区 MCP 版本供离线验证；正式 ZIP 使用 `pnpm release:connector --version X.Y.Z`（或 `pnpm pack:workbuddy:connector --version X.Y.Z`）读取 npm 已发布版本并验证后锁定；不跟踪 next。新包指定官方 npmRegistry，历史归档仍按原配置校验，Connector 自身版本独立。正式打包使用隔离暂存目录，不污染本地构建与历史归档。Connector 只包含官方元数据、Token 表单、图标和 mcp.json。两个媒体专家均通过 `dependencies.connectors` 声明市场连接器 `metaontic-ai`。教育专家使用 `metaontic-education`。专家 ZIP 不包含 MCP 启动配置、凭证表单或密钥。
 
 ## 本地验收边界
 
