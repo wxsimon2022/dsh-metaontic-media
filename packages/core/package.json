@@ -15,6 +15,7 @@
   "dependencies": {
     "@metaontic/media-contracts": "workspace:*",
     "@metaontic/media-shared": "workspace:*",
+    "@resvg/resvg-wasm": "2.6.2",
     "fast-png": "6.4.0",
     "fflate": "0.8.2",
     "jpeg-js": "0.4.4",

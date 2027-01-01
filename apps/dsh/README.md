@@ -39,3 +39,5 @@
 ## English
 
 `dsh-metaontic-media` is a native DeepSeek Harness plugin. Install it through the host's npm plugin support and choose the content creator, visual designer or lesson planner preset. Try drafting a post, comparing poster layouts or adapting a classroom transcript. Configure a MetaOntic AI API key for paid image and video generation. Editable lesson files require a compatible host or the optional education MCP server.
+
+本地排版使用 [@resvg/resvg-wasm 2.6.2 源码](https://github.com/yisibl/resvg-js/tree/v2.6.2)，采用 [MPL-2.0](https://www.mozilla.org/MPL/2.0/) 许可。字体由本机提供。

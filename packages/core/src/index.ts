@@ -56,3 +56,4 @@ export { imagePreview } from './image/resize.js'
 
 export * from './video/tasks.js'
 export * from './studio/index.js'
+export { design, designRequest } from './image/design.js'

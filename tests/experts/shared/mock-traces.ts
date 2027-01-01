@@ -610,6 +610,46 @@ function mockEvents(scenarioId: string): TraceEvent[][] {
       return [[seen('video-dependency-blocked')]]
     case 'designer-history-skipped-local-file':
       return [[seen('history-blocked')], [seen('supplied-file-compressed')]]
+    case 'designer-open-brief':
+      return [[seen('distinct-directions')]]
+    case 'designer-hd-check':
+      return [
+        [
+          event(
+            'image_design',
+            { action: 'review', versions: [imgRef(50, 51), imgRef(50, 52)] },
+            { reports: [{ changedFraction: 0 }, { changedFraction: 0.04 }] },
+          ),
+          seen('compare-hd'),
+        ],
+      ]
+    case 'designer-price-layer':
+      return [
+        [
+          event(
+            'image_design',
+            {
+              action: 'compose',
+              layout: {
+                base: imgRef(50, 51),
+                layers: [
+                  {
+                    kind: 'text',
+                    text: '168 元',
+                    size: 48,
+                    x: 50,
+                    y: 120,
+                    color: '#FFFFFF',
+                  },
+                ],
+              },
+            },
+            { images: [imgRef(50, 53)] },
+          ),
+          deliver(50, 53),
+          seen('price-visible'),
+        ],
+      ]
     case 'designer-product-main-plan':
       return [[seen('product-plan')]]
     case 'designer-logo-plan':

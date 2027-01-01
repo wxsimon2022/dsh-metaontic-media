@@ -123,7 +123,8 @@
       "media_project",
       "media_plan",
       "media_compare",
-      "media_export"
+      "media_export",
+      "image_design"
     ],
     "skills": [
       {
@@ -138,7 +139,7 @@
       "model-list": ["media_model_list"],
       "model-preferences": ["media_preferences_get", "media_preferences_set"],
       "image-preview": ["image_task_submit", "image_task_get", "media_deliver"],
-      "image-local-processing": ["image_inspect", "image_edit"],
+      "image-local-processing": ["image_inspect", "image_edit", "image_design"],
       "image-legacy": ["image_generate", "image_edit", "asset_get"],
       "image-history": ["asset_history", "asset_get", "asset_restore"],
       "media-history": [

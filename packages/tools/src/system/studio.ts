@@ -1,5 +1,7 @@
 import type { ToolDefinition } from '@metaontic/media-contracts'
 import {
+  design,
+  designRequest,
   profiles,
   profileRequest,
   projects,
@@ -56,6 +58,15 @@ export const studioTools = [
     inputSchema: exportRequest,
     execute(input, ctx) {
       return exportKit(ctx, exportRequest.parse(input))
+    },
+  },
+  {
+    name: 'image_design',
+    description:
+      '免费本地视觉设计。review 提取主色、明暗、对比首图差异与品牌色，不识别语义或文字。compose 从固定版本叠加文字、矩形、Logo 或透明蒙版图片，新增多尺寸 PNG 或不含透明的 JPEG 版本。可将 layout 存入 media_project 的 designs。无字体时不替换或上传。',
+    inputSchema: designRequest,
+    execute(input, ctx) {
+      return design(ctx, designRequest.parse(input))
     },
   },
 ] satisfies ToolDefinition[]

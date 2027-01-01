@@ -4,5 +4,6 @@ export default {
   target: 'node22',
   clean: true,
   dts: true,
-  loader: { '.md': 'text', '.svg': 'text', '.json': 'json' },
+  noExternal: [/^@resvg\//],
+  loader: { '.wasm': 'binary', '.md': 'text', '.svg': 'text', '.json': 'json' },
 }

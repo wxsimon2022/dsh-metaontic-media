@@ -16,7 +16,7 @@
 
 - 健康检查：仅读取本地 Runtime 状态。
 - 连接测试：向 MetaOntic AI 模型列表接口发送认证 GET。
-- 编辑时只把用户已授权的图片发送到固定服务。image_inspect 和 mode=resize 在本地完成。
+- 编辑时只把用户已授权的图片发送到固定服务。image_design、image_inspect 和 mode=resize、compress 在本地完成。
 - 生图：向 MetaOntic AI 发送提示词与服务参数，获取图片后写入本地目录。此操作可能计费。
 - MCP 内容：成功图像可能作为 MCP image block 返回；本地文件路径也用于工具结构化结果和 article composer。客户端可决定是否渲染 image block。
 
