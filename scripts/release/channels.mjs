@@ -1,9 +1,12 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { runCommand } from './pipeline.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readFileSync, existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
-import { names, registry, output, run, permission, remote } from './check.mjs'
+import { names, registry, permission, remote } from './check.mjs'
 import { locked, pending, read, save } from './journal.mjs'
 import { verifyRemote } from './registry.mjs'
 import { readReleaseManifest, writeReleaseManifest } from './manifest.mjs'
@@ -11,10 +14,17 @@ import { assertArtifactIntegrity } from './release-state.mjs'
 import { guard } from './git.mjs'
 
 const flag = '--registry=' + registry
-export function tags(name) {
-  return JSON.parse(
-    output('npm', 'view', name, 'dist-tags', '--json', '--prefer-online', flag),
-  )
+const execute = promisify(execFile)
+export async function tags(name) {
+  const { stdout } = await execute('npm', [
+    'view',
+    name,
+    'dist-tags',
+    '--json',
+    '--prefer-online',
+    flag,
+  ])
+  return JSON.parse(stdout)
 }
 const record = 'releases/.channels.json'
 export function channelHistory() {
@@ -22,16 +32,23 @@ export function channelHistory() {
 }
 export async function moveLatest(key, version, previous, action) {
   const name = names[key]
-  const before = tags(name).latest
+  const before = (await tags(name)).latest
   assert([previous, version].includes(before), 'latest 已变化，停止更新')
   if (before !== version)
-    run('npm', 'dist-tag', 'add', name + '@' + version, 'latest', flag)
+    await runCommand([
+      'npm',
+      'dist-tag',
+      'add',
+      name + '@' + version,
+      'latest',
+      flag,
+    ])
   // npm 元数据传播存在延迟，轮询确认标签，避免把已成功提升误判为失败。
   for (let attempt = 0; attempt < 12; attempt++) {
-    if (tags(name).latest === version) break
+    if ((await tags(name)).latest === version) break
     await delay(5000)
   }
-  assert.equal(tags(name).latest, version, 'latest 未确认，核实后续发')
+  assert.equal((await tags(name)).latest, version, 'latest 未确认，核实后续发')
   save(record, [
     ...channelHistory(),
     { key, version, previous, action, at: new Date().toISOString() },
@@ -41,7 +58,7 @@ export async function promote(key, dir, state) {
   guard(state)
   const version = state.targetVersion
   const name = names[key]
-  const before = tags(name)
+  const before = await tags(name)
   if (before.latest !== version) {
     assert.equal(before.next, version, '候选 next 已变更，禁止自动提升')
     if (before.latest)
@@ -103,7 +120,7 @@ export async function rollback(args) {
   )
   const path = join(dir, item.relativePath)
   assertArtifactIntegrity(item, readFileSync(path))
-  const previous = tags(names[key]).latest
+  const previous = (await tags(names[key])).latest
   assert(
     previous && previous.localeCompare(version, 'en', { numeric: true }) > 0,
     '只能回退至更早版本',
@@ -129,7 +146,7 @@ export async function rollback(args) {
   await locked(false, async () => {
     assert(!pending(), '存在未完成的发布')
     permission([key])
-    const current = tags(names[key]).latest
+    const current = (await tags(names[key])).latest
     assert.equal(current, previous)
     assert(
       current && current.localeCompare(version, 'en', { numeric: true }) > 0,
