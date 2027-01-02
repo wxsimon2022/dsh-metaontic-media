@@ -82,7 +82,43 @@ export class ToolRegistry {
       const tool = this.get(name)
       if (!tool) throw new MediaError('TOOL_NOT_FOUND')
       const parsed = tool.inputSchema.safeParse(input)
-      if (!parsed.success) throw new MediaError('INVALID_ARGUMENT')
+      if (!parsed.success) {
+        if (name === 'article_compose') {
+          const path = parsed.error?.issues[0]?.path ?? []
+          const field = path
+            .map((key) =>
+              typeof key === 'number'
+                ? '[' + key + ']'
+                : typeof key === 'string' &&
+                    /^(markdown|images|failedSlots|assetId|versionId|alt|slot)$/.test(
+                      key,
+                    )
+                  ? '.' + key
+                  : '',
+            )
+            .join('')
+            .slice(1)
+          const hint = field.endsWith('Id')
+            ? '请提供工作空间中的有效 UUID'
+            : field.endsWith('alt')
+              ? '请输入 1–240 字符的替代文本'
+              : field === 'markdown'
+                ? '请输入 1–100000 字符的正文'
+                : field === 'images' || field === 'failedSlots'
+                  ? '应为最多 10 项的数组，images 必填且可为空'
+                  : field.endsWith('slot') || field.startsWith('failedSlots[')
+                    ? '使用 1–64 位小写字母、数字或连字符，首位不能为连字符'
+                    : '请核对字段及类型，图片项需要 slot、assetId 和 alt'
+          return {
+            success: false,
+            error: {
+              code: 'INVALID_ARGUMENT',
+              message: (field || 'article_compose') + '：' + hint,
+            },
+          }
+        }
+        throw new MediaError('INVALID_ARGUMENT')
+      }
       const legacyPreview =
         name === 'image_task_submit' &&
         parsed.data &&
@@ -165,6 +201,37 @@ export class ToolRegistry {
       )
         this.#unknown.add(await requestDigest(fingerprint))
       const failure = toMediaError(error, 'TOOL_EXECUTION_FAILED').toJSON()
+      if (
+        name === 'article_compose' &&
+        (failure.code === 'INVALID_ARGUMENT' ||
+          failure.code === 'IMAGE_INVALID')
+      ) {
+        const d = error instanceof MediaError ? error.details : undefined
+        if (typeof d?.imageIndex === 'number')
+          failure.message =
+            'images[' +
+            d.imageIndex +
+            '].assetId 或 versionId 对应的图片不可用，请用 asset_get 核对工作空间中的素材版本和文件。'
+        else if (d?.slotConflict)
+          failure.message =
+            'images 的 slot 和素材版本不能重复，failedSlots 不能重复或与 images 的 slot 重叠。'
+        else if (typeof d?.failedIndex === 'number')
+          failure.message =
+            'failedSlots[' +
+            d.failedIndex +
+            '] 在 markdown 中缺少对应的 <!-- media:slot --> 标记。'
+        else if (d?.duplicateLine)
+          failure.message =
+            'markdown 第' + d.duplicateLine + '行的图片标记重复。'
+        else if (d?.markerLine || d?.coverLine)
+          failure.message =
+            'markdown 第' +
+            (d.markerLine || d.coverLine) +
+            '行的图片标记须独占一行，上下留空行，放在正文段落后，cover 放在首行一级标题后。'
+        else if (failure.code === 'INVALID_ARGUMENT')
+          failure.message =
+            '请核对 markdown 中的 <!-- media:slot --> 与 images[].slot、failedSlots 是否一一对应。失败标记保留在输入中，images 可为 []。'
+      }
       if (
         failure.code === 'MODEL_UNKNOWN' &&
         (name === 'image_generate' || name === 'image_edit')

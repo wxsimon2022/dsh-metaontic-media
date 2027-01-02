@@ -8,7 +8,10 @@ import { MediaError } from '@metaontic/media-shared'
 import { imageMetadata } from '../image/metadata.js'
 import { renderArticleHtml } from './html-renderer.js'
 import { imagePreview } from '../image/resize.js'
-import { validateArticleMarkers } from './article-validator.js'
+import {
+  removeFailedMarkers,
+  validateArticleMarkers,
+} from './article-validator.js'
 
 // 原图合计不超过预算时内嵌原始字节，否则生成独立阅读预览，保留原图。
 const standaloneBudget = 32 * 1024 * 1024
@@ -66,9 +69,14 @@ export async function composeArticle(
     new Set(failedSlots).size !== failedSlots.length ||
     failedSlots.some((slot) => slots.includes(slot))
   )
-    throw new MediaError('INVALID_ARGUMENT')
+    throw new MediaError('INVALID_ARGUMENT', undefined, { slotConflict: true })
   const draft = input.markdown.replace(/\r\n/g, '\n')
-  const markers = validateArticleMarkers(draft, [...slots, ...failedSlots])
+  // 保留失败插槽的原始序号，补图时其他图片不移位。
+  const markers = new Map<string, number>()
+  validateArticleMarkers(
+    removeFailedMarkers(draft, failedSlots, markers),
+    slots,
+  )
   const articleId = crypto.randomUUID()
   const saved: ArticleComposeResult['images'] = []
   const createdPaths: string[] = []
@@ -104,7 +112,7 @@ export async function composeArticle(
           ? {
               versionId: request.versionId,
               sectionId: request.slot,
-              position: [...markers.keys()].indexOf(request.slot) + 1,
+              position: markers.get(request.slot)!,
             }
           : {}),
         assetId: source.assetId,
@@ -178,12 +186,11 @@ export function articleMarkdown(
   saved: ArticleComposeResult['images'],
   failedSlots: string[],
 ) {
-  const markdown = draft.replace(
+  const markdown = removeFailedMarkers(draft, failedSlots).replace(
     /^<!--\s*media:([a-z0-9][a-z0-9-]{0,63})\s*-->$/gm,
     (_token, slot: string) => {
       const image = saved.find((item) => item.slot === slot)
       if (!image) {
-        if (failedSlots.includes(slot)) return ''
         throw new MediaError('INVALID_ARGUMENT')
       }
       const alt = image.alt.replace(/[\\\[\]\n\r]/g, ' ')

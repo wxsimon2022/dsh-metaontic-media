@@ -51,7 +51,18 @@ export async function composeVersion(
 ) {
   const service = new ImageService(undefined, ctx.storage, ctx.assets)
   const sources = await Promise.all(
-    input.images.map((i) => service.get(i.assetId, i.versionId)),
+    input.images.map(async (i, imageIndex) => {
+      try {
+        return await service.get(i.assetId, i.versionId)
+      } catch (error) {
+        if (
+          error instanceof MediaError &&
+          (error.code === 'IMAGE_INVALID' || error.code === 'INVALID_ARGUMENT')
+        )
+          throw new MediaError(error.code, error, { imageIndex })
+        throw error
+      }
+    }),
   )
   const images = input.images.map((i, index) => ({
     ...i,

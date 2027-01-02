@@ -29,8 +29,10 @@ const messages = {
   IMAGE_AUTH: '图片服务鉴权失败，请检查 API Key 和账户图片权限',
   IMAGE_TIMEOUT: '图片任务等待超时，请先核对任务记录，不要重复提交',
   IMAGE_FAILED: '图片任务已失败或取消',
-  IMAGE_UNKNOWN: '图片任务状态不明，请核对服务端记录，不要重复提交',
-  IMAGE_INVALID: '未取得有效的图片文件，请核对原任务，不要重复提交',
+  IMAGE_UNKNOWN:
+    '图片提交或查询结果未确认。有 taskId 时用 image_task_get 查询原任务，否则核对服务端记录。保留原 requestId，不要重复提交',
+  IMAGE_INVALID:
+    '图片文件缺失或未通过格式、大小或完整性校验。已有素材用 asset_get 核对 assetId 和 versionId，异步任务用 image_task_get 查询原 taskId，不要重复提交',
   IMAGE_SAVE_FAILED: '已生成图片但本地保存失败，请核对原任务，不要重复提交',
   VIDEO_UNSUPPORTED:
     '当前视频模型、参数或参考素材不受支持，未自动改用其他模型。',

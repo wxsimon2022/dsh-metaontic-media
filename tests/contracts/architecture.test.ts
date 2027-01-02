@@ -90,6 +90,45 @@ test('三十二项公开工具描述、输入契约、返回字段和错误码',
       await check('media_deliver', { kind: 'image', ...image }),
     ).toMatchObject({ delivery: { mode: 'native' } })
     await check('asset_restore', image)
+    const failed = {
+      markdown: '正文<!-- media:cover -->结尾',
+      images: [],
+      failedSlots: ['cover'],
+    }
+    expect(await check('article_compose', failed)).toMatchObject({
+      markdown: '正文结尾\n',
+      images: [],
+    })
+    for (const [args, field] of [
+      [{ ...failed, markdown: '正文' }, 'failedSlots[0]'],
+      [
+        { ...failed, images: [{ slot: 'cover', assetId: 'bad', alt: '图' }] },
+        'images[0].assetId',
+      ],
+      [
+        { ...failed, markdown: '<!-- media:cover -->正文<!-- media:cover -->' },
+        'markdown',
+      ],
+    ] as const)
+      expect(await app.tools.execute('article_compose', args)).toMatchObject({
+        success: false,
+        error: {
+          code: 'INVALID_ARGUMENT',
+          message: expect.stringContaining(field),
+        },
+      })
+    expect(
+      await app.tools.execute('article_compose', {
+        markdown: '正文\n\n<!-- media:one -->',
+        images: [{ slot: 'one', alt: '图', assetId: crypto.randomUUID() }],
+      }),
+    ).toMatchObject({
+      success: false,
+      error: {
+        code: 'IMAGE_INVALID',
+        message: expect.stringContaining('images[0].assetId'),
+      },
+    })
     const article = await check('article_compose', {
       markdown: '正文\n\n<!-- media:one -->',
       images: [{ ...image, slot: 'one', alt: '第一张' }],

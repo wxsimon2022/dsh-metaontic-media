@@ -138,7 +138,12 @@ export interface ToolDefinition<I = unknown, O = unknown> {
   name: string
   description: string
   inputSchema: {
-    safeParse(input: unknown): { success: true; data: I } | { success: false }
+    safeParse(input: unknown):
+      | { success: true; data: I }
+      | {
+          success: false
+          error?: { issues: readonly { path: readonly PropertyKey[] }[] }
+        }
   }
   execute(input: I, context: ToolContext): O | Promise<O>
 }
