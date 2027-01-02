@@ -1,8 +1,16 @@
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { waitForRegistry } from '../scripts/release/registry.mjs'
 import { load } from 'js-yaml'
-import { expect, test } from 'vitest'
+import { expect, test, vi, afterEach } from 'vitest'
 import { names } from '../scripts/release/check.mjs'
-import { checkTag, distribute } from '../scripts/release/npm-tag.mjs'
+import {
+  checkTag,
+  distribute,
+  submissionReceipts,
+} from '../scripts/release/npm-tag.mjs'
 
 const version = '2.0.0'
 const keys = ['mcp', 'education', 'dsh']
@@ -38,6 +46,23 @@ function fixture() {
     run: () => distribute(version, artifacts, api),
   }
 }
+
+test('兼容性、构建和发布共用 .nvmrc 中的 Node.js 22', () => {
+  expect(readFileSync('.nvmrc', 'utf8').trim()).toBe('22')
+  for (const [file, jobs] of [
+    ['compatibility', ['verify']],
+    ['npm-release', ['build', 'publish']],
+  ]) {
+    const workflow = load(readFileSync(`.github/workflows/${file}.yml`, 'utf8'))
+    for (const job of jobs) {
+      const setup = workflow.jobs[job].steps.find((step) =>
+        step.uses?.startsWith('actions/setup-node@'),
+      )
+      expect(setup.with['node-version-file']).toBe('.nvmrc')
+      expect(setup.with).not.toHaveProperty('node-version')
+    }
+  }
+})
 
 test('只有和根版本对应的 npm 标签才触发三包联发', () => {
   const workflow = load(
@@ -132,4 +157,101 @@ test('任一渠道改变时三个包都不提升', async () => {
   }
   await expect(f.run()).rejects.toThrow(/next/)
   expect(f.events.some((x) => x.startsWith('promote'))).toBe(false)
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+function registryFixture() {
+  const body = 'sealed'
+  const local = {
+    integrity: 'test-integrity',
+    sha512: createHash('sha512').update(body).digest('hex'),
+  }
+  const tarball = 'https://registry.npmjs.org/test/-/test-2.0.0.tgz'
+  const metadata = () =>
+    Response.json({
+      name: 'test',
+      version,
+      dist: { tarball, integrity: local.integrity },
+    })
+  let time = 0
+  const delays = []
+  const clock = {
+    now: () => time,
+    sleep: async (ms) => {
+      delays.push(ms)
+      time += ms
+    },
+  }
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  return {
+    fetch,
+    delays,
+    clock,
+    metadata,
+    tarball,
+    body,
+    run: () => waitForRegistry('test', version, local, clock),
+  }
+}
+
+test('版本记录延迟 248 秒，标准 tgz 地址缓存 404 五分钟，仍能通过验收', async () => {
+  const f = registryFixture()
+  f.fetch.mockImplementation(async (url) => {
+    if (String(url) === f.tarball)
+      return f.clock.now() < 300000
+        ? new Response(null, { status: 404 })
+        : new Response(f.body)
+    expect(new URL(url).searchParams.has('check')).toBe(true)
+    return f.clock.now() < 248000
+      ? new Response(null, { status: 404 })
+      : f.metadata()
+  })
+  await f.run()
+  expect(f.delays.slice(0, 5)).toEqual([5000, 10000, 20000, 40000, 60000])
+  expect(f.clock.now()).toBe(315000)
+})
+test('持续 404 最多等 15 分钟，重试间隔不超过一分钟', async () => {
+  const f = registryFixture()
+  f.fetch.mockImplementation(async () => new Response(null, { status: 404 }))
+  await expect(f.run()).rejects.toThrow('15 分钟')
+  expect(f.clock.now()).toBe(900000)
+  expect(Math.max(...f.delays)).toBe(60000)
+})
+test('权限错误和下载摘要错误立即停止', async () => {
+  const f = registryFixture()
+  f.fetch.mockResolvedValueOnce(new Response(null, { status: 403 }))
+  await expect(f.run()).rejects.toThrow(/403/)
+  f.fetch
+    .mockResolvedValueOnce(f.metadata())
+    .mockResolvedValueOnce(new Response('different'))
+  await expect(f.run()).rejects.toThrow(/tgz/)
+  expect(f.delays).toEqual([])
+})
+test('重跑时上传回执或已生效的 next 阻止重复发布，仍执行远程验收', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'npm-receipts-'))
+  try {
+    const state = { base: 'commit', targetVersion: version }
+    submissionReceipts(dir, state, artifacts).record('mcp')
+    const f = fixture()
+    f.api.submitted = submissionReceipts(dir, state, artifacts).submitted
+    f.current[names.education].next = version
+    f.api.verify = (key) => {
+      f.events.push('verify ' + key)
+      f.current[names[key]].next = version
+    }
+    await f.run()
+    expect(f.events.filter((x) => x.startsWith('submit'))).toEqual([
+      'submit dsh',
+    ])
+    expect(f.events.filter((x) => x.startsWith('verify'))).toHaveLength(3)
+    expect(() =>
+      submissionReceipts(dir, { ...state, base: 'other' }, artifacts).submitted(
+        'mcp',
+      ),
+    ).toThrow(/回执/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
