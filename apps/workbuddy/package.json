@@ -2,7 +2,7 @@
   "name": "@metaontic/media-workbuddy",
   "private": true,
   "type": "module",
-  "version": "1.0.28",
+  "version": "1.0.29",
   "exports": {
     ".": {
       "import": "./dist/index.js"
