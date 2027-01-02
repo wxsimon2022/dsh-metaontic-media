@@ -30,6 +30,8 @@ git push origin "refs/tags/npm-v$version"
 
 CI 不递增版本。源码检查通过后只打包并验收三个 tgz，封存同一提交的摘要。发布作业复核归档，先检查所有远程版本，再并行发 next。三个包并行下载核对 SHA-512、integrity，两个 MCP 还要通过精确版本 npx 验收。全部通过并复核三包渠道后并行提升 latest，最后生成 GitHub Release，附三个 tgz、清单和校验文件。下载后将 tgz 放入 npm/ 目录再运行 `sha256sum -c checksums.sha256`。
 
+每个包最多等待 15 分钟，版本元数据和标准 tgz 下载地址共用这段时间。遇到 404 时从 5 秒开始逐次加倍，最长间隔 60 秒。元数据查询带时间戳，下载使用 npx 所需的标准地址。权限错误或摘要冲突立即终止该包验收。上传成功后记录包名、版本、提交和 integrity，失败时保存在 `npm-submitted-*`。重跑原任务会读取回执并跳过已成功的上传，仍须完成三包远程验收。
+
 npm 不支持跨包原子发布。如中断，先核实远程状态，再在原 Actions 运行中重跑失败作业，复用原归档。已存在且摘要匹配的版本只复验，已提升的包不重复提升。摘要冲突、渠道已被更新或版本回退时停止，禁止移动标签或覆盖历史包。同一版本的三个包并行执行，不同版本之间串行发版。任一任务失败会等待同阶段其他任务结束，阻止后续阶段。一次只推送一个发布标签。
 
 ### 故障处理
@@ -48,7 +50,7 @@ npm 不支持跨包原子发布。如中断，先核实远程状态，再在原 
 ## 日常开发
 
 1. 读取 `AGENTS.md` 与对应平台规范。
-2. 加载 nvm，执行 `nvm use 22`，确认 Node.js 22.x、pnpm 10.20.0。
+2. 加载 nvm，在仓库根目录执行 `nvm use`，确认 Node.js 22.x、pnpm 10.20.0。兼容性检查、构建和发布均从根目录 `.nvmrc` 读取 Node.js 版本。GitHub 托管的 Action 自身使用平台提供的运行时。
 3. 执行 `pnpm install --frozen-lockfile`、相关测试和构建。
 4. 日常构建/打包不递增版本；完整验收执行 `pnpm verify`。
 5. 历史工程归档位于 `releases/{version}/`，正式 Connector 位于 `releases/{connectorVersion}/workbuddy/connector/<id>/`，旧修订目录只读保留，`pnpm clean` 永远不删除它们。

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { runCommand } from './pipeline.mjs'
 import { createInterface } from 'node:readline/promises'
 import assert from 'node:assert/strict'
@@ -10,10 +11,10 @@ import { copyExact, validate } from './archive.mjs'
 import { read, save } from './journal.mjs'
 import { guard } from './git.mjs'
 
-export async function verifyRemote(key, dir, state, start = false) {
-  const local = validate(dir, state).artifacts[key]
-  const record = await remote(names[key], state.targetVersion)
-  assert(record, '远程版本不存在 ' + key)
+// 标签发布共用一个等待窗口，元数据和 tgz 可能在不同时间可见。
+export async function checkPublishedBytes(name, version, local, signal) {
+  const record = await remote(name, version, { fresh: Boolean(signal), signal })
+  if (!record) return false
   resolvePublishedArtifact({
     expectedIntegrity: local.integrity,
     remote: record,
@@ -22,9 +23,14 @@ export async function verifyRemote(key, dir, state, start = false) {
   assert.equal(url.origin, 'https://registry.npmjs.org')
   const res = await fetch(url, {
     redirect: 'error',
-    signal: AbortSignal.timeout(60000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(60000)])
+      : AbortSignal.timeout(60000),
+    cache: 'no-store',
   })
-  assert(res.ok, '无法下载已发布包')
+  // 仍检查标准下载地址，确保后续 npx 不会命中尚未过期的 404。
+  if (res.status === 404 && signal) return false
+  assert(res.ok, '无法下载已发布包 HTTP ' + res.status)
   assert.equal(
     createHash('sha512')
       .update(new Uint8Array(await res.arrayBuffer()))
@@ -32,6 +38,48 @@ export async function verifyRemote(key, dir, state, start = false) {
     local.sha512,
     '远程 tgz 与验收归档不符',
   )
+  return true
+}
+
+export async function waitForRegistry(
+  name,
+  version,
+  local,
+  { now = () => performance.now(), sleep = delay } = {},
+) {
+  const timeout = 15 * 60 * 1000
+  const end = now() + timeout
+  const signal = AbortSignal.timeout(timeout)
+  let interval = 5000
+  while (now() < end) {
+    if (await checkPublishedBytes(name, version, local, signal)) return
+    const pause = Math.min(interval, end - now())
+    if (pause <= 0) break
+    console.log(
+      name +
+        '@' +
+        version +
+        ' 等待 npm 同步，' +
+        Math.ceil(pause / 1000) +
+        ' 秒后复查',
+    )
+    await sleep(pause)
+    interval = Math.min(60000, interval * 2)
+  }
+  throw Error(
+    name + '@' + version + ' 等待 npm 同步超过 15 分钟，请核实后重跑失败作业',
+  )
+}
+
+export async function verifyRemote(key, dir, state, start = false) {
+  const local = validate(dir, state).artifacts[key]
+  if (state.gitTag?.startsWith('npm-v'))
+    await waitForRegistry(names[key], state.targetVersion, local)
+  else
+    assert(
+      await checkPublishedBytes(names[key], state.targetVersion, local),
+      '远程版本不存在 ' + key,
+    )
   if (start && key === 'education') {
     const { probeNpx } = await import('./education.mjs')
     await probeNpx(state.targetVersion)

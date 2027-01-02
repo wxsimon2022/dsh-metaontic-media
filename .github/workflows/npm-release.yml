@@ -14,21 +14,21 @@ jobs:
     if: github.repository == 'wxsimon2022/dsh-metaontic-media' && github.event.created && !github.event.deleted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
       - run: npm install -g npm@11.21.0
       - run: pnpm install --frozen-lockfile
       - run: node scripts/release/npm-tag.mjs check
       - run: pnpm verify:source
       - run: node scripts/release/npm-tag.mjs build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: npm-candidates
           path: releases/
@@ -43,22 +43,34 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - run: npm install -g npm@11.21.0
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: npm-candidates
           path: releases/
+      - uses: actions/download-artifact@v7
+        if: github.run_attempt > 1
+        with:
+          pattern: npm-submitted-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/npm-submitted
       - run: node scripts/release/npm-tag.mjs publish
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
+        if: failure() || cancelled()
+        with:
+          name: npm-submitted-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/npm-submitted/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
         with:
           name: npm-verified
           path: releases/
@@ -71,7 +83,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: npm-verified
           path: releases/

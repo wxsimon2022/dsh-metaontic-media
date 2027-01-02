@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { copyExact, seal, sha, validate } from './archive.mjs'
 import { moveLatest, tags } from './channels.mjs'
@@ -92,11 +91,12 @@ export async function distribute(version, artifacts, api) {
       remote: await api.remote(names[key], version),
     })
     if (action === 'publish') {
-      assert(
-        ![current.latest, current.next].includes(version),
-        '版本暂不可见，停止重复发布',
+      // 已有渠道或上传回执时只复验，避免同步延迟引发重复提交。
+      if (
+        ![current.latest, current.next].includes(version) &&
+        !api.submitted?.(key)
       )
-      pending.push(key)
+        pending.push(key)
     } else
       assert(
         [current.latest, current.next].includes(version),
@@ -119,14 +119,45 @@ export async function distribute(version, artifacts, api) {
   await parallel(promotions)
 }
 
+export function submissionReceipts(dir, state, artifacts) {
+  const receipt = (key) => ({
+    name: names[key],
+    version: state.targetVersion,
+    commit: state.base,
+    integrity: artifacts[key].integrity,
+  })
+  return {
+    submitted(key) {
+      const file = join(dir, key + '.json')
+      if (!existsSync(file)) return false
+      assert.deepEqual(
+        read(file),
+        receipt(key),
+        '上传回执与封存包不一致 ' + key,
+      )
+      return true
+    },
+    record(key) {
+      mkdirSync(dir, { recursive: true })
+      save(join(dir, key + '.json'), receipt(key))
+    },
+  }
+}
+
 async function publishPackages(state) {
   assert(process.env.ACTIONS_ID_TOKEN_REQUEST_URL, '需要 GitHub OIDC')
   const saved = read(stateFile)
   assert.deepEqual(saved, { ...state, checksum: saved.checksum })
   const { artifacts } = validate(releaseDir, saved)
   const doc = readReleaseManifest()
+  const receipts = submissionReceipts(
+    join(process.env.RUNNER_TEMP, 'npm-submitted'),
+    state,
+    artifacts,
+  )
   await distribute(projectVersion, artifacts, {
-    remote,
+    remote: (name, version) => remote(name, version, { fresh: true }),
+    submitted: receipts.submitted,
     tags,
     promote: moveLatest,
     async submit(key) {
@@ -148,11 +179,7 @@ async function publishPackages(state) {
         '--provenance',
         '--registry=' + registry,
       ])
-      for (let i = 0; i < 12; i++) {
-        if (await remote(names[key], projectVersion)) return
-        await delay(5000)
-      }
-      throw Error(key + ' 已提交但尚不可见，请核实后重跑')
+      receipts.record(key)
     },
     async verify(key) {
       await verifyRemote(key, releaseDir, saved, true)

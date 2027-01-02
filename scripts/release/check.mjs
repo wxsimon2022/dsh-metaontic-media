@@ -62,10 +62,15 @@ export function dependencies() {
     }
   }
 }
-export async function remote(name, version) {
-  const res = await fetch(registry + name + '/' + version, {
+export async function remote(name, version, { fresh = false, signal } = {}) {
+  const url = new URL(registry + name + '/' + version)
+  // 避免发布前的 404 被 CDN 缓存到发布后。
+  if (fresh) url.searchParams.set('check', String(Date.now()))
+  const res = await fetch(url.href, {
     redirect: 'error',
-    signal: AbortSignal.timeout(20000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+      : AbortSignal.timeout(20000),
   })
   if (res.status === 404) return null
   assert(res.ok, '查询 npm 失败 ' + res.status)
